@@ -1,6 +1,6 @@
 import { clamp, cop } from "../format";
 import type { GameState, LivingBuildingId, LivingHarvest, LivingPlot, LivingTown, SoilClass, Territory } from "../types";
-import { cachedPot, potIsStale } from "./territorio";
+import { cachedPot, pointInMap, potIsStale, type MuniMap } from "./territorio";
 
 export const LIVING_COLS = 6;
 export const LIVING_ROWS = 5;
@@ -76,21 +76,122 @@ export function createLiving(t: Territory): LivingTown {
         quartersLeft: 0,
         harvestReady: false,
         growth: role === "home" ? 1 : role === "nature" ? 1 : 0,
-        zone: defaultZone(col, row, role),
+        zone: "rural",
       });
     }
   }
-  void t;
-  return { plots, level: 1, grown: 1 };
+  const town: LivingTown = { plots, level: 1, grown: 1 };
+  seedLivingZones(town, t);
+  return town;
 }
 
 export function ensureLiving(state: GameState, t: Territory) {
   if (!state.living?.plots?.length) state.living = createLiving(t);
   for (const plot of state.living.plots) {
-    plot.zone ??= defaultZone(plot.col, plot.row, plot.role);
+    plot.zone ??= "rural";
   }
+  seedLivingZones(state.living, t);
   state.potReview ??= { status: "idle" };
   state.living.level = computeTownLevel(state);
+}
+
+export function seedLivingZones(town: LivingTown, t: Territory, areaKm2?: number, instrument?: string, map?: MuniMap) {
+  if (town.zoneCustom || town.plots.some((plot) => plot.building)) return false;
+  if (!map && town.zoneSeed) return false;
+  const population = t.facts.population.value ?? 0;
+  const legal = instrument || (population > 100000 ? "POT" : population >= 30000 ? "PBOT" : "EOT");
+  const area = areaKm2 ?? map?.area_km2 ?? 0;
+  const key = `${t.id}:${Math.round(area)}:${legal}:${population}:${map ? "dane" : "base"}`;
+  if (town.zoneSeed === key) return map ? ensureProtectionAccess(town, map) : false;
+  const rand = mulberry(hashKey(key));
+  const urbanCore = legal === "POT" ? 0.36 : legal === "PBOT" ? 0.26 : 0.16;
+  const expansionCore = legal === "POT" ? 0.62 : legal === "PBOT" ? 0.46 : 0.3;
+  const protectBias = legal === "EOT" ? 0.46 : legal === "PBOT" ? 0.3 : 0.18;
+  const areaBias = area > 400 ? 0.08 : area > 0 && area < 90 ? -0.04 : 0;
+  const span = map ? Math.max(map.bbox[2] - map.bbox[0], map.bbox[3] - map.bbox[1], 0.0001) : 1;
+  for (const plot of town.plots) {
+    if (plot.role === "plaza" || plot.role === "sede") {
+      plot.zone = "urbano";
+      continue;
+    }
+    if (plot.role === "river") {
+      plot.zone = "proteccion";
+      continue;
+    }
+    const [lng, lat] = plotCenter(plot, map);
+    const dist = map
+      ? Math.hypot(lng - map.lng, lat - map.lat) / span
+      : plot.row === 0 || plot.row === 4 || plot.col === 0 || plot.col === 5 ? 0.72 : 0.28;
+    const roll = rand();
+    const outer = dist > 0.46 || plot.role === "nature";
+    if (plot.role === "nature" || (outer && roll < protectBias + areaBias)) plot.zone = "proteccion";
+    else if (dist < urbanCore && roll < 0.86) plot.zone = "urbano";
+    else if (dist < expansionCore && roll < 0.8) plot.zone = "expansion";
+    else if (legal === "EOT" || dist > 0.52) plot.zone = roll < protectBias ? "proteccion" : "rural";
+    else plot.zone = roll < 0.55 ? "expansion" : "rural";
+  }
+  town.zoneSeed = key;
+  if (map) ensureProtectionAccess(town, map);
+  return true;
+}
+
+export function ensureProtectionAccess(town: LivingTown, map: MuniMap) {
+  if (town.zoneCustom || town.plots.some((plot) => plot.building)) return false;
+  const inside = town.plots.filter((plot) => plot.role === "build" && pointInMap(...plotCenter(plot, map), map));
+  if (!inside.length || inside.some((plot) => plot.zone === "proteccion")) return false;
+  const pick = inside.find((plot) => plot.zone === "rural") ?? inside.find((plot) => plot.zone === "expansion") ?? inside[inside.length - 1];
+  pick.zone = "proteccion";
+  return true;
+}
+
+function plotCenter(plot: LivingPlot, map?: MuniMap): [number, number] {
+  if (!map) return [plot.col, plot.row];
+  const [minLng, minLat, maxLng, maxLat] = map.bbox;
+  return [
+    minLng + ((plot.col + 0.5) / LIVING_COLS) * (maxLng - minLng),
+    maxLat - ((plot.row + 0.5) / LIVING_ROWS) * (maxLat - minLat),
+  ];
+}
+
+export function sectorLabel(plot: LivingPlot, kind: Territory["kind"], plots: LivingPlot[] = []) {
+  if (plot.role === "plaza") return "Centro urbano";
+  if (plot.role === "sede") return kind === "nacion" ? "Casa de Nariño" : kind === "departamento" ? "Gobernación" : "Alcaldía";
+  if (plot.role === "river") return "Ronda hídrica";
+  if (plot.zone === "proteccion" && plot.role === "nature") {
+    const first = plots.find((item) => item.zone === "proteccion" && item.role === "nature");
+    if (!plots.length || first?.id === plot.id) return "Reserva";
+    return null;
+  }
+  if (plot.zone === "proteccion" && plot.role === "build") {
+    const first = plots.find((item) => item.zone === "proteccion" && item.role === "build");
+    if (!plots.length || first?.id === plot.id) return "Reserva";
+  }
+  if (plot.zone === "expansion" && (plot.role === "home" || plot.role === "build")) {
+    const first = plots.find((item) => item.zone === "expansion" && (item.role === "home" || item.role === "build"));
+    if (plot.role === "home" || !plots.length || first?.id === plot.id) return "Corredor de expansión";
+  }
+  if (plot.zone === "rural" && plot.role === "build") {
+    const first = plots.find((item) => item.zone === "rural" && item.role === "build");
+    if (!plots.length || first?.id === plot.id) return "Vereda productiva";
+  }
+  return null;
+}
+
+function hashKey(value: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+
+function mulberry(seed: number) {
+  let state = seed || 1;
+  return () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let next = Math.imul(state ^ (state >>> 15), 1 | state);
+    next = (next + Math.imul(next ^ (next >>> 7), 61 | next)) ^ next;
+    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export function allowedOn(zone: SoilClass, building: LivingBuildingId) {
@@ -124,7 +225,9 @@ export function paintZone(state: GameState, t: Territory, plotId: string, zone: 
   if (zone === "proteccion") next.indicators.ambiente = Math.min(100, next.indicators.ambiente + 2);
   if (zone === "urbano") next.indicators.finanzas = Math.min(100, next.indicators.finanzas + 1);
   plot.zone = zone;
-  next.log.unshift(`Sector reclasificado como ${zone === "expansion" ? "expansión urbana" : zone} según Ley 388.`);
+  next.living!.zoneCustom = true;
+  const label = zone === "expansion" ? "expansión urbana" : zone === "proteccion" ? "protección ambiental" : zone === "urbano" ? "suelo urbano" : "suelo rural";
+  next.log.unshift(`Sector reclasificado como ${label} según Ley 388.`);
   return next;
 }
 
@@ -169,13 +272,6 @@ export function settlePotVote(state: GameState, t: Territory) {
   return true;
 }
 
-function defaultZone(col: number, row: number, role: LivingPlot["role"]): SoilClass {
-  if (role === "river" || role === "nature" || row === 0) return "proteccion";
-  if (role === "plaza" || role === "sede" || ((col === 2 || col === 3) && row === 2)) return "urbano";
-  if (role === "home" || row === 1) return "expansion";
-  return "rural";
-}
-
 export function harvestReadyCount(state: GameState) {
   return state.living?.plots.filter((plot) => plot.harvestReady && plot.stage === "lista").length ?? 0;
 }
@@ -214,7 +310,7 @@ export function buildLiving(state: GameState, t: Territory, plotId: string, buil
   plot.level = 0;
   plot.targetLevel = 1;
   plot.stage = "obra";
-  plot.progress = 18;
+  plot.progress = 50;
   plot.quartersLeft = 1;
   plot.harvestReady = false;
   next.log.unshift(`Arranca ${specOf(building).names[0]} en una parcela de ${t.name} por ${cop(cost)}.`);
@@ -236,7 +332,7 @@ export function upgradeLiving(state: GameState, t: Territory, plotId: string): G
   next.treasury -= cost;
   plot.stage = "obra";
   plot.targetLevel = nextLevel;
-  plot.progress = 22;
+  plot.progress = 50;
   plot.quartersLeft = 1;
   plot.harvestReady = false;
   next.log.unshift(`Mejora en marcha: ${specOf(plot.building).names[nextLevel - 1]} en ${t.name}.`);
@@ -284,7 +380,7 @@ export function tickLiving(state: GameState, t: Territory) {
   for (const plot of town.plots) {
     if (plot.stage !== "obra") continue;
     plot.quartersLeft -= 1;
-    plot.progress = clamp(plot.progress + 82, 0, 100);
+    plot.progress = clamp(plot.progress + 50, 0, 100);
     if (plot.quartersLeft <= 0 || plot.progress >= 100) {
       plot.stage = "lista";
       plot.level = Math.max(1, plot.targetLevel || 1);

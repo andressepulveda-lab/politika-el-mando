@@ -100,7 +100,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .breaking strong { letter-spacing: 0.08em; flex: none; }
 .breaking span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.game { padding: 8px 12px; display: grid; gap: 8px; padding-bottom: 112px; }
+.game { padding: 8px 12px; display: grid; gap: 8px; padding-bottom: 132px; }
 .sala { display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(320px, 1.25fr) minmax(260px, 0.9fr); gap: 10px; align-items: start; }
 .sala-center, .sala-side, .stack { display: grid; gap: 10px; }
 .panel, .decision, .capsule, .fact, .news-card, .person {
@@ -489,7 +489,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .command-nav { order: 3; width: 100%; }
   .command-meta { margin-left: auto; }
   .status-strip, .turn-strip { grid-template-columns: 1fr; }
-  .game { padding-bottom: 188px; }
+  .game { padding-bottom: 204px; }
   .turn-strip { padding-bottom: 12px; }
 }
 @media (max-width: 720px) {
@@ -518,7 +518,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .toast { bottom: 148px; right: 10px; }
   .turn-strip { gap: 6px; padding: 8px 10px 10px; }
   .turn-strip .primary { width: 100%; }
-  .game { padding-bottom: 168px; }
+  .game { padding-bottom: 196px; }
   .causal text { font-size: 12px; }
   .plaza-pin { width: 40px; min-height: 40px; }
   .plaza-scene { height: auto; aspect-ratio: 16 / 9; }
@@ -662,7 +662,33 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .diorama-panel .panel-head { align-items: start; gap: 8px; }
 .diorama-panel .day-night { flex-wrap: wrap; justify-content: flex-end; }
 .living-on .living-stage, .living-obras .living-map { position: relative; }
-.living-map { display: grid; gap: 8px; }
+.living-map { display: grid; gap: 8px; scroll-margin-top: 84px; scroll-margin-bottom: 148px; }
+.living-board { display: grid; gap: 8px; align-items: start; }
+.living-canvas { display: grid; gap: 6px; min-width: 0; }
+.living-svg, .living-sheet, .living-side, .soil-palette, .living-board { scroll-margin-top: 84px; scroll-margin-bottom: 148px; }
+.living-side { display: grid; gap: 8px; align-content: start; }
+.work-progress { display: grid; gap: 6px; }
+.work-progress i { display: block; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #eab308, #22c55e); }
+.cabecera-pin, .cabecera-pin * { pointer-events: none; }
+.soil-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.soil-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.soil-legend i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+.protect-modal {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  background: rgba(5, 8, 15, 0.62); padding: 16px;
+}
+.protect-card {
+  width: min(440px, 100%); display: grid; gap: 10px; padding: 16px;
+  border-radius: 16px; background: #101826; border: 1px solid rgba(245, 158, 11, 0.7);
+}
+.living-map.pot-celebrate .living-svg { animation: pot-glow 1.2s ease-in-out 2; }
+.pot-border { animation: pot-glow 1.2s ease-in-out 2; }
+@keyframes pot-glow { 50% { filter: drop-shadow(0 0 8px #facc15); } }
+@media (min-width: 980px) {
+  .living-board { grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.72fr); }
+  .living-side { position: sticky; top: 72px; max-height: calc(100dvh - 176px); overflow: auto; }
+  .living-side .living-builds, .living-side .soil-palette { grid-template-columns: 1fr; }
+}
 .living-toolbar { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
 .living-svg { width: 100%; height: auto; display: block; border-radius: 14px; background: #0b1220; }
 .living-on .living-svg { min-height: 320px; }
@@ -695,7 +721,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .soil-chip.on { outline: 2px solid #fde68a; }
 .soil-chip i, .soil-palette .fine i { width: 12px; height: 12px; border-radius: 99px; display: inline-block; }
 .living-builds button.dim { opacity: 0.62; }
-.admin-map .living-svg { min-height: 280px; }
+.admin-map .living-svg { min-height: 220px; max-height: min(500px, calc(100dvh - 470px)); }
 @keyframes harvest-bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
 @keyframes harvest-rise { from { opacity: 0; transform: translate(-50%, -20%); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80%); } }
 @media (max-width: 720px) {

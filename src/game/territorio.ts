@@ -84,7 +84,7 @@ export function formatArea(km2: number) {
 export function potFicha(pot: PotRecord | undefined, updated = false) {
   if (!pot) return "Sin ficha oficial de ordenamiento para este territorio.";
   if (updated) {
-    return `${pot.tipo_instrumento} · Actualizado en tu mandato · Fuente: Concejo y Ley 388`;
+    return `${pot.tipo_instrumento} · Actualizado en tu mandato · Fuente: corporación y Ley 388`;
   }
   if (pot.fuente_estado === "ley_388_poblacion" || pot.tipo_instrumento === "Sin POT" || !pot.anio_adopcion) {
     const legal = pot.tipo_legal_ley_388 || pot.tipo_instrumento;

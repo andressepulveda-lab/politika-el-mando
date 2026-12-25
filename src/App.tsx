@@ -20,7 +20,7 @@ import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
 import { answerDebate } from "./game/debate";
-import { buildLiving, filePotReview, harvestLiving, paintZone, rescueLiving, upgradeLiving } from "./game/living";
+import { buildLiving, ensureProtectionAccess, filePotReview, harvestLiving, paintZone, rescueLiving, seedLivingZones, upgradeLiving } from "./game/living";
 import { loadMuniMaps, loadPotRecords } from "./game/territorio";
 import { challengeCodeFor, mandateScore, parseChallengeCode } from "./game/score";
 import {
@@ -318,10 +318,23 @@ function Game({
   const [medalToast, setMedalToast] = useState<string | null>(null);
   const [audioOff, setAudioOff] = useState(() => isMuted());
   const [voteReady, setVoteReady] = useState(true);
+  const [closeAsk, setCloseAsk] = useState(false);
   useEffect(() => {
-    void loadMuniMaps();
-    void loadPotRecords();
-  }, []);
+    let cancel = false;
+    Promise.all([loadMuniMaps(), loadPotRecords()]).then(([maps, pots]) => {
+      if (cancel || !game.living) return;
+      const focusId = territory.kind === "municipio" ? territory.id : territory.kind === "nacion" ? "11001" : `${territory.id}001`;
+      const map = maps[focusId];
+      const pot = pots[focusId];
+      const next = structuredClone(game);
+      const seeded = seedLivingZones(next.living!, territory, map?.area_km2, pot?.tipo_instrumento || pot?.tipo_legal_ley_388, map);
+      const patched = map ? ensureProtectionAccess(next.living!, map) : false;
+      if (seeded || patched || next.living?.zoneSeed !== game.living.zoneSeed) onGame(next);
+    }).catch(() => undefined);
+    return () => {
+      cancel = true;
+    };
+  }, [territory, game, onGame]);
   const toastTimer = useRef<number | null>(null);
   const guideStep = guideAck ? guideStepFor(game) : 1;
   const previousPhase = useRef(game.phase);
@@ -356,6 +369,19 @@ function Game({
   }
 
   function closeTurn() {
+    const pending = quarterChecks(game).some((item) => !item.done) || Boolean(game.debate?.active);
+    if (pending && !closeAsk) {
+      setCloseAsk(true);
+      return;
+    }
+    setCloseAsk(false);
+    if (pending) {
+      const skipped = fastForward(game, territory);
+      skipped.politicalCapital = Math.max(0, (skipped.politicalCapital ?? 4) - 2);
+      skipped.log.unshift("Cerró el trimestre con pasos pendientes: −2 Capital Político.");
+      commit(skipped);
+      return;
+    }
     if (game.debate?.active) {
       onTab("politica");
       setPolitica("votacion");
@@ -555,7 +581,7 @@ function Game({
                 <StreetFeed game={game} />
               </div>
             </div>
-            <Cabinet game={game} />
+            <Cabinet game={game} territory={territory} />
           </div>
         )}
         {tab === "obras" && (
@@ -708,6 +734,17 @@ function Game({
         </ul>
         <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>
       </footer>
+      {closeAsk && (
+        <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
+          <div className="protect-card">
+            <p>Tienes pasos pendientes; si cierras ahora perderás −2 Capital Político. ¿Cerrar de todas formas?</p>
+            <div className="choice-row">
+              <button className="ghost" onClick={() => setCloseAsk(false)}>Seguir el trimestre</button>
+              <button className="primary" data-testid="close-anyway" onClick={closeTurn}>Cerrar de todas formas</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -981,25 +1018,73 @@ function Secop({
           <li key={p.id}>{p.name} · {p.method} · riesgo {Math.round(p.risk * 100)}%</li>
         ))}
       </ul>
-      {game.phase === "obra" && (
-        <button className="primary" onClick={() => onGame(startProject(game, territory, "placa", method))}>Contratar placa huella con este método</button>
-      )}
+      {game.phase === "obra" && <SecopContract game={game} territory={territory} method={method} onGame={onGame} />}
     </section>
   );
 }
 
-function Cabinet({ game }: { game: GameState }) {
+function SecopContract({
+  game,
+  territory,
+  method,
+  onGame,
+}: {
+  game: GameState;
+  territory: Territory;
+  method: ContractMethod;
+  onGame: (g: GameState) => void;
+}) {
+  const [kind, setKind] = useState<ProjectKind | "">("");
+  const chosen = PROJECTS.find((item) => item.kind === kind);
+  return (
+    <div className="secop-contract" data-testid="secop-contract">
+      <div className="project-grid">
+        {PROJECTS.map((project) => {
+          const locked = Boolean(project.unlock && !game.reforms.includes(project.unlock));
+          const reform = REFORMS.find((item) => item.id === project.unlock);
+          return (
+            <button
+              key={project.kind}
+              className={kind === project.kind ? "chip on" : ""}
+              data-testid={`secop-pick-${project.kind}`}
+              disabled={locked}
+              onClick={() => setKind(project.kind)}
+            >
+              {project.name}{locked ? ` · Requiere ${reform?.name ?? "reforma"}` : ""}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        className="primary"
+        data-testid="secop-hire"
+        disabled={!chosen}
+        onClick={() => chosen && onGame(startProject(game, territory, chosen.kind, method))}
+      >
+        {chosen ? `Contratar ${chosen.name} con este método` : "Elija la obra que va a contratar"}
+      </button>
+    </div>
+  );
+}
+
+function Cabinet({ game, territory }: { game: GameState; territory: Territory }) {
   return (
     <section className="panel">
       <header className="panel-head"><div><p className="kicker">Gabinete</p><h2>Personajes con agenda</h2></div></header>
       <div className="cast">
         {CHARACTERS.map((c) => {
           const rel = game.relations[c.id] ?? 50;
+          const name = c.id === "concejo"
+            ? territory.kind === "nacion" ? "Presidente del Congreso" : territory.kind === "departamento" ? "Presidente de la Asamblea" : c.name
+            : c.name;
+          const role = c.id === "concejo"
+            ? territory.kind === "nacion" ? "Congreso de la República" : territory.kind === "departamento" ? "Asamblea Departamental" : "Concejo municipal"
+            : c.role;
           return (
             <article key={c.id} className="person">
               <CharacterAvatar id={c.id} size={48} />
-              <strong>{c.name}</strong>
-              <span>{c.role}</span>
+              <strong>{name}</strong>
+              <span>{role}</span>
               <meter min={0} max={100} value={rel} />
             </article>
           );
@@ -1098,7 +1183,7 @@ function editorialDeck(game: GameState, territory: Territory) {
   if (ratio > game.operatingCap || game.treasury < 0) {
     return "El respaldo no alcanza si el funcionamiento o la caja se salen de la regla fiscal.";
   }
-  return "Un año de cuentas estrechas, obras a medio camino y un concejo que pide resultados.";
+  return `Un año de cuentas estrechas, obras a medio camino y ${territory.kind === "nacion" ? "un Congreso" : territory.kind === "departamento" ? "una Asamblea" : "un concejo"} que pide resultados.`;
 }
 
 function Newspaper({ game, territory, onNext }: { game: GameState; territory: Territory; onNext: () => void }) {

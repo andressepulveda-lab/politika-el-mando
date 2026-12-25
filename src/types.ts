@@ -355,6 +355,8 @@ export interface LivingTown {
   plots: LivingPlot[];
   level: 1 | 2 | 3 | 4;
   grown: number;
+  zoneSeed?: string;
+  zoneCustom?: boolean;
 }
 
 export interface DebateState {

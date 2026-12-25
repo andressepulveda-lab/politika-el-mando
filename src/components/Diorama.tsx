@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
-import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, upgradeLiving } from "../game/living";
+import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, specOf, upgradeLiving } from "../game/living";
 import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
 import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
 import { LivingMap } from "./LivingMap";
@@ -184,6 +184,16 @@ export function Diorama({
               onToggle={() => setOpenPin((current) => (current === project.id ? null : project.id))}
             />
           ))}
+          {livingWorks(game).map((work, index) => (
+            <span
+              key={work.id}
+              className="plaza-pin stage-obra"
+              data-testid={`photo-living-${work.id}`}
+              style={{ left: `${12 + ((game.projects.length + index) % 4) * 20}%`, top: `${62 + Math.floor((game.projects.length + index) / 4) * 12}%` }}
+            >
+              {work.name} · {work.progress}%
+            </span>
+          ))}
         </div>
         <figcaption>{scene.caption}</figcaption>
       </figure>
@@ -197,11 +207,16 @@ export function Diorama({
             <li><b>Obra terminada</b> servicio en el paisaje</li>
             <li><b>Elefante blanco</b> obra detenida</li>
           </ul>
-          <ul className="work-list">
-            {game.projects.length === 0 && <li>Todavía no hay obras en el paisaje. Financie un proyecto para verlo avanzar.</li>}
+          <ul className="work-list" data-testid="photo-works">
+            {game.projects.length === 0 && livingWorks(game).length === 0 && <li>Todavía no hay obras en el paisaje. Financie un proyecto para verlo avanzar.</li>}
             {game.projects.map((project) => (
               <li key={project.id}>
                 <strong>{project.name}</strong> · {STAGE_LABEL[project.stage]} · {Math.round(project.progress)}% · {cop(project.cost)}
+              </li>
+            ))}
+            {livingWorks(game).map((work) => (
+              <li key={work.id}>
+                <strong>{work.name}</strong> · {work.stage} · {work.progress}% · Territorio Vivo
               </li>
             ))}
           </ul>
@@ -212,6 +227,17 @@ export function Diorama({
       )}
     </section>
   );
+}
+
+function livingWorks(game: GameState) {
+  return (game.living?.plots ?? [])
+    .filter((plot) => plot.building && (plot.stage === "obra" || plot.stage === "lista"))
+    .map((plot) => ({
+      id: plot.id,
+      name: specOf(plot.building!).names[Math.max(0, (plot.stage === "lista" ? plot.level : plot.targetLevel || 1) - 1)],
+      stage: plot.stage === "lista" ? "Obra terminada" : "Obra en marcha",
+      progress: Math.round(plot.stage === "lista" ? 100 : plot.progress),
+    }));
 }
 
 function WorkPin({

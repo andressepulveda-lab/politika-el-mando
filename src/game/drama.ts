@@ -37,8 +37,8 @@ export function seedFeed(state: GameState, t: Territory) {
   });
   pushFeed(state, {
     outlet: "Red local",
-    handle: `@${fold(t.name)}aldia`,
-    text: state.crisis ?? `El concejo de ${t.name} mira la caja, las obras y el humor de la calle.`,
+    handle: t.kind === "nacion" ? "@congresoaldia" : t.kind === "departamento" ? `@${fold(t.name)}gobierna` : `@${fold(t.name)}aldia`,
+    text: state.crisis ?? `${chamberWatch(t)} mira la caja, las obras y el humor de la calle.`,
     tone: state.crisis ? "reclamo" : "debate",
   });
 }
@@ -99,7 +99,7 @@ export function reactToAction(state: GameState, t: Territory, kind: "audiencia" 
   }
   if (kind === "voto") {
     pushFeed(state, {
-      outlet: "Cabina del concejo",
+      outlet: t.kind === "nacion" ? "Cabina del Congreso" : t.kind === "departamento" ? "Cabina de la Asamblea" : "Cabina del concejo",
       handle: "@curules",
       text: state.vote?.passed
         ? `Aprobaron ${state.vote.title} en ${t.name}. En la barra hubo aplauso corto y cara de "ahora sí, a ejecutar".`
@@ -327,6 +327,12 @@ export function judgeMedals(state: GameState, t: Territory) {
     if (stats.clean617 >= 16) unlockMedal(state, "ley617oro");
   }
   void t;
+}
+
+function chamberWatch(t: Territory) {
+  if (t.kind === "nacion") return "El Congreso de la República";
+  if (t.kind === "departamento") return `La Asamblea Departamental de ${t.name}`;
+  return `El concejo de ${t.name}`;
 }
 
 function fold(value: string) {

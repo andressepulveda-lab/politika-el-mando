@@ -23,7 +23,7 @@ export function DebateCard({
           <span className="mood-chip mood-indignado">{debate.citerRole}</span>
         </div>
       </div>
-      <p>{debate.line}</p>
+      {debate.active && <p>{debate.line}</p>}
       <p className="fine">
         {territory.name} · ronda {Math.min(debate.round, 2)} de 2 · independientes {Math.round(debate.independentMood)}
       </p>

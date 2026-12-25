@@ -294,7 +294,7 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       id: "jac",
       character: "jac",
       title: "La JAC pide placa huella",
-      body: `Alcalde, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`,
+      body: `${t.kind === "nacion" ? "Presidente" : t.kind === "departamento" ? "Gobernador" : "Alcalde"}, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`,
       left: "Comprometer la placa huella",
       right: "Pedir estudio y esperar al otro trimestre",
       leftHint: "Sube aprobación rápida y deja una promesa a dos trimestres.",
@@ -337,10 +337,10 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       id: "concejo",
       character: "concejo",
       title: "La corporación quiere cabildo",
-      body: "El presidente del concejo no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere cabildo. Si no, la votación se pone espesa.”",
+      body: `${t.kind === "nacion" ? "La mesa del Congreso" : t.kind === "departamento" ? "La mesa de la Asamblea" : "El presidente del concejo"} no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere cabildo. Si no, la votación se pone espesa.”`,
       left: "Convocar cabildo abierto",
       right: "Dejar la decisión en el despacho",
-      leftHint: "Suma al concejo y promete el espacio participativo.",
+      leftHint: "Suma a la corporación y promete el espacio participativo.",
       rightHint: "Ahorra tiempo y enfría la relación con la corporación.",
       promise: "Convocar el cabildo abierto",
     },
@@ -429,7 +429,7 @@ function buildHeadlines(state: GameState, t: Territory) {
       ? `Superservicios vigila a la E.S.P. de ${t.name}.`
       : null;
   const order = state.security?.alert ?? null;
-  const real = state.crisis ?? service ?? order ?? `${t.name}: el concejo mira la ejecución del trimestre.`;
+  const real = state.crisis ?? service ?? order ?? `${t.name}: ${t.kind === "nacion" ? "el Congreso" : t.kind === "departamento" ? "la Asamblea" : "el concejo"} mira la ejecución del trimestre.`;
   return [
     { id: "h1", outlet: "Diario local", text: real, heat: state.crisis || service || order ? 72 : 40, fake: false },
     { id: "h2", outlet: "Cadena de WhatsApp", text: `Dicen que en ${t.name} se acabó el presupuesto y no habrá nómina.`, heat: 64, fake: true },

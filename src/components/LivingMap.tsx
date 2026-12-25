@@ -5,6 +5,7 @@ import {
   allowedOn,
   buildingCost,
   harvestReadyCount,
+  sectorLabel,
   specOf,
   townLevelLabel,
 } from "../game/living";
@@ -60,9 +61,26 @@ export function LivingMap({
   const [pots, setPots] = useState<Record<string, PotRecord> | null>(null);
   const [inspectId, setInspectId] = useState<string | null>(territory.kind === "municipio" ? territory.id : null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [paintNote, setPaintNote] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+
+  useEffect(() => {
+    if (!picked || mode !== "obras") return;
+    if (window.matchMedia("(min-width: 980px)").matches) return;
+    const timer = window.setTimeout(() => {
+      document.querySelector("[data-testid='living-sheet']")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [picked, mode]);
   const plot = town?.plots.find((item) => item.id === picked) ?? null;
   const ready = harvestReadyCount(game);
   const updated = game.potReview?.status === "aprobado";
+  const soilModeLabel = territory.kind === "nacion"
+    ? "Panorama Nacional de Ordenamiento (DNP/IGAC)"
+    : territory.kind === "departamento"
+      ? "Seguimiento POT municipal (Asistencia técnica)"
+      : "Ordenar suelo (POT)";
+  const canPaint = territory.kind === "municipio";
 
   useEffect(() => {
     let cancel = false;
@@ -96,6 +114,13 @@ export function LivingMap({
     setInspectId(scopedIds.includes(capital) ? capital : scopedIds[0] ?? null);
   }, [territory.id, territory.kind, maps]);
 
+  useEffect(() => {
+    if (!updated) return;
+    setCelebrate(true);
+    const timer = window.setTimeout(() => setCelebrate(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [updated]);
+
   const scoped = useMemo(() => (maps ? mapsForTerritory(territory, maps) : []), [maps, territory]);
   const focusId = territory.kind === "municipio" ? territory.id : inspectId;
   const focusMap = focusId && maps ? maps[focusId] : undefined;
@@ -106,7 +131,7 @@ export function LivingMap({
   if (!town) return null;
 
   return (
-    <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""}`} data-testid="living-map">
+    <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""} ${celebrate ? "pot-celebrate" : ""}`} data-testid="living-map">
       <div className="living-toolbar">
         <strong data-testid="living-level">{townLevelLabel(territory.kind, town.level)}</strong>
         <div className="chip-row">
@@ -114,7 +139,7 @@ export function LivingMap({
             🏗️ Construir obras
           </button>
           <button className={mode === "suelo" ? "chip on" : "chip"} data-testid="map-mode-suelo" onClick={() => setMode("suelo")}>
-            🗺️ Ordenar suelo (POT)
+            🗺️ {soilModeLabel}
           </button>
         </div>
         <button className="ghost" data-testid="living-harvest-all" disabled={!ready} onClick={() => onHarvest("all")}>
@@ -124,6 +149,12 @@ export function LivingMap({
 
       {loadError && <p className="pot-alert">{loadError}</p>}
       {!maps && !loadError && <p className="fine">Cargando mapa oficial DANE…</p>}
+
+      <div className="soil-legend" data-testid="soil-legend">
+        {SOIL.map((item) => (
+          <span key={item.id}><i style={{ background: item.color }} />{legendLabel(item.id)}</span>
+        ))}
+      </div>
 
       {maps && territory.kind !== "municipio" && (
         <AdminMap
@@ -137,34 +168,126 @@ export function LivingMap({
         />
       )}
 
-      {maps && territory.kind === "municipio" && focusMap && (
-        <MuniCanvas
-          map={focusMap}
-          plots={town.plots}
-          night={night}
-          mode={mode}
-          picked={picked}
-          onPick={(item) => handlePick(item)}
-        />
-      )}
+      <div className="living-board">
+        <div className="living-canvas">
+          {maps && territory.kind === "municipio" && focusMap && (
+            <MuniCanvas
+              map={focusMap}
+              plots={town.plots}
+              night={night}
+              mode={mode}
+              picked={picked}
+              celebrate={celebrate}
+              updated={updated}
+              kind={territory.kind}
+              onPick={(item) => handlePick(item)}
+            />
+          )}
 
-      {maps && territory.kind !== "municipio" && focusMap && (
-        <MuniCanvas
-          map={focusMap}
-          plots={town.plots}
-          night={night}
-          mode={mode}
-          picked={picked}
-          compact
-          onPick={(item) => handlePick(item)}
-        />
-      )}
+          {maps && territory.kind !== "municipio" && focusMap && (
+            <MuniCanvas
+              map={focusMap}
+              plots={town.plots}
+              night={night}
+              mode={mode}
+              picked={picked}
+              compact
+              celebrate={celebrate}
+              updated={updated}
+              kind={territory.kind}
+              onPick={(item) => handlePick(item)}
+            />
+          )}
 
-      {focusMap && (
-        <p className="fine" data-testid="area-label">
-          {focusMap.nombre} · {formatArea(focusMap.area_km2)} · cabecera {focusMap.lat.toFixed(4)}, {focusMap.lng.toFixed(4)}
-        </p>
-      )}
+          {focusMap && (
+            <p className="fine" data-testid="area-label">
+              {focusMap.nombre} · {formatArea(focusMap.area_km2)} · cabecera {focusMap.lat.toFixed(4)}, {focusMap.lng.toFixed(4)}
+            </p>
+          )}
+        </div>
+
+        <div className="living-side" data-testid="living-side">
+          {mode === "obras" && !plot && <p className="fine">Toque un sector con + para abrir el menú de obra aquí al lado.</p>}
+          {mode === "suelo" && (
+            <div className="soil-palette" data-testid="soil-palette">
+              {SOIL.map((item) => (
+                <button
+                  key={item.id}
+                  className={brush === item.id ? "soil-chip on" : "soil-chip"}
+                  data-testid={`zone-${item.id}`}
+                  style={{ borderColor: item.color }}
+                  disabled={!canPaint}
+                  onClick={() => canPaint && setBrush(item.id)}
+                >
+                  <i style={{ background: item.color }} />
+                  {item.label}
+                </button>
+              ))}
+              <p className="fine">
+                {canPaint
+                  ? "Toque un sector dentro del mapa real para reclasificarlo. Urbano sube predial; expansión pide servicios; protección sube sostenibilidad."
+                  : "El uso del suelo es competencia municipal. Aquí solo hay seguimiento y asistencia técnica."}
+              </p>
+              {paintNote && <p className="pot-ok" data-testid="paint-summary">{paintNote}</p>}
+            </div>
+          )}
+
+          {plot && plot.role === "build" && mode === "obras" && (
+            <div className="living-sheet" data-testid="living-sheet">
+              <p className="kicker">Sector {soilLabel(plot.zone)}</p>
+              {plot.stage === "empty" && (
+                <div className="living-builds">
+                  {LIVING_BUILDINGS.map((spec) => {
+                    const allowed = allowedOn(plot.zone, spec.id);
+                    const blocked = plot.zone === "proteccion" || !allowed;
+                    return (
+                      <button
+                        key={spec.id}
+                        data-testid={`living-build-${spec.id}`}
+                        className={blocked ? "dim" : ""}
+                        onPointerDown={() => {
+                          if (plot.zone === "proteccion") setWarn({ plotId: plot.id, building: spec.id });
+                        }}
+                        onClick={() => {
+                          if (plot.zone === "proteccion") {
+                            setWarn({ plotId: plot.id, building: spec.id });
+                            return;
+                          }
+                          if (!allowed) return;
+                          onBuild(plot.id, spec.id);
+                          setPicked(null);
+                        }}
+                      >
+                        <span>{spec.icon} {spec.names[0]}</span>
+                        <small>{blocked ? (plot.zone === "proteccion" ? "Suelo de protección" : "No cabe en este suelo") : cop(buildingCost(game, spec.id, 1))}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {plot.stage === "obra" && plot.building && (
+                <div className="work-progress" data-testid="living-sheet-progress">
+                  <p>{specOf(plot.building).names[Math.max(0, (plot.targetLevel || 1) - 1)]} en obra · {Math.round(plot.progress)}%</p>
+                  <i style={{ width: `${Math.max(8, Math.min(100, plot.progress))}%` }} />
+                </div>
+              )}
+              {plot.stage === "lista" && plot.building && (
+                <>
+                  <p className="kicker">{specOf(plot.building).icon} {specOf(plot.building).names[plot.level - 1]} · Nv.{plot.level}</p>
+                  {plot.level < 3 ? (
+                    <button className="primary" data-testid="living-upgrade" onClick={() => { onUpgrade(plot.id); setPicked(null); }}>
+                      Mejorar a Nivel {plot.level + 1} · {cop(buildingCost(game, plot.building, plot.level + 1))}
+                    </button>
+                  ) : (
+                    <p>Este edificio ya está en el nivel máximo.</p>
+                  )}
+                </>
+              )}
+              <button className="ghost" onClick={() => setPicked(null)}>Cerrar</button>
+            </div>
+          )}
+        </div>
+      </div>
 
       <article className="pot-ficha" data-testid="pot-ficha">
         <p className="kicker">Instrumento de ordenamiento · Ley 388</p>
@@ -186,7 +309,7 @@ export function LivingMap({
               : ` (más de 12 años desde ${focusPot.anio_revision ?? focusPot.anio_adopcion}).`}
             {" "}Baja un poco la eficiencia del predial y encarece la expansión urbana.
           </p>
-          {game.potReview?.status !== "aprobado" && (
+          {game.potReview?.status !== "aprobado" && territory.kind === "municipio" && (
             <button className="primary" data-testid="pot-file-review" onClick={onFilePot}>
               Radicar Revisión del POT/PBOT/EOT al Concejo
             </button>
@@ -195,93 +318,29 @@ export function LivingMap({
       )}
 
       {updated && territory.kind === "municipio" && (
-        <p className="pot-ok" data-testid="pot-updated">Actualizado en tu mandato. Mejora el recaudo predial y abarata la expansión ordenada.</p>
-      )}
-
-      {mode === "suelo" && (
-        <div className="soil-palette" data-testid="soil-palette">
-          {SOIL.map((item) => (
-            <button
-              key={item.id}
-              className={brush === item.id ? "soil-chip on" : "soil-chip"}
-              data-testid={`zone-${item.id}`}
-              style={{ borderColor: item.color }}
-              onClick={() => setBrush(item.id)}
-            >
-              <i style={{ background: item.color }} />
-              {item.label}
-            </button>
-          ))}
-          <p className="fine">Toque un sector dentro del mapa real para reclasificarlo. Urbano sube predial; expansión pide servicios; protección sube sostenibilidad.</p>
-        </div>
+        <p className="pot-ok" data-testid="pot-updated">Actualizado en tu mandato. Mejora el recaudo predial y desbloquea la expansión ordenada.</p>
       )}
 
       {warn && (
-        <div className="pot-alert" data-testid="protect-warn">
-          <p>Advertencia legal Ley 388: no se construye infraestructura urbana sobre Suelo de Protección. Si insiste, la CAR y la Procuraduría aplican sanción ambiental.</p>
-          <div className="choice-row">
-            <button className="ghost" onClick={() => setWarn(null)}>Respetar la zonificación</button>
-            <button
-              className="primary"
-              data-testid="protect-insist"
-              onClick={() => {
-                onBuild(warn.plotId, warn.building, true);
-                setWarn(null);
-                setPicked(null);
-              }}
-            >
-              Insistir y asumir la sanción
-            </button>
-          </div>
-        </div>
-      )}
-
-      {plot && plot.role === "build" && mode === "obras" && (
-        <div className="living-sheet" data-testid="living-sheet">
-          <p className="kicker">Sector {soilLabel(plot.zone)}</p>
-          {plot.stage === "empty" && (
-            <div className="living-builds">
-              {LIVING_BUILDINGS.map((spec) => {
-                const allowed = allowedOn(plot.zone, spec.id);
-                const blocked = plot.zone === "proteccion" || !allowed;
-                return (
-                  <button
-                    key={spec.id}
-                    data-testid={`living-build-${spec.id}`}
-                    className={blocked ? "dim" : ""}
-                    onClick={() => {
-                      if (plot.zone === "proteccion") {
-                        setWarn({ plotId: plot.id, building: spec.id });
-                        return;
-                      }
-                      if (!allowed) return;
-                      onBuild(plot.id, spec.id);
-                      setPicked(null);
-                    }}
-                  >
-                    <span>{spec.icon} {spec.names[0]}</span>
-                    <small>{blocked ? (plot.zone === "proteccion" ? "Suelo de protección" : "No cabe en este suelo") : cop(buildingCost(game, spec.id, 1))}</small>
-                  </button>
-                );
-              })}
+        <div className="protect-modal" data-testid="protect-warn" role="dialog" aria-modal="true">
+          <div className="protect-card">
+            <p className="kicker">CAR y Procuraduría</p>
+            <p>Advertencia legal Ley 388: no se construye infraestructura urbana sobre Suelo de Protección Ambiental.</p>
+            <div className="choice-row">
+              <button className="ghost" data-testid="protect-cancel" onClick={() => setWarn(null)}>Respetar POT y cancelar</button>
+              <button
+                className="primary"
+                data-testid="protect-insist"
+                onClick={() => {
+                  onBuild(warn.plotId, warn.building, true);
+                  setWarn(null);
+                  setPicked(null);
+                }}
+              >
+                Insistir y asumir sanción
+              </button>
             </div>
-          )}
-          {plot.stage === "obra" && plot.building && (
-            <p>{specOf(plot.building).names[Math.max(0, (plot.targetLevel || 1) - 1)]} en obra · {Math.round(plot.progress)}%</p>
-          )}
-          {plot.stage === "lista" && plot.building && (
-            <>
-              <p className="kicker">{specOf(plot.building).icon} {specOf(plot.building).names[plot.level - 1]} · Nv.{plot.level}</p>
-              {plot.level < 3 ? (
-                <button className="primary" data-testid="living-upgrade" onClick={() => { onUpgrade(plot.id); setPicked(null); }}>
-                  Mejorar a Nivel {plot.level + 1} · {cop(buildingCost(game, plot.building, plot.level + 1))}
-                </button>
-              ) : (
-                <p>Este edificio ya está en el nivel máximo.</p>
-              )}
-            </>
-          )}
-          <button className="ghost" onClick={() => setPicked(null)}>Cerrar</button>
+          </div>
         </div>
       )}
     </div>
@@ -297,11 +356,24 @@ export function LivingMap({
       return;
     }
     if (mode === "suelo") {
+      if (!canPaint) return;
+      const before = item.zone;
       onPaint(item.id, brush);
+      setPaintNote(zoneImpact(before, brush));
       return;
     }
     if (item.role === "build") setPicked(item.id);
   }
+}
+
+function zoneImpact(before: SoilClass, after: SoilClass) {
+  const bits = [`Antes: ${soilLabel(before)}. Después: ${soilLabel(after)}.`];
+  if (after === "urbano") bits.push("Predial: sube el recaudo.");
+  if (after === "expansion") bits.push("Servicios: exige inversión previa en agua y redes.");
+  if (after === "rural") bits.push("Sostenibilidad: favorece vías rurales y seguridad alimentaria.");
+  if (after === "proteccion") bits.push("Sostenibilidad: sube y baja el riesgo de desastre.");
+  if (before === "urbano" && after !== "urbano") bits.push("Predial: pierde base urbana.");
+  return bits.join(" ");
 }
 
 function MuniCanvas({
@@ -311,6 +383,9 @@ function MuniCanvas({
   mode,
   picked,
   compact = false,
+  celebrate = false,
+  updated = false,
+  kind,
   onPick,
 }: {
   map: MuniMap;
@@ -319,6 +394,9 @@ function MuniCanvas({
   mode: MapMode;
   picked: string | null;
   compact?: boolean;
+  celebrate?: boolean;
+  updated?: boolean;
+  kind: Territory["kind"];
   onPick: (plot: LivingPlot) => void;
 }) {
   const width = 720;
@@ -327,6 +405,7 @@ function MuniCanvas({
   const clipId = `muni-clip-${map.nombre.replace(/\W+/g, "")}-${compact ? "c" : "f"}`;
   const [hx, hy] = project.xy(map.lng, map.lat);
   const cells = plots.map((plot) => sectorCell(plot, map, project.xy));
+  const insidePlots = cells.filter((cell) => cell.inside).map((cell) => cell.plot);
   const scale = niceScale(project.kmPerPx);
 
   return (
@@ -357,8 +436,8 @@ function MuniCanvas({
             key={cell.plot.id}
             points={cell.points}
             fill={soilFill(cell.plot.zone, night)}
-            stroke="rgba(15,23,42,0.55)"
-            strokeWidth="1"
+            stroke={updated && cell.plot.zone === "expansion" ? "#fde68a" : "rgba(15,23,42,0.55)"}
+            strokeWidth={updated && cell.plot.zone === "expansion" ? 2 : 1}
             opacity={cell.inside ? 0.92 : 0.35}
           />
         ))}
@@ -368,8 +447,9 @@ function MuniCanvas({
           key={index}
           d={ringPath(ring, project.xy)}
           fill="none"
-          stroke="#7dd3fc"
-          strokeWidth="2.4"
+          stroke={celebrate || updated ? "#facc15" : "#7dd3fc"}
+          strokeWidth={celebrate ? 4 : 2.4}
+          className={celebrate ? "pot-border" : undefined}
           filter={`url(#${clipId}-glow)`}
         />
       ))}
@@ -391,12 +471,18 @@ function MuniCanvas({
             >
               <circle r="16" fill="transparent" />
               {picked === item.id && <circle r="18" fill="none" stroke="#fde68a" strokeWidth="2" />}
-              {item.role === "plaza" && <text y="4" textAnchor="middle" fill="#fde68a" fontSize="11">Plaza</text>}
-              {item.role === "sede" && <text y="4" textAnchor="middle" fill="#e0f2fe" fontSize="10">Sede</text>}
-              {item.role === "build" && item.stage === "empty" && mode === "obras" && (
+              {sectorLabel(item, kind, insidePlots) && item.stage === "empty" && cell.scale >= 0.58 && (
+                <text y={item.role === "plaza" ? -20 : item.role === "sede" ? 24 : 4} textAnchor="middle" fill="#fde68a" fontSize="7" stroke="#0b1220" strokeWidth="2.2" paintOrder="stroke">{sectorLabel(item, kind, insidePlots)}</text>
+              )}
+              {item.role === "build" && item.stage === "empty" && mode === "obras" && !sectorLabel(item, kind, insidePlots) && (
                 <text y="6" textAnchor="middle" fill="#f8fafc" fontSize="18" fontWeight="700">+</text>
               )}
-              {item.stage === "obra" && <Scaffold progress={item.progress} />}
+              {item.stage === "obra" && (
+                <>
+                  <Scaffold progress={item.progress} />
+                  <text y="28" textAnchor="middle" fill="#fde68a" fontSize="9" data-testid={`living-progress-${item.id}`}>{Math.round(item.progress)}%</text>
+                </>
+              )}
               {item.stage === "lista" && item.building && <Building kind={item.building} level={item.level} night={night} />}
               {item.stage === "elefante" && <text y="4" textAnchor="middle" fontSize="18">🐘</text>}
               {item.harvestReady && item.building && (
@@ -411,21 +497,21 @@ function MuniCanvas({
           );
         })}
       </g>
-      <g data-testid="cabecera-pin" transform={`translate(${hx} ${hy})`}>
+      <g data-testid="cabecera-pin" transform={`translate(${hx} ${hy})`} pointerEvents="none">
         <circle r="7" fill="#f97316" stroke="#fff7ed" strokeWidth="2" />
         <circle r="2.4" fill="#fff7ed" />
-        <text x="10" y="-8" fill="#ffedd5" fontSize="12" fontWeight="700">Cabecera</text>
+        <text x="14" y="4" fill="#ffedd5" fontSize="11" fontWeight="700">Cabecera</text>
       </g>
-      <text x="18" y={height - 18} fill="#e2e8f0" fontSize="13" fontWeight="700" data-testid="area-label-svg">
+      <text x="18" y={height - 18} fill="#e2e8f0" fontSize="13" fontWeight="700" data-testid="area-label-svg" pointerEvents="none">
         {formatArea(map.area_km2)}
       </text>
-      <g transform={`translate(18 ${height - 42})`}>
+      <g transform={`translate(18 ${height - 42})`} pointerEvents="none">
         <line x1="0" y1="0" x2={scale.px} y2="0" stroke="#e2e8f0" strokeWidth="2" />
         <line x1="0" y1="-5" x2="0" y2="5" stroke="#e2e8f0" strokeWidth="2" />
         <line x1={scale.px} y1="-5" x2={scale.px} y2="5" stroke="#e2e8f0" strokeWidth="2" />
         <text x={scale.px / 2} y="-8" textAnchor="middle" fill="#cbd5e1" fontSize="11">{scale.label}</text>
       </g>
-      <g transform={`translate(${width - 42} 42)`}>
+      <g transform={`translate(${width - 42} 42)`} pointerEvents="none">
         <circle r="16" fill="rgba(15,23,42,0.7)" stroke="#94a3b8" />
         <polygon points="0,-12 4,6 0,2 -4,6" fill="#f8fafc" />
         <text y="28" textAnchor="middle" fill="#cbd5e1" fontSize="11">N</text>
@@ -494,11 +580,11 @@ function AdminMap({
             </path>
           ));
         })}
-        <g transform={`translate(18 ${height - 28})`}>
+        <g transform={`translate(18 ${height - 28})`} pointerEvents="none">
           <line x1="0" y1="0" x2={scale.px} y2="0" stroke="#e2e8f0" strokeWidth="2" />
           <text x={scale.px / 2} y="-8" textAnchor="middle" fill="#cbd5e1" fontSize="11">{scale.label}</text>
         </g>
-        <g transform={`translate(${width - 42} 42)`}>
+        <g transform={`translate(${width - 42} 42)`} pointerEvents="none">
           <circle r="16" fill="rgba(15,23,42,0.7)" stroke="#94a3b8" />
           <polygon points="0,-12 4,6 0,2 -4,6" fill="#f8fafc" />
           <text y="28" textAnchor="middle" fill="#cbd5e1" fontSize="11">N</text>
@@ -545,6 +631,13 @@ function soilFill(zone: SoilClass, night: boolean) {
 
 function soilLabel(zone: SoilClass) {
   return SOIL.find((item) => item.id === zone)?.label ?? zone;
+}
+
+function legendLabel(zone: SoilClass) {
+  if (zone === "expansion") return "Expansión";
+  if (zone === "proteccion") return "Protección";
+  if (zone === "urbano") return "Urbano";
+  return "Rural";
 }
 
 function niceScale(kmPerPx: number) {
