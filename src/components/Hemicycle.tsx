@@ -1,3 +1,4 @@
+import { Term } from "./Term";
 import type { VoteState } from "../types";
 
 function seatLayout(count: number): { x: number; y: number }[] {
@@ -43,7 +44,7 @@ export function Hemicycle({
     <section className="panel hemicycle-shell">
       <header className="panel-head">
         <div>
-          <p className="kicker">{chamber}</p>
+          <p className="kicker"><Term id="hemiciclo" /> · {chamber}</p>
           <h2>{vote?.title ?? "Hemiciclo en espera"}</h2>
         </div>
         <span className={live || vote?.done ? "live-badge" : "live-badge idle"}>{vote ? "EN VIVO" : "EN ESPERA"}</span>

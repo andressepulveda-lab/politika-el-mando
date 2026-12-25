@@ -1,0 +1,285 @@
+import { useMemo, useState } from "react";
+import { FEATURED } from "../data";
+import { cop, num } from "../format";
+import type { Catalog, PlayMode, Territory } from "../types";
+import { Term } from "./Term";
+
+export type CommandRole = "presidente" | "gobernador" | "alcalde";
+
+const ROLES: { id: CommandRole; title: string; text: string }[] = [
+  {
+    id: "presidente",
+    title: "Modo Presidente",
+    text: "Gobernar la República de Colombia: Presidencia, Congreso, PGN y política exterior.",
+  },
+  {
+    id: "gobernador",
+    title: "Modo Gobernador",
+    text: "Gobernar un departamento: Gobernación, Asamblea, regalías y vías secundarias.",
+  },
+  {
+    id: "alcalde",
+    title: "Modo Alcalde",
+    text: "Gobernar un municipio: Alcaldía, Concejo, SGP, SECOP II y servicios públicos locales.",
+  },
+];
+
+export function MandateStart({
+  catalog,
+  step,
+  role,
+  mode,
+  challenge,
+  onMode,
+  onRole,
+  onBackToCover,
+  onBackToRole,
+  onStart,
+}: {
+  catalog: Catalog;
+  step: 1 | 2;
+  role: CommandRole | null;
+  mode: PlayMode;
+  challenge: string;
+  onMode: (mode: PlayMode) => void;
+  onRole: (role: CommandRole) => void;
+  onBackToCover: () => void;
+  onBackToRole: () => void;
+  onStart: (territory: Territory) => void;
+}) {
+  return (
+    <main className="picker mandate-start">
+      <p className="step-indicator">{step === 1 ? "Paso 1 de 2: Elige tu modo" : "Paso 2 de 2: Elige tu territorio"}</p>
+      {step === 1 || !role ? (
+        <RoleStep mode={mode} onMode={onMode} onRole={onRole} onBack={onBackToCover} />
+      ) : (
+        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} onBack={onBackToRole} onStart={onStart} />
+      )}
+    </main>
+  );
+}
+
+function RoleStep({
+  mode,
+  onMode,
+  onRole,
+  onBack,
+}: {
+  mode: PlayMode;
+  onMode: (mode: PlayMode) => void;
+  onRole: (role: CommandRole) => void;
+  onBack: () => void;
+}) {
+  return (
+    <>
+      <h1>Elige el cargo</h1>
+      <p>Primero el mando. Después, el territorio que vas a gobernar.</p>
+      <div className="role-grid">
+        {ROLES.map((role) => (
+          <button key={role.id} className="role-card" onClick={() => onRole(role.id)}>
+            <strong>{role.title}</strong>
+            <span>{role.text}</span>
+          </button>
+        ))}
+      </div>
+      <section className="focus-box">
+        <p className="kicker">Enfoque de la partida</p>
+        <div className="mode-toggle" role="group" aria-label="Enfoque de la partida">
+          <button className={mode === "ciudadano" ? "on" : ""} onClick={() => onMode("ciudadano")}>Modo Ciudadano</button>
+          <button className={mode === "gobernante" ? "on" : ""} onClick={() => onMode("gobernante")}>Modo Gobernante</button>
+        </div>
+        <p className="fine">
+          {mode === "ciudadano"
+            ? "Ciudadano: aprendes competencias, presupuesto y reglas del Estado mientras gobiernas."
+            : "Gobernante: simulación técnica de caja, crisis, contratación y voto."}
+        </p>
+      </section>
+      <button className="ghost" onClick={onBack}>Volver a la portada</button>
+    </>
+  );
+}
+
+function TerritoryStep({
+  catalog,
+  role,
+  mode,
+  challenge,
+  onBack,
+  onStart,
+}: {
+  catalog: Catalog;
+  role: CommandRole;
+  mode: PlayMode;
+  challenge: string;
+  onBack: () => void;
+  onStart: (territory: Territory) => void;
+}) {
+  const departments = useMemo(
+    () => catalog.departments.filter((d) => d.id !== "11").slice().sort((a, b) => a.name.localeCompare(b.name, "es")),
+    [catalog],
+  );
+  const [query, setQuery] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [picked, setPicked] = useState<Territory | null>(role === "presidente" ? catalog.nation : null);
+
+  const rows = useMemo(() => {
+    const q = fold(query.trim());
+    if (role === "gobernador") {
+      return departments.filter((d) => !q || fold(d.name).includes(q) || d.id.includes(q));
+    }
+    if (role === "alcalde") {
+      if (!deptFilter && q.length < 2) {
+        return FEATURED.map((item) => catalog.territories.find((t) => t.id === item.id)).filter((t): t is Territory => Boolean(t));
+      }
+      return catalog.territories
+        .filter((t) => !deptFilter || t.departmentId === deptFilter)
+        .filter((t) => !q || fold(t.name).includes(q) || t.id.includes(q) || fold(t.departmentName).includes(q))
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, "es"));
+    }
+    return [];
+  }, [catalog, departments, deptFilter, query, role]);
+
+  const title = role === "presidente" ? "República de Colombia" : role === "gobernador" ? "Elige el departamento" : "Elige el municipio";
+
+  return (
+    <>
+      <h1>{title}</h1>
+      <p>
+        {role === "presidente" && "El mandato nacional cubre los 32 departamentos y Bogotá D.C."}
+        {role === "gobernador" && "Busca entre los 32 departamentos. Bogotá D.C. se gobierna como alcaldía, no como gobernación."}
+        {role === "alcalde" && "Filtra por departamento o busca el municipio por nombre. Incluye Bogotá D.C."}
+        {" "}
+        Enfoque: {mode === "ciudadano" ? "Modo Ciudadano" : "Modo Gobernante"}.
+      </p>
+      {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
+      <p className="fine glossary-line">
+        <Term id="ley617" />
+        {role === "alcalde" && <Term id="pdet" />}
+        {role === "alcalde" && <Term id="sgp" />}
+        {role !== "presidente" && <Term id="sgr" />}
+        {role === "alcalde" && <Term id="secop" />}
+      </p>
+
+      {role === "presidente" && <NationCard nation={catalog.nation} />}
+
+      {role !== "presidente" && (
+        <div className="territory-tools">
+          {role === "alcalde" && (
+            <label>
+              Departamento
+              <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+                <option value="">Todos los departamentos</option>
+                {catalog.departments
+                  .slice()
+                  .sort((a, b) => a.name.localeCompare(b.name, "es"))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <label>
+            Buscar
+            <input
+              className="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={role === "gobernador" ? "Buscar departamento" : "Buscar municipio"}
+            />
+          </label>
+        </div>
+      )}
+
+      {role !== "presidente" && (
+        <ul className="territory-list">
+          {rows.slice(0, role === "alcalde" && !deptFilter ? 80 : rows.length).map((t) => (
+            <li key={t.id}>
+              <button className={picked?.id === t.id ? "territory-row on" : "territory-row"} onClick={() => setPicked(t)}>
+                <strong>{t.name}</strong>
+                <span>{profileLine(t)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {role === "alcalde" && !deptFilter && query.trim().length < 2 && (
+        <p className="fine">Inicio rápido. Escribe al menos dos letras o elige un departamento para ver el resto de municipios.</p>
+      )}
+      {role !== "presidente" && rows.length === 0 && <p>No hay territorios con ese filtro.</p>}
+
+      {picked && role !== "presidente" && (
+        <article className="picked-card">
+          <p className="kicker">Territorio elegido</p>
+          <strong>{picked.name}</strong>
+          <span>{profileLine(picked)}</span>
+          <SourceNote territory={picked} />
+        </article>
+      )}
+
+      <div className="choice-row">
+        <button className="ghost" onClick={onBack}>Cambiar modo</button>
+        <button className="primary" disabled={!picked} onClick={() => picked && onStart(picked)}>Iniciar mandato</button>
+      </div>
+    </>
+  );
+}
+
+function NationCard({ nation }: { nation: Territory }) {
+  const pgn = nation.facts.pgn;
+  const debt = nation.facts.deudaPib;
+  return (
+    <article className="nation-card">
+      <p className="kicker">Presidencia de la República</p>
+      <h2>Colombia</h2>
+      <p>32 departamentos + Bogotá D.C.</p>
+      <div className="budget-grid">
+        <Fact label="Población 2026" value={num(nation.facts.population.value)} note={nation.facts.population.source} status={nation.facts.population.status} />
+        <Fact label="PGN 2026" value={cop(pgn?.total)} note={pgn?.source ?? "Sin dato"} status={pgn?.status ?? "faltante"} />
+        <Fact label="Deuda / PIB" value={debt?.value == null ? "Sin dato" : `${debt.value}%`} note={debt?.source ?? "Sin dato"} status={debt?.status ?? "faltante"} />
+      </div>
+    </article>
+  );
+}
+
+function Fact({ label, value, note, status }: { label: string; value: string; note: string; status: string }) {
+  return (
+    <article className="fact">
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <em className={status}>{status}</em>
+      <small>{note}</small>
+    </article>
+  );
+}
+
+function profileLine(t: Territory) {
+  const ley = t.facts.ley617;
+  const pop = num(t.facts.population.value);
+  const income = t.facts.oec?.ingresosTotales;
+  const parts = [
+    t.kind === "municipio" ? t.departmentName : "Gobernación",
+    `Ley 617: ${ley?.categoria ?? "sin categoría"}${ley?.status === "estimado" ? " (estimado)" : ""}`,
+    `Población ${pop}`,
+  ];
+  if (t.kind === "municipio") parts.push(t.pdet ? "PDET" : "No PDET");
+  if (income != null) parts.push(`Ingresos ${cop(income)}`);
+  if (t.kind === "departamento" && t.facts.oec?.regalias != null) parts.push(`Regalías ${cop(t.facts.oec.regalias)}`);
+  return parts.join(" · ");
+}
+
+function SourceNote({ territory }: { territory: Territory }) {
+  const ley = territory.facts.ley617;
+  const oec = territory.facts.oec;
+  return (
+    <small>
+      Población: {territory.facts.population.source}.
+      {ley ? ` Ley 617: ${ley.source}${ley.status === "estimado" ? " · estimado" : ""}.` : ""}
+      {oec ? ` Ingresos: ${oec.source}${oec.status === "estimado" ? " · estimado" : ""}.` : " Ingresos: sin ficha OEC para este territorio."}
+    </small>
+  );
+}
+
+function fold(value: string) {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}

@@ -1,5 +1,6 @@
 import { geoMercator, geoPath } from "d3-geo";
 import { useEffect, useMemo, useState } from "react";
+import { Term } from "./Term";
 import type { GameState, Territory } from "../types";
 
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
@@ -111,6 +112,8 @@ export function MapView({
             {label}
           </button>
         ))}
+        <Term id="irca" />
+        <Term id="mdm" />
       </div>
       <svg viewBox="0 0 540 566" className="map-svg" role="img" aria-label="Mapa táctico de Colombia">
         <defs>

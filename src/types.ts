@@ -200,4 +200,5 @@ export interface GameState {
   newspaper: { year: number; headline: string; deck: string; score: number } | null;
   fast: boolean;
   score: number;
+  politicalCapital: number;
 }

@@ -135,6 +135,7 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     newspaper: null,
     fast,
     score: 50,
+    politicalCapital: 4,
   };
   openQuarter(state, t);
   return state;
@@ -176,7 +177,12 @@ function openQuarter(state: GameState, t: Territory) {
   state.headlines = buildHeadlines(state, t);
   state.mediaAnswered = false;
   state.phase = "briefing";
+  state.politicalCapital = 4;
   state.mood = state.indicators.aprobacion < 38 ? "paro" : state.indicators.aprobacion < 48 ? "tension" : "calma";
+}
+
+function spendCapital(state: GameState) {
+  state.politicalCapital = Math.max(0, (state.politicalCapital ?? 4) - 1);
 }
 
 function buildAudiences(state: GameState, t: Territory): Audience[] {
@@ -283,6 +289,7 @@ export function answerAudience(state: GameState, side: "left" | "right"): GameSt
     next.groups.victimas = clamp(next.groups.victimas + 5);
     learn(next, "consulta");
   }
+  spendCapital(next);
   next.log.unshift(`${card.title}: ${good ? card.left : card.right}.`);
   next.audienceIndex += 1;
   if (next.audienceIndex >= next.audiences.length) next.phase = "obra";
@@ -316,6 +323,7 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
     quartersLeft: speed,
     risk: next.reforms.includes("secop") ? risk * 0.6 : risk,
   };
+  spendCapital(next);
   next.projects.push(project);
   next.indicators.transparencia = clamp(next.indicators.transparencia + (method === "licitacion" ? 3 : method === "directa" ? -4 : 0));
   learn(next, "secop");
@@ -334,6 +342,7 @@ export function skipProject(state: GameState): GameState {
 
 export function answerMedia(state: GameState, action: "rueda" | "datos" | "pedagogia" | "silencio" | "pauta"): GameState {
   const next = structuredClone(state);
+  spendCapital(next);
   const fake = next.headlines.some((h) => h.fake);
   if (action === "datos") {
     next.indicators.confianza = clamp(next.indicators.confianza + 4);
