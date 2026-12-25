@@ -1,4 +1,4 @@
-import { clamp } from "../format";
+import { clamp, cop } from "../format";
 import type { CabinetState, GameState, IndicatorId, Territory } from "../types";
 import type { EntidadItem, SecretariaItem } from "./secretarias";
 
@@ -155,7 +155,7 @@ export function tickCabinet(state: GameState) {
   if (mandates.length || actions.length) {
     const secretarias = mandates.length === 1 ? "1 secretaría" : `${mandates.length} secretarías`;
     const entidades = actions.length === 1 ? "1 entidad gestionada" : `${actions.length} entidades gestionadas`;
-    const line = `Reporte del trimestre: ${secretarias} con mandato prioritario y ${entidades}, por ${cabinet.spent.toLocaleString("es-CO")} pesos.`;
+    const line = `Reporte del trimestre: ${secretarias} con mandato prioritario y ${entidades}, por ${cop(cabinet.spent)}.`;
     cabinet.report.unshift(line);
     state.log.unshift(line);
   }

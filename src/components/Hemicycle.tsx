@@ -1,17 +1,44 @@
 import { Term } from "./Term";
 import type { VoteState } from "../types";
 
+type Bancada = "oposicion" | "independientes" | "coalicion";
+type SeatVote = VoteState["results"][number];
+
+const BANCADA_LABEL: Record<Bancada, string> = {
+  coalicion: "Coalición",
+  independientes: "Independientes",
+  oposicion: "Oposición",
+};
+
+const BANCADA_STROKE: Record<Bancada, string> = {
+  coalicion: "#EAB308",
+  independientes: "#38BDF8",
+  oposicion: "#C4B5FD",
+};
+
+function bancadaPlan(count: number): Bancada[] {
+  const oposicion = Math.max(1, Math.round(count * 0.29));
+  const independientes = Math.max(1, Math.round(count * 0.24));
+  const coalicion = Math.max(1, count - oposicion - independientes);
+  const plan: Bancada[] = [
+    ...Array.from({ length: oposicion }, () => "oposicion" as const),
+    ...Array.from({ length: independientes }, () => "independientes" as const),
+    ...Array.from({ length: coalicion }, () => "coalicion" as const),
+  ];
+  return plan.slice(0, count);
+}
+
 function seatLayout(count: number): { x: number; y: number }[] {
   const rows = count <= 21 ? 3 : count <= 40 ? 4 : count <= 70 ? 6 : 8;
   const points: { x: number; y: number }[] = [];
   let left = count;
-  const inner = count > 40 ? 58 : 78;
-  const outer = 136;
+  const inner = count > 40 ? 62 : 78;
+  const outer = 138;
   for (let row = 0; row < rows; row++) {
     const n = Math.ceil(left / (rows - row));
     const radius = inner + ((outer - inner) * row) / (rows - 1);
     for (let i = 0; i < n; i++) {
-      const inset = row % 2 === 1 && n > 1 ? 0.5 / (n - 1) : 0;
+      const inset = n > 1 ? 0.04 : 0;
       const t = n === 1 ? 0.5 : inset + (i / (n - 1)) * (1 - 2 * inset);
       const angle = Math.PI * (1 - t);
       points.push({
@@ -24,23 +51,39 @@ function seatLayout(count: number): { x: number; y: number }[] {
   return points;
 }
 
+function seatFill(seat: SeatVote | undefined) {
+  if (seat === "si") return "#10B981";
+  if (seat === "no") return "#DC143C";
+  return "#E2E8F0";
+}
+
 export function Hemicycle({
   vote,
   seats,
   chamber,
+  pendingProject = false,
+  onPresentProject,
+  onOpenReforms,
 }: {
   vote: VoteState | null;
   seats: number;
   chamber: string;
+  pendingProject?: boolean;
+  onPresentProject?: () => void;
+  onOpenReforms?: () => void;
 }) {
   const count = vote?.seats ?? seats;
-  const results = vote?.results ?? Array.from({ length: count }, () => "pend" as const);
-  const layout = seatLayout(results.length);
-  const yes = results.filter((s) => s === "si").length;
-  const no = results.filter((s) => s === "no").length;
-  const blank = results.filter((s) => s === "abst" || s === "pend").length;
+  const results = vote?.results?.length === count
+    ? vote.results
+    : Array.from({ length: count }, () => "pend" as const);
+  const bancadas = bancadaPlan(count);
+  const layout = seatLayout(count).slice().sort((a, b) => a.x - b.x || b.y - a.y);
+  const yes = results.filter((seat) => seat === "si").length;
+  const no = results.filter((seat) => seat === "no").length;
+  const blank = results.filter((seat) => seat === "abst" || seat === "pend").length;
   const live = Boolean(vote && !vote.done);
-  const radius = results.length > 40 ? 3.4 : 7.2;
+  const radius = count > 70 ? 4.4 : count > 40 ? 5.6 : 8.4;
+  const waiting = !vote;
 
   return (
     <section className="panel hemicycle-shell">
@@ -56,7 +99,7 @@ export function Hemicycle({
         <span className="tally no">{no} NO</span>
         <span className="tally blank">{blank} EN BLANCO</span>
       </div>
-      <svg viewBox="0 0 440 250" className="hemicycle" role="img" aria-label="Votación en hemiciclo">
+      <svg viewBox="0 0 440 250" className="hemicycle" role="img" aria-label={`${count} curules del ${chamber}`}>
         <defs>
           <radialGradient id="chamberGlow" cx="50%" cy="80%" r="70%">
             <stop offset="0%" stopColor="#1e3a5f" />
@@ -68,22 +111,36 @@ export function Hemicycle({
         <ellipse cx="220" cy="214" rx="46" ry="16" fill="#162033" stroke="#EAB308" strokeWidth="1.2" />
         <rect x="206" y="188" width="28" height="18" rx="3" fill="#EAB308" />
         {layout.map((pos, i) => {
-          const seat = results[i];
-          const fill = seat === "si" ? "#22C55E" : seat === "no" ? "#EF4444" : seat === "abst" ? "#94A3B8" : "#334155";
+          const seat = results[i] ?? "pend";
+          const bancada = bancadas[i] ?? "independientes";
           const glow = seat === "si" ? "seat-si" : seat === "no" ? "seat-no" : "";
           return (
             <circle
-              key={i}
+              key={`${bancada}-${i}`}
+              data-seat={seat}
+              data-bancada={bancada}
               cx={pos.x}
               cy={pos.y}
               r={radius}
-              fill={fill}
+              fill={seatFill(seat)}
+              stroke={BANCADA_STROKE[bancada]}
+              strokeWidth={count > 40 ? 1.1 : 1.6}
               className={`seat ${glow}`}
-              style={{ animationDelay: `${i * 16}ms` }}
             />
           );
         })}
       </svg>
+      <ul className="bancada-legend" aria-label="Bancadas">
+        {(Object.keys(BANCADA_LABEL) as Bancada[]).map((id) => (
+          <li key={id}>
+            <i style={{ background: BANCADA_STROKE[id] }} />
+            {BANCADA_LABEL[id]} · {bancadas.filter((item) => item === id).length}
+          </li>
+        ))}
+        <li><i className="vote-si" /> Sí</li>
+        <li><i className="vote-no" /> No</li>
+        <li><i className="vote-blank" /> En blanco</li>
+      </ul>
       {vote?.done && (
         <div className={vote.passed ? "vote-result ok" : "vote-result bad"}>
           <strong>{vote.passed ? "APROBADO" : "RECHAZADO"}</strong>
@@ -93,8 +150,17 @@ export function Hemicycle({
           </span>
         </div>
       )}
-      {!vote && <p className="fine">La corporación vota el plan de desarrollo, el presupuesto anual y las reformas. Verde sí, rojo no, gris en blanco.</p>}
-      <p className="fine">Curules según regla de población: concejos de 7 a 21, asambleas de 11 a 31, Senado 102 en este simulador.</p>
+      {waiting && (
+        <div className="hemicycle-wait">
+          <p className="fine">La corporación está en espera. Las {count} curules siguen en el hemiciclo hasta la próxima votación.</p>
+          {pendingProject && onPresentProject ? (
+            <button className="primary" onClick={onPresentProject}>Presentar el proyecto del trimestre →</button>
+          ) : (
+            <button className="primary" onClick={onOpenReforms}>Ir a Reformas para presentar proyecto →</button>
+          )}
+        </div>
+      )}
+      <p className="fine">Curules según regla de población: concejos de 7 a 21, asambleas de 11 a 31, Senado 102 en este simulador. El borde marca la bancada.</p>
     </section>
   );
 }

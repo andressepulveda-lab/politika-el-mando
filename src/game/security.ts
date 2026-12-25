@@ -1,4 +1,4 @@
-import { clamp } from "../format";
+import { clamp, cop } from "../format";
 import type { GameState, SecurityDoctrine, SecurityPriority, SecurityState, Territory } from "../types";
 
 const POLICE_RATIO: Record<string, number> = {
@@ -176,7 +176,7 @@ export function accrueFonset(state: GameState, contractValue: number) {
   const levy = Math.round(contractValue * 0.05);
   state.security.fonset += levy;
   state.security.fonsetRaised += levy;
-  state.log.unshift(`FONSET recibió ${levy.toLocaleString("es-CO")} pesos, el 5% de la obra pública (Ley 418 de 1997).`);
+  state.log.unshift(`FONSET recibió ${cop(levy)}, el 5% de la obra pública (Ley 418 de 1997).`);
 }
 
 function spendFonset(state: GameState, cost: number, label: string) {

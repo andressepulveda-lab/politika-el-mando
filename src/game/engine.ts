@@ -1,4 +1,4 @@
-import { clamp } from "../format";
+import { clamp, cop } from "../format";
 import type {
   Audience,
   ContractMethod,
@@ -562,7 +562,7 @@ function settleQuarter(state: GameState, t: Territory) {
   const investmentQ = quarterlyInvestment(state, t);
   state.treasury += incomeQ - operatingQ - debtQ - investmentQ;
   state.log.unshift(
-    `Cierre fiscal: ingresó un cuarto del presupuesto anual, se pagó funcionamiento, inversión ejecutada y servicio de deuda. Caja ${Math.round(state.treasury).toLocaleString("es-CO")} pesos.`,
+    `Cierre fiscal: ingresó un cuarto del presupuesto anual, se pagó funcionamiento, inversión ejecutada y servicio de deuda. Caja ${cop(state.treasury)}.`,
   );
   if (state.treasury < 0) {
     state.indicators.finanzas = clamp(state.indicators.finanzas - 6);

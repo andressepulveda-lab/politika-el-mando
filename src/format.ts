@@ -13,6 +13,14 @@ export function num(value: number | null | undefined, digits = 0): string {
   return value.toLocaleString("es-CO", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
+export function journalLine(text: string) {
+  return text.replace(/\b\d{1,3}(?:\.\d{3}){2,}\b(?:\s*pesos)?/gi, (match) => {
+    const value = Number(match.replace(/[^\d]/g, ""));
+    if (!Number.isFinite(value)) return match;
+    return cop(value);
+  });
+}
+
 export function pct(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "Sin dato";
   return `${value.toLocaleString("es-CO", { maximumFractionDigits: 1 })}%`;

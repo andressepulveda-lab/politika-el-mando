@@ -10,7 +10,7 @@ import { SecurityBoard } from "./components/SecurityBoard";
 import { Term } from "./components/Term";
 import { UtilitiesBoard } from "./components/UtilitiesBoard";
 import { findTerritory, loadCatalog } from "./data";
-import { cop, num } from "./format";
+import { cop, journalLine, num } from "./format";
 import { CHARACTERS, PROJECTS, REFORMS } from "./game/content";
 import {
   afterNewspaper,
@@ -516,7 +516,14 @@ function Game({
             </div>
             {politica === "votacion" && (
               <div className="stack vote-decision">
-                <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
+                <Hemicycle
+                  vote={game.vote}
+                  seats={seats}
+                  chamber={chamber}
+                  pendingProject={game.phase === "obra"}
+                  onPresentProject={() => onTab("obras")}
+                  onOpenReforms={() => setPolitica("reformas")}
+                />
                 {game.phase === "voto" && game.vote && (
                   <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
                 )}
@@ -608,9 +615,9 @@ function PhaseCard({
   if (game.phase === "fin") {
     return (
       <article className="decision">
-        <p className="kicker">Rendición de cuentas</p>
+        <p className="kicker">Balance del cuatrienio · Fin de mandato</p>
         <h2>Cierra el cuatrienio en {territory.name}</h2>
-        <p>Puntaje final {Math.round(game.score)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.</p>
+        <p>Puntaje final {Math.round(game.score)}. Caja final {cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.</p>
         <Passport />
       </article>
     );
@@ -964,7 +971,7 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
   const fiscalOk = ratio <= game.operatingCap && game.treasury >= 0;
   const fiscalSeal = fiscalOk ? `Ley 617 en regla · ${ratio.toFixed(1)}%` : `Alerta Ley 617 · ${ratio.toFixed(1)}%`;
   const deck = editorialDeck(game, territory);
-  const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4);
+  const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4).map(journalLine);
   const masthead = `EL DIARIO DE ${territory.name.toLocaleUpperCase("es-CO")}`;
 
   function download() {

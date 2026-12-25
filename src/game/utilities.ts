@@ -1,4 +1,4 @@
-import { clamp } from "../format";
+import { clamp, cop } from "../format";
 import type { GameState, Territory, UtilitiesState, UtilityRegulation } from "../types";
 import { officialProviders, type SecretariasCatalog } from "./secretarias";
 
@@ -283,7 +283,7 @@ export function tickUtilities(state: GameState, t: Territory) {
     state.treasury = Math.max(0, state.treasury - charge);
     utilities.deficitQuarters += 1;
     state.indicators.finanzas = clamp(state.indicators.finanzas - 2);
-    state.log.unshift(`El déficit del Fondo de Solidaridad cargó ${charge.toLocaleString("es-CO")} pesos al presupuesto de este trimestre.`);
+    state.log.unshift(`El déficit del Fondo de Solidaridad cargó ${cop(charge)} al presupuesto de este trimestre.`);
   } else {
     utilities.deficitQuarters = 0;
   }

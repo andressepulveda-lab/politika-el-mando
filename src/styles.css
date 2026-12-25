@@ -145,7 +145,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 
 .causal, .hemicycle, .map-svg { width: 100%; height: auto; border-radius: 10px; display: block; }
-.hemicycle { width: min(100%, 520px); margin-inline: auto; }
+.hemicycle { width: min(100%, 640px); margin-inline: auto; }
 .vote-decision .decision .primary { scroll-margin-bottom: 112px; scroll-margin-top: 16px; }
 .plaza-scene {
   position: relative; margin: 0; overflow: hidden; border-radius: 12px;
@@ -262,8 +262,19 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .vote-result { border-radius: 10px; padding: 10px; display: grid; gap: 4px; margin-top: 8px; }
 .vote-result.ok { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4); }
 .vote-result.bad { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); }
-.seat-si { filter: drop-shadow(0 0 4px #22c55e); }
-.seat-no { filter: drop-shadow(0 0 4px #ef4444); }
+.seat-si { filter: drop-shadow(0 0 4px #10b981); }
+.seat-no { filter: drop-shadow(0 0 4px #dc143c); }
+.seat { opacity: 1; }
+.bancada-legend {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px 10px;
+}
+.bancada-legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.bancada-legend i { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+.bancada-legend .vote-si { background: #10b981; }
+.bancada-legend .vote-no { background: #dc143c; }
+.bancada-legend .vote-blank { background: #e2e8f0; }
+.hemicycle-wait { display: grid; gap: 8px; margin-top: 8px; justify-items: start; }
 
 .budget-grid, .cast, .tree, .project-grid, .featured { display: grid; gap: 10px; }
 .budget-grid { grid-template-columns: repeat(3, 1fr); }
@@ -436,7 +447,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .flow { stroke-dasharray: 7 8; animation: dash 1.4s linear infinite; }
 .pin-ring { animation: pulse 1.6s ease-out infinite; }
 .pin-ring.delay { animation-delay: 0.5s; }
-.seat { animation: pop 0.35s ease both; }
+.seat { animation: none; }
 .rain line { animation: rain 0.8s linear infinite; }
 @keyframes dash { to { stroke-dashoffset: -30; } }
 @keyframes pulse { from { opacity: 0.9; } to { opacity: 0; r: 22; } }
