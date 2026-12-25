@@ -1,6 +1,6 @@
 const KEY = "politika-audio-v1";
 
-type Sound = "click" | "gavel" | "medal" | "crisis" | "seal";
+type Sound = "click" | "gavel" | "medal" | "crisis" | "seal" | "harvest";
 
 let ctx: AudioContext | null = null;
 let muted = readMuted();
@@ -83,6 +83,11 @@ export function playSound(kind: Sound) {
     if (kind === "crisis") {
       tone(audio, 220, now, 0.16, "sine", 0.035);
       tone(audio, 196, now + 0.12, 0.18, "sine", 0.03);
+      return;
+    }
+    if (kind === "harvest") {
+      tone(audio, 660, now, 0.08, "triangle", 0.045);
+      tone(audio, 990, now + 0.07, 0.12, "sine", 0.035);
       return;
     }
     tone(audio, 180, now, 0.08, "square", 0.04);

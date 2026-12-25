@@ -5,6 +5,7 @@ import { CausalBoard } from "./components/CausalBoard";
 import { CharacterAvatar, moodOf } from "./components/CharacterAvatar";
 import { DebateCard } from "./components/DebateCard";
 import { Diorama } from "./components/Diorama";
+import { LivingMap } from "./components/LivingMap";
 import { Hemicycle } from "./components/Hemicycle";
 import { downloadScoreCard, ScoreBoard } from "./components/ScoreBoard";
 import { HowToPlay } from "./components/HowToPlay";
@@ -19,6 +20,7 @@ import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
 import { answerDebate } from "./game/debate";
+import { buildLiving, harvestLiving, rescueLiving, upgradeLiving } from "./game/living";
 import { challengeCodeFor, mandateScore, parseChallengeCode } from "./game/score";
 import {
   afterNewspaper,
@@ -539,7 +541,7 @@ function Game({
                 )}
               </div>
               <div className="despacho-plaza">
-                <Diorama territory={territory} game={game} />
+                <Diorama territory={territory} game={game} onGame={commit} />
               </div>
               <div className="despacho-reto">
                 <QuarterChallenge game={game} />
@@ -557,6 +559,27 @@ function Game({
               <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
             <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />
+            <section className="panel living-obras" data-testid="obras-vivo">
+              <header className="panel-head">
+                <div>
+                  <p className="kicker">Territorio Vivo</p>
+                  <h2>Constructor del territorio</h2>
+                </div>
+              </header>
+              <LivingMap
+                territory={territory}
+                game={game}
+                night={false}
+                expanded
+                onBuild={(plotId, building) => commit(buildLiving(game, territory, plotId, building))}
+                onUpgrade={(plotId) => commit(upgradeLiving(game, territory, plotId))}
+                onHarvest={(plotId) => {
+                  const result = harvestLiving(game, territory, plotId);
+                  if (result.note) commit(result.state);
+                }}
+                onRescue={(plotId) => commit(rescueLiving(game, territory, plotId))}
+              />
+            </section>
           </div>
         )}
         {tab === "presupuesto" && (

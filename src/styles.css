@@ -659,6 +659,38 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .debate-replies { grid-template-columns: 1fr; }
   .score-board, .challenge-code, .run-compare { max-width: 100%; overflow-wrap: anywhere; }
 }
+.diorama-panel .panel-head { align-items: start; gap: 8px; }
+.diorama-panel .day-night { flex-wrap: wrap; justify-content: flex-end; }
+.living-on .living-stage, .living-obras .living-map { position: relative; }
+.living-map { display: grid; gap: 8px; }
+.living-toolbar { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.living-svg { width: 100%; height: auto; display: block; border-radius: 14px; background: #0b1220; }
+.living-on .living-svg { min-height: 320px; }
+.living-map.expanded .living-svg { min-height: 420px; }
+.living-sheet {
+  display: grid; gap: 8px; padding: 10px; border-radius: 12px;
+  background: #101826; border: 1px solid rgba(234, 179, 8, 0.4);
+}
+.living-builds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.living-builds button { text-align: left; border-radius: 12px; display: grid; gap: 2px; }
+.living-builds small { color: var(--muted); }
+.living-bubble { animation: harvest-bob 1.1s ease-in-out infinite; }
+.living-float {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  padding: 8px 12px; border-radius: 999px; background: rgba(11, 18, 32, 0.9);
+  border: 1px solid #eab308; color: #fde68a; font-weight: 700;
+  animation: harvest-rise 1.6s ease forwards; pointer-events: none; z-index: 4;
+}
+.living-map.night .living-svg { filter: saturate(0.92); }
+@keyframes harvest-bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes harvest-rise { from { opacity: 0; transform: translate(-50%, -20%); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80%); } }
+@media (max-width: 720px) {
+  .living-builds { grid-template-columns: 1fr; }
+  .diorama-panel .panel-head { flex-direction: column; }
+  .diorama-panel .day-night { width: 100%; justify-content: flex-start; }
+  .living-toolbar strong { font-size: 13px; }
+  .living-on .living-svg { min-height: 240px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .flow, .pin-ring, .seat, .rain line, .street-post.fresh, .plaza-heat, .plaza-cacerolazo i, .plaza-ribbon, .debate-pulse { animation: none; }
+  .flow, .pin-ring, .seat, .rain line, .street-post.fresh, .plaza-heat, .plaza-cacerolazo i, .plaza-ribbon, .debate-pulse, .living-bubble, .living-float { animation: none; }
 }

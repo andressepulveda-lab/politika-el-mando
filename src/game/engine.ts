@@ -33,6 +33,7 @@ import type { EntidadItem, SecretariaItem } from "./secretarias";
 import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "./utilities";
 import { answerDebate, maybeStartDebate } from "./debate";
 import { challengeCodeFor } from "./score";
+import { createLiving, ensureLiving, harvestLiving, tickLiving } from "./living";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -174,6 +175,7 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     debatesHeld: 0,
     lastDebateYear: 0,
     challengeCode: (challengeCode && challengeCode.trim()) || challengeCodeFor(t.id),
+    living: createLiving(t),
   };
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
@@ -216,7 +218,9 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     debatesHeld: state.debatesHeld ?? 0,
     lastDebateYear: state.lastDebateYear ?? 0,
     challengeCode: state.challengeCode ?? challengeCodeFor(t.id),
+    living: state.living,
   };
+  ensureLiving(next, t);
   ensureDrama(next, t);
   if ((next.feed ?? []).length === 0) seedFeed(next, t);
   refreshChallenge(next);
@@ -646,6 +650,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
 
   const finishedBefore = new Set(next.projects.filter((project) => project.stage === "terminada").map((project) => project.id));
   tickProjects(next);
+  tickLiving(next, t);
   const inaugurated = next.projects.find((project) => project.stage === "terminada" && !finishedBefore.has(project.id));
   if (inaugurated) {
     next.inauguration = inaugurated.name;
@@ -800,6 +805,7 @@ export function fastForward(state: GameState, t: Territory): GameState {
     next = answerDebateSafe(next, t);
   }
   if (next.phase === "cierre") next = closeQuarter(next, t);
+  if (harvestReadySafe(next)) next = harvestLiving(next, t, "all").state;
   if (next.phase === "cabildo") next = chooseCabildo(next, "agua");
   if (next.phase === "voto" && next.vote && !next.vote.done) next = resolveVote(next, t);
   if (next.phase === "voto" && next.vote?.done) next = afterVote(next, t);
@@ -951,6 +957,10 @@ export function decideExterior(state: GameState, choice: "comercio" | "frontera"
   }
   refreshApproval(next);
   return next;
+}
+
+function harvestReadySafe(state: GameState) {
+  return Boolean(state.living?.plots.some((plot) => plot.harvestReady));
 }
 
 function answerDebateSafe(state: GameState, t: Territory): GameState {

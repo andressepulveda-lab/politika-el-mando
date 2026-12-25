@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
+import { buildLiving, harvestLiving, harvestReadyCount, rescueLiving, upgradeLiving } from "../game/living";
 import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
-import type { GameState, Project, ProjectStage, Territory } from "../types";
+import type { GameState, LivingBuildingId, Project, ProjectStage, Territory } from "../types";
+import { LivingMap } from "./LivingMap";
 
 const STAGE_LABEL: Record<ProjectStage, string> = {
   licitacion: "Licitación",
@@ -10,8 +13,18 @@ const STAGE_LABEL: Record<ProjectStage, string> = {
   elefante: "Elefante blanco",
 };
 
-export function Diorama({ territory, game }: { territory: Territory; game: GameState }) {
+export function Diorama({
+  territory,
+  game,
+  onGame,
+}: {
+  territory: Territory;
+  game: GameState;
+  onGame: (game: GameState) => void;
+}) {
   const [night, setNight] = useState(false);
+  const [vivo, setVivo] = useState(false);
+  const [harvestNote, setHarvestNote] = useState<string | null>(null);
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
   const [src, setSrc] = useState(scene.src);
@@ -47,6 +60,7 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
     : scene.photo
       ? regionalScene(territory).viewLabel
       : scene.viewLabel;
+  const ready = harvestReadyCount(game);
 
   function acceptPhoto(img: HTMLImageElement | null) {
     if (!img || !scene.photo) return;
@@ -62,19 +76,47 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
     }
   }
 
+  function harvest(plotId: string | "all") {
+    unlockAudio();
+    const result = harvestLiving(game, territory, plotId);
+    if (!result.note) return;
+    playSound("harvest");
+    onGame(result.state);
+    setHarvestNote(result.note);
+    window.setTimeout(() => setHarvestNote(null), 1800);
+  }
+
   return (
-    <section className="panel diorama-panel">
+    <section className={`panel diorama-panel ${vivo ? "living-on" : ""}`}>
       <header className="panel-head">
         <div>
           <p className="kicker">Diorama territorial</p>
           <h2>{territory.name}</h2>
         </div>
         <div className="chip-row day-night">
+          <button className={vivo ? "chip" : "chip on"} data-testid="view-foto" onClick={() => setVivo(false)}>Foto real</button>
+          <button className={vivo ? "chip on" : "chip"} data-testid="view-vivo" onClick={() => setVivo(true)}>
+            🏗️ Territorio Vivo{ready ? " · ¡Cosecha!" : ""}
+          </button>
           <button className={night ? "chip" : "chip on"} onClick={() => setNight(false)}>Día</button>
-          <button className={night ? "chip on" : "chip"} onClick={() => setNight(true)}>Noche</button>
+          <button className={night ? "chip on" : "chip"} data-testid="view-night" onClick={() => setNight(true)}>Noche</button>
         </div>
       </header>
 
+      {vivo ? (
+        <div className="living-stage">
+          <LivingMap
+            territory={territory}
+            game={game}
+            night={night}
+            onBuild={(plotId, building: LivingBuildingId) => onGame(buildLiving(game, territory, plotId, building))}
+            onUpgrade={(plotId) => onGame(upgradeLiving(game, territory, plotId))}
+            onHarvest={harvest}
+            onRescue={(plotId) => onGame(rescueLiving(game, territory, plotId))}
+          />
+          {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
+        </div>
+      ) : (
       <figure
         className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${photoVerified ? "photo" : ""} ${protest ? "protest" : ""} ${game.inauguration ? "inaugurated" : ""}`}
         data-photo-state={photoVerified ? "verified" : "regional"}
@@ -143,21 +185,29 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
         </div>
         <figcaption>{scene.caption}</figcaption>
       </figure>
+      )}
 
-      <ul className="stage-legend">
-        <li><b>Licitación</b> valla con presupuesto</li>
-        <li><b>Obra en marcha</b> maquinaria y avance</li>
-        <li><b>Obra terminada</b> servicio en el paisaje</li>
-        <li><b>Elefante blanco</b> obra detenida</li>
-      </ul>
-      <ul className="work-list">
-        {game.projects.length === 0 && <li>Todavía no hay obras en el paisaje. Financie un proyecto para verlo avanzar.</li>}
-        {game.projects.map((project) => (
-          <li key={project.id}>
-            <strong>{project.name}</strong> · {STAGE_LABEL[project.stage]} · {Math.round(project.progress)}% · {cop(project.cost)}
-          </li>
-        ))}
-      </ul>
+      {!vivo && (
+        <>
+          <ul className="stage-legend">
+            <li><b>Licitación</b> valla con presupuesto</li>
+            <li><b>Obra en marcha</b> maquinaria y avance</li>
+            <li><b>Obra terminada</b> servicio en el paisaje</li>
+            <li><b>Elefante blanco</b> obra detenida</li>
+          </ul>
+          <ul className="work-list">
+            {game.projects.length === 0 && <li>Todavía no hay obras en el paisaje. Financie un proyecto para verlo avanzar.</li>}
+            {game.projects.map((project) => (
+              <li key={project.id}>
+                <strong>{project.name}</strong> · {STAGE_LABEL[project.stage]} · {Math.round(project.progress)}% · {cop(project.cost)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {vivo && (
+        <p className="fine">Toque una parcela con + para construir, una burbuja para cosechar y un edificio terminado para mejorarlo.</p>
+      )}
     </section>
   );
 }

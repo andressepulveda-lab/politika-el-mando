@@ -323,6 +323,32 @@ export interface GameState {
   debatesHeld?: number;
   lastDebateYear?: number;
   challengeCode?: string | null;
+  living?: LivingTown;
+}
+
+export type LivingBuildingId = "salud" | "colegio" | "agua" | "via" | "cai" | "mercado" | "solar" | "parque";
+export type LivingPlotRole = "build" | "plaza" | "sede" | "home" | "nature" | "river";
+export type LivingHarvest = "caja" | "aprobacion" | "agua" | "orden" | "salud" | "educacion" | "vias" | "ambiente";
+
+export interface LivingPlot {
+  id: string;
+  col: number;
+  row: number;
+  role: LivingPlotRole;
+  building: LivingBuildingId | null;
+  level: number;
+  targetLevel: number;
+  stage: "empty" | "obra" | "lista" | "elefante";
+  progress: number;
+  quartersLeft: number;
+  harvestReady: boolean;
+  growth: number;
+}
+
+export interface LivingTown {
+  plots: LivingPlot[];
+  level: 1 | 2 | 3 | 4;
+  grown: number;
 }
 
 export interface DebateState {
