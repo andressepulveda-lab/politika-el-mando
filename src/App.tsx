@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CausalBoard } from "./components/CausalBoard";
 import { Diorama } from "./components/Diorama";
 import { Hemicycle } from "./components/Hemicycle";
@@ -290,6 +290,26 @@ function Game({
   const [guideOn, setGuideOn] = useState(() => game.quarter === 1 && localStorage.getItem("politika-guide-v1") !== "done");
   const [guideAck, setGuideAck] = useState(false);
   const guideStep = guideAck ? guideStepFor(game) : 1;
+  const previousPhase = useRef(game.phase);
+
+  useEffect(() => {
+    if (previousPhase.current === "voto" && game.phase === "briefing") {
+      onTab("despacho");
+      window.scrollTo({ top: 0 });
+    }
+    previousPhase.current = game.phase;
+  }, [game.phase, onTab]);
+
+  useEffect(() => {
+    if (tab !== "votacion" || game.phase !== "voto") {
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector(".vote-decision .decision .primary")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [tab, game.phase, game.vote?.done]);
 
   function closeHowTo() {
     localStorage.setItem("politika-howto-v1", "seen");
@@ -379,7 +399,7 @@ function Game({
       )}
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
-        <p className="now-hint">Ahora: {phaseHint(game.phase)}</p>
+        <p className="now-hint">Ahora: {phaseHint(game)}</p>
         {tab === "despacho" && (
           <div className="stack">
             <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
@@ -397,7 +417,7 @@ function Game({
         )}
         {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
         {tab === "votacion" && (
-          <div className="stack">
+          <div className="stack vote-decision">
             <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
             {game.phase === "voto" && game.vote && (
               <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
@@ -952,13 +972,14 @@ function guideCopy(step: number, phase: GameState["phase"]): { title: string; bo
   return GUIDE[step - 1];
 }
 
-function phaseHint(phase: GameState["phase"]): string {
+function phaseHint(game: GameState): string {
+  const phase = game.phase;
   if (phase === "briefing") return "lee la crisis y recibe las audiencias.";
   if (phase === "audience") return "elige una respuesta en la audiencia.";
   if (phase === "obra") return "lanza una obra o decide esperar.";
   if (phase === "medios") return "responde a los titulares y las redes.";
   if (phase === "cierre") return "pulsa Avanzar trimestre.";
-  if (phase === "voto") return "abre la votación del hemiciclo.";
+  if (phase === "voto") return game.vote?.done ? "sigue al nuevo trimestre." : "abre la votación del hemiciclo.";
   if (phase === "cabildo") return "elige la prioridad del cabildo abierto.";
   if (phase === "periodico") return "lee la portada del año.";
   return "revisa la rendición de cuentas.";

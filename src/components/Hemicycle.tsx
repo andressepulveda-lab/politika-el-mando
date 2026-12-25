@@ -5,9 +5,11 @@ function seatLayout(count: number): { x: number; y: number }[] {
   const rows = count <= 21 ? 3 : count <= 40 ? 4 : count <= 70 ? 6 : 8;
   const points: { x: number; y: number }[] = [];
   let left = count;
+  const inner = count > 40 ? 58 : 78;
+  const outer = 136;
   for (let row = 0; row < rows; row++) {
     const n = Math.ceil(left / (rows - row));
-    const radius = 58 + row * 18;
+    const radius = inner + ((outer - inner) * row) / (rows - 1);
     for (let i = 0; i < n; i++) {
       const inset = row % 2 === 1 && n > 1 ? 0.5 / (n - 1) : 0;
       const t = n === 1 ? 0.5 : inset + (i / (n - 1)) * (1 - 2 * inset);

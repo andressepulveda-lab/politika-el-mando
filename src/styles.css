@@ -113,6 +113,8 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .fine { font-size: 13px; line-height: 1.4; }
 
 .causal, .hemicycle, .map-svg { width: 100%; height: auto; border-radius: 10px; display: block; }
+.hemicycle { width: min(100%, 520px); margin-inline: auto; }
+.vote-decision .decision .primary { scroll-margin-bottom: 112px; scroll-margin-top: 16px; }
 .plaza-scene {
   position: relative; margin: 0; overflow: hidden; border-radius: 12px;
   width: 100%; height: min(58vh, 520px); background: #0b1220; isolation: isolate;

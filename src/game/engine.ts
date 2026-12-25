@@ -477,6 +477,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   }
 
   next.quarter += 1;
+  next.politicalCapital = 4;
   if (next.quarter === 2 || next.quarter % 4 === 1) {
     next.vote = makeVote(next, t, next.quarter === 2 ? "Plan de Desarrollo" : "Presupuesto anual");
     next.phase = "voto";
@@ -517,6 +518,7 @@ export function afterNewspaper(state: GameState, t: Territory): GameState {
     return next;
   }
   next.quarter += 1;
+  next.politicalCapital = 4;
   next.vote = makeVote(next, t, "Presupuesto anual");
   next.phase = "voto";
   return next;
