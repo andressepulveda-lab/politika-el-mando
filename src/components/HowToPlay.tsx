@@ -3,7 +3,7 @@ import { useState } from "react";
 const STEPS = [
   {
     title: "Tu mandato: 4 años, 16 trimestres",
-    body: "Cuida Aprobación, Caja, Orden, Capital Político, Ley 617 y Riesgos. Si llegan fuertes a la rendición de cuentas, el mandato se sostiene.",
+    body: "Cuida Aprobación, Caja, Orden, Capital Político, el tope fiscal del cargo y Riesgos. En alcaldía y gobernación ese tope es la Ley 617; en la Presidencia es la regla fiscal.",
   },
   {
     title: "Qué haces en cada trimestre",

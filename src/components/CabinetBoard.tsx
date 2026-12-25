@@ -69,7 +69,7 @@ export function CabinetBoard({
           <p className="kicker">Gabinete</p>
           <h2>{territory.kind === "nacion" ? "Consejo de Ministros" : territory.kind === "departamento" ? "Gobernación" : "Alcaldía"} · {territory.name}</h2>
         </div>
-        <Term id="ley617" />
+        <Term id={territory.kind === "nacion" ? "pgn" : "ley617"} />
       </header>
       {territory.kind === "nacion" ? (
         <p className="verify-badge">18 ministerios · orden de precedencia de la Ley 2281 de 2023</p>

@@ -3,6 +3,14 @@ export const GLOSSARY = {
     label: "Ley 617",
     text: "Es el tope legal al gasto de funcionamiento. Si lo pasas, se debilitan tus finanzas y el control sobre tu mandato.",
   },
+  regla: {
+    label: "Regla Fiscal",
+    text: "En la Nación el control no es la Ley 617. El HUD muestra el déficit como porcentaje del PIB. La meta de este mandato es quedar por debajo de 5.1%. La cifra de arranque es un estimado de juego: el catálogo oficial trae el PGN y la deuda, no una serie de déficit.",
+  },
+  pgn: {
+    label: "PGN",
+    text: "Es el Presupuesto General de la Nación. El Congreso lo tramita y la Presidencia lo ejecuta. Funcionamiento, deuda e inversión no son la misma caja.",
+  },
   sgp: {
     label: "SGP",
     text: "Es la plata que la Nación gira para educación, salud y agua. Tiene destinación específica: no sirve para cualquier gasto.",

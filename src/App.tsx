@@ -32,17 +32,22 @@ import {
   chooseCabildo,
   closeQuarter,
   continueBriefing,
+  assistPotMunicipality,
+  cofinanceMunicipality,
   decideExterior,
   fastForward,
   createGame,
   hydrateGame,
+  pactGovernor,
   resolveVote,
   seedFromCode,
+  setFiscalDeficit,
   setOperating,
   skipProject,
   startProject,
   unlockReform,
 } from "./game/engine";
+import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
 const SAVE = "politika-save-v1";
@@ -295,8 +300,9 @@ function Game({
   onTerritory: (id: string) => void;
 }) {
   const civic = caseForTerritory(territory);
-  const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
-  const over = ratio > game.operatingCap;
+  const ratio = fiscalRatio(game);
+  const over = fiscalOver(game);
+  const nation = territory.kind === "nacion";
   const risks = (game.crisis ? 1 : 0)
     + game.projects.filter((p) => p.stage === "elefante").length
     + (over ? 1 : 0)
@@ -319,6 +325,9 @@ function Game({
   const [audioOff, setAudioOff] = useState(() => isMuted());
   const [voteReady, setVoteReady] = useState(true);
   const [closeAsk, setCloseAsk] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [crisisOpen, setCrisisOpen] = useState(false);
   useEffect(() => {
     let cancel = false;
     Promise.all([loadMuniMaps(), loadPotRecords()]).then(([maps, pots]) => {
@@ -452,6 +461,12 @@ function Game({
     <div className="mando">
       {howTo && <HowToPlay onClose={closeHowTo} />}
       <header className="command">
+        <div className="command-compact">
+          <span className="territory-pill">{territory.name}</span>
+          <span className="quarter-badge">T{game.quarter}/16</span>
+          <button className="ghost mobile-menu-btn" aria-expanded={menuOpen} aria-label="Menú" onClick={() => setMenuOpen((open) => !open)}>Menú</button>
+        </div>
+        <div className="command-wide">
         <button className="brand" onClick={onHome}>
           <Emblem />
           <span>
@@ -501,10 +516,29 @@ function Game({
           <button className="ghost meta-fast" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
           <button className="ghost" onClick={onHome}>Inicio</button>
         </div>
+        </div>
       </header>
 
+      {menuOpen && (
+        <div className="mobile-sheet" data-testid="mobile-menu" role="dialog" aria-label="Menú del mando">
+          <button className="ghost" onClick={() => {
+            unlockAudio();
+            const next = !audioOff;
+            setMuted(next);
+            setAudioOff(next);
+            if (!next) playSound("click");
+          }}>{audioOff ? "Activar sonido" : "Silenciar sonido"}</button>
+          <button className="ghost" onClick={() => { setMenuOpen(false); onHowTo(true); }}>Cómo jugar</button>
+          <button className="ghost" onClick={() => { onSave(); setMenuOpen(false); }}>{savedFlash ? "Guardado" : "Guardar"}</button>
+          <button className="ghost" onClick={() => { setMenuOpen(false); onHome(); }}>Inicio</button>
+        </div>
+      )}
+
       {game.crisis && (
-        <div className="breaking" role="status">
+        <div className={`breaking ${crisisOpen ? "open" : ""}`} role="status">
+          <button type="button" className="breaking-pill" onClick={() => setCrisisOpen((open) => !open)}>
+            {crisisOpen ? "Cerrar alerta" : "Alerta"}
+          </button>
           <strong>NOTICIA DE ÚLTIMA HORA</strong>
           <span>{game.crisis}</span>
         </div>
@@ -515,7 +549,11 @@ function Game({
         <div><span>Caja</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
         <div><span>Orden</span><strong>{stability}%</strong></div>
         <div><span><Term id="capital" /></span><strong>{game.politicalCapital ?? 4}</strong></div>
-        <div><span><Term id="ley617" /></span><strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}%</strong></div>
+        <div data-testid="fiscal-hud">
+          <span>{nation ? <Term id="regla" /> : <Term id="ley617" />}</span>
+          <strong className={over ? "bad" : "good"}>{nation ? fiscalLabel(game) : `${ratio.toFixed(1)}%`}</strong>
+          {nation && <small className="fiscal-meta">meta &lt; {REGLA_META}% · PGN</small>}
+        </div>
         <div><span>Riesgos</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
         <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
         <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
@@ -611,6 +649,9 @@ function Game({
                 onRescue={(plotId) => commit(rescueLiving(game, territory, plotId))}
                 onPaint={(plotId, zone) => commit(paintZone(game, territory, plotId, zone))}
                 onFilePot={() => commit(filePotReview(game, territory))}
+                onCofinance={(muniId, name, kind) => commit(cofinanceMunicipality(game, territory, muniId, name, kind))}
+                onAssistPot={(muniId, name) => commit(assistPotMunicipality(game, territory, muniId, name))}
+                onPact={(muniId, name, department) => commit(pactGovernor(game, territory, muniId, name, department))}
               />
             </section>
           </div>
@@ -734,6 +775,28 @@ function Game({
         </ul>
         <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>
       </footer>
+      <nav className="thumb-nav" aria-label="Navegación principal" data-testid="thumb-nav">
+        {([
+          ["despacho", "Despacho"],
+          ["obras", "Obras"],
+          ["politica", "Política"],
+          ["presupuesto", "Presupuesto"],
+        ] as [Tab, string][]).map(([id, label]) => (
+          <button key={id} className={tab === id ? "on" : ""} onClick={() => { setMoreOpen(false); onTab(id); }}>
+            {label}
+            {pending.includes(id) && <i className={`pending-dot ${pendingTone(game, id)}`} />}
+          </button>
+        ))}
+        <button className={moreOpen || tab === "gabinete" || tab === "seguridad" || tab === "servicios" ? "on" : ""} data-testid="thumb-more" onClick={() => setMoreOpen((open) => !open)}>Más</button>
+      </nav>
+      {moreOpen && (
+        <div className="more-sheet" data-testid="more-sheet" role="dialog" aria-label="Más secciones">
+          <button onClick={() => { setMoreOpen(false); onTab("gabinete"); }}>Gabinete</button>
+          <button onClick={() => { setMoreOpen(false); onTab("seguridad"); }}>Seguridad</button>
+          <button onClick={() => { setMoreOpen(false); onTab("servicios"); }}>Servicios</button>
+          <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>Cerrar Trimestre</button>
+        </div>
+      )}
       {closeAsk && (
         <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
           <div className="protect-card">
@@ -786,7 +849,7 @@ function PhaseCard({
           <button className="primary" onClick={() => onGame(resolveVote(game, territory))}>Abrir votación</button>
         ) : (
           <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
-            {voteReady ? (game.potReview?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
+            {voteReady ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
           </button>
         )}
       </article>
@@ -884,7 +947,7 @@ function PhaseCard({
     <article className="decision">
       <p className="kicker">Cierre</p>
       <h2>Ejecutar el trimestre</h2>
-      <p>La simulación mueve obras, caja, grupos e indicadores. El tope de la Ley 617 se verifica aquí.</p>
+      <p>La simulación mueve obras, caja, grupos e indicadores. {territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}</p>
       <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Cerrar Trimestre →</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
     </article>
@@ -904,8 +967,17 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
       </header>
       <div className="budget-grid">
         <Fact label="Ingresos de referencia" value={cop(game.annualIncome)} note={oec?.source ?? territory.facts.pgn?.source ?? ""} status={oec?.status ?? "oficial"} />
-        <Fact label="ICLD de referencia" value={cop(game.icld)} note={ley?.source ?? "Base de juego"} status={ley?.status ?? "estimado"} />
-        <article className="fact"><span><Term id="ley617" /></span><strong>{game.operatingCap}%</strong><small>Tope de funcionamiento sobre ICLD</small></article>
+        {territory.kind === "nacion" ? (
+          <>
+            <article className="fact"><span><Term id="pgn" /></span><strong>{cop(territory.facts.pgn?.total ?? game.annualIncome)}</strong><small>{territory.facts.pgn?.source ?? "PGN 2026"}</small></article>
+            <article className="fact" data-testid="regla-budget"><span><Term id="regla" /></span><strong>{deficitOf(game).toFixed(1)}% PIB</strong><small>Déficit de juego. Meta del mandato: menor a {REGLA_META}%. No es una serie oficial del catálogo.</small></article>
+          </>
+        ) : (
+          <>
+            <Fact label="ICLD de referencia" value={cop(game.icld)} note={ley?.source ?? "Base de juego"} status={ley?.status ?? "estimado"} />
+            <article className="fact"><span><Term id="ley617" /></span><strong>{game.operatingCap}%</strong><small>Tope de funcionamiento sobre ICLD</small></article>
+          </>
+        )}
         <article className="fact"><span><Term id="sgr" /></span><strong>{cop(oec?.regalias)}</strong><small>Regalías de la ficha territorial</small></article>
         <article className="fact"><span><Term id="sgp" /></span><strong>Destinación específica</strong><small>Educación, salud y agua no son caja libre</small></article>
         <Fact label="Predial" value={cop(oec?.predial)} note="DNP OEC 2024" status={oec?.predial != null ? "oficial" : "faltante"} />
@@ -926,22 +998,46 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
       {territory.kind === "nacion" && territory.facts.sgpNacional && (
         <p className="fine">SGP 2026 SICODIS: {cop(territory.facts.sgpNacional.total)}. Educación {cop(territory.facts.sgpNacional.educacion)}, salud {cop(territory.facts.sgpNacional.salud)}, agua {cop(territory.facts.sgpNacional.agua)}.</p>
       )}
-      <label className="slider">
-        Gasto de funcionamiento anual
-        <input
-          type="range"
-          min={Math.round(game.icld * 0.3)}
-          max={Math.round(game.icld * 0.95)}
-          value={game.operatingSpend}
-          onChange={(e) => onGame(setOperating(game, Number(e.target.value)))}
-        />
-        <span>{cop(game.operatingSpend)} · tope {game.operatingCap}% de ICLD</span>
-      </label>
-      <p className={((game.operatingSpend / game.icld) * 100) > game.operatingCap ? "bad" : "good"}>
-        {((game.operatingSpend / game.icld) * 100) > game.operatingCap
-          ? `Supera el tope de la Ley 617: ${((game.operatingSpend / Math.max(1, game.icld)) * 100).toFixed(1)}% frente al máximo de ${game.operatingCap}%.`
-          : `Semáforo Ley 617: ${((game.operatingSpend / Math.max(1, game.icld)) * 100).toFixed(1)}% frente al tope de ${game.operatingCap}%.`}
-      </p>
+      {territory.kind === "nacion" ? (
+        <>
+          <label className="slider">
+            Déficit fiscal de juego (% del PIB)
+            <input
+              type="range"
+              min={2}
+              max={7.5}
+              step={0.1}
+              value={deficitOf(game)}
+              onChange={(e) => onGame(setFiscalDeficit(game, Number(e.target.value)))}
+            />
+            <span>{deficitOf(game).toFixed(1)}% PIB · meta menor a {REGLA_META}%</span>
+          </label>
+          <p className={fiscalOver(game) ? "bad" : "good"}>
+            {fiscalOver(game)
+              ? `Supera la meta de la regla fiscal: ${deficitOf(game).toFixed(1)}% del PIB frente a menos de ${REGLA_META}%.`
+              : `Regla fiscal en meta: ${deficitOf(game).toFixed(1)}% del PIB, por debajo de ${REGLA_META}%.`}
+          </p>
+        </>
+      ) : (
+        <>
+          <label className="slider">
+            Gasto de funcionamiento anual
+            <input
+              type="range"
+              min={Math.round(game.icld * 0.3)}
+              max={Math.round(game.icld * 0.95)}
+              value={game.operatingSpend}
+              onChange={(e) => onGame(setOperating(game, Number(e.target.value)))}
+            />
+            <span>{cop(game.operatingSpend)} · tope {game.operatingCap}% de ICLD</span>
+          </label>
+          <p className={fiscalOver(game) ? "bad" : "good"}>
+            {fiscalOver(game)
+              ? `Supera el tope de la Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al máximo de ${game.operatingCap}%.`
+              : `Semáforo Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al tope de ${game.operatingCap}%.`}
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -1105,7 +1201,7 @@ function Reforms({ game, territory, onGame }: { game: GameState; territory: Terr
           return (
             <button key={r.id} disabled={locked || done} onClick={() => onGame(unlockReform(game, territory, r.id))}>
               <strong>{r.name}</strong>
-              <span>{done ? "Adoptada" : locked ? `Requiere ${r.req.join(", ")}` : r.text}</span>
+              <span>{done ? "Adoptada" : locked ? `Requiere ${r.req.join(", ")}` : territory.kind === "departamento" ? `${r.text} Pasa por votación de la Asamblea.` : r.text}</span>
             </button>
           );
         })}
@@ -1138,11 +1234,15 @@ function FactSheet({
       <header className="panel-head"><div><p className="kicker">Ficha territorial</p><h2>{territory.name}</h2></div></header>
       <div className="budget-grid">
         <Fact label="Población 2026" value={num(f.population.value)} note={f.population.source} status={f.population.status} />
-        <article className="fact"><span><Term id="irca" /></span><strong>{f.irca?.value == null ? "Sin dato" : String(f.irca.value)}</strong><em className={f.irca?.status ?? "faltante"}>{f.irca?.status ?? "faltante"}</em><small>{f.irca?.source ?? ""}</small></article>
-        <article className="fact"><span><Term id="mdm" /></span><strong>{f.mdm?.value == null ? "Sin dato" : String(f.mdm.value)}</strong><em className={f.mdm?.status ?? "faltante"}>{f.mdm?.status ?? "faltante"}</em><small>{f.mdm?.source ?? ""}</small></article>
-        <article className="fact"><span><Term id="ley617" /></span><strong>{f.ley617?.categoria ?? "Sin dato"}</strong><em className={f.ley617?.status ?? "faltante"}>{f.ley617?.status ?? "faltante"}</em><small>{`${f.ley617?.source ?? ""} · vigencia ${f.ley617?.year ?? "n.d."}`}</small></article>
+        <article className="fact"><span><Term id="irca" /></span><strong>{f.irca?.value == null ? "Sin dato" : String(f.irca.value)}</strong><em className={f.irca?.status ?? "faltante"}>{f.irca?.status ?? "faltante"}</em><SourceNote text={f.irca?.source ?? ""} /></article>
+        <article className="fact"><span><Term id="mdm" /></span><strong>{f.mdm?.value == null ? "Sin dato" : String(f.mdm.value)}</strong><em className={f.mdm?.status ?? "faltante"}>{f.mdm?.status ?? "faltante"}</em><SourceNote text={f.mdm?.source ?? ""} /></article>
+        {territory.kind === "nacion" ? (
+          <article className="fact"><span><Term id="pgn" /></span><strong>{cop(f.pgn?.total)}</strong><em className={f.pgn?.status ?? "faltante"}>{f.pgn?.status ?? "faltante"}</em><SourceNote text={f.pgn?.source ?? ""} /></article>
+        ) : (
+          <article className="fact"><span><Term id="ley617" /></span><strong>{f.ley617?.categoria ?? "Sin dato"}</strong><em className={f.ley617?.status ?? "faltante"}>{f.ley617?.status ?? "faltante"}</em><SourceNote text={`${f.ley617?.source ?? ""} · vigencia ${f.ley617?.year ?? "n.d."}`} /></article>
+        )}
         <Fact label="Curules" value={String(territory.seats)} note={territory.kind === "municipio" ? "Ley 136 de 1994, art. 22" : "Rango constitucional"} status="oficial" />
-        <article className="fact"><span><Term id="pdet" /></span><strong>{territory.pdet ? "Sí" : "No"}</strong><em className="oficial">oficial</em><small>ART, listado de 170 municipios</small></article>
+        <article className="fact"><span><Term id="pdet" /></span><strong>{territory.pdet ? "Sí" : "No"}</strong><em className="oficial">oficial</em><SourceNote text="ART, listado de 170 municipios" /></article>
       </div>
       <div className="factcard">
         <strong>Pasó en Colombia · {civic.title}</strong>
@@ -1151,8 +1251,19 @@ function FactSheet({
       </div>
       <p className="fine">Cápsulas aprendidas: {learned.length ? learned.join(", ") : "ninguna todavía"}.</p>
       {challenge.trim() && <ShareCard code={challenge.trim()} mode={mode} territory={territory.name} />}
-      <Passport detailed medals={medals} />
+      <Passport detailed medals={medals} nation={territory.kind === "nacion"} />
     </section>
+  );
+}
+
+function SourceNote({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  return (
+    <div className={`source-note ${open ? "open" : ""}`}>
+      <button type="button" className="source-toggle" aria-expanded={open} aria-label="Ver fuente" onClick={() => setOpen((value) => !value)}>ⓘ</button>
+      <small>{text}</small>
+    </div>
   );
 }
 
@@ -1162,7 +1273,7 @@ function Fact({ label, value, note, status }: { label: string; value: string; no
       <span>{label}</span>
       <strong>{value}</strong>
       <em className={status}>{status}</em>
-      <small>{note}</small>
+      <SourceNote text={note} />
     </article>
   );
 }
@@ -1173,14 +1284,13 @@ function obrasTerminadasLabel(count: number) {
 }
 
 function editorialDeck(game: GameState, territory: Territory) {
-  const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
   if (game.projects.some((project) => project.stage === "elefante")) {
     return `La obra quieta y las cuentas de ${territory.name} llegan a la primera página.`;
   }
-  if (game.indicators.aprobacion >= 60 && ratio <= game.operatingCap && game.treasury >= 0) {
+  if (game.indicators.aprobacion >= 60 && !fiscalOver(game) && game.treasury >= 0) {
     return "El año cierra con respaldo ciudadano y una caja que todavía respira.";
   }
-  if (ratio > game.operatingCap || game.treasury < 0) {
+  if (fiscalOver(game) || game.treasury < 0) {
     return "El respaldo no alcanza si el funcionamiento o la caja se salen de la regla fiscal.";
   }
   return `Un año de cuentas estrechas, obras a medio camino y ${territory.kind === "nacion" ? "un Congreso" : territory.kind === "departamento" ? "una Asamblea" : "un concejo"} que pide resultados.`;
@@ -1191,9 +1301,10 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
   const editionYear = 2026 + paper.year - 1;
   const finished = game.projects.filter((project) => project.stage === "terminada").length;
   const approval = Math.round(game.indicators.aprobacion);
-  const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
-  const fiscalOk = ratio <= game.operatingCap && game.treasury >= 0;
-  const fiscalSeal = fiscalOk ? `Ley 617 en regla · ${ratio.toFixed(1)}%` : `Alerta Ley 617 · ${ratio.toFixed(1)}%`;
+  const fiscalOk = !fiscalOver(game) && game.treasury >= 0;
+  const fiscalSeal = game.kind === "nacion"
+    ? (fiscalOk ? `Regla fiscal en meta · ${deficitOf(game).toFixed(1)}% PIB` : `Alerta regla fiscal · ${deficitOf(game).toFixed(1)}% PIB`)
+    : (fiscalOk ? `Ley 617 en regla · ${fiscalRatio(game).toFixed(1)}%` : `Alerta Ley 617 · ${fiscalRatio(game).toFixed(1)}%`);
   const deck = editorialDeck(game, territory);
   const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4).map(journalLine);
   const masthead = `EL DIARIO DE ${territory.name.toLocaleUpperCase("es-CO")}`;
@@ -1302,7 +1413,7 @@ function stampPassport(t: Territory) {
   localStorage.setItem(PASS, JSON.stringify({ stamps }));
 }
 
-function Passport({ detailed, medals }: { detailed?: boolean; medals?: string[] }) {
+function Passport({ detailed, medals, nation = false }: { detailed?: boolean; medals?: string[]; nation?: boolean }) {
   const stamps = readPassport();
   const earned = medals ?? readSave()?.medals ?? [];
   return (
@@ -1316,8 +1427,8 @@ function Passport({ detailed, medals }: { detailed?: boolean; medals?: string[] 
       <p className="kicker">Pasaporte de Colombia</p>
       <div className="passport-badge">POLÍTIKA · EL MANDO</div>
       <p>{stamps.length} territorios sellados en este navegador.</p>
-      {detailed && <p className="fine">Cada territorio gobernado deja un sello. Las cifras oficiales de la ficha conservan su fuente.</p>}
-      {detailed && <MedalCase medals={earned} />}
+      {detailed && <SourceNote text="Cada territorio gobernado deja un sello. Las cifras oficiales de la ficha conservan su fuente." />}
+      {detailed && <MedalCase medals={earned} nation={nation} />}
     </div>
   );
 }
@@ -1340,7 +1451,7 @@ function ShareCard({ code, mode, territory }: { code: string; mode: PlayMode; te
 }
 
 const GUIDE: { title: string; body: string; action: string; tab: Tab; pane?: PoliticaPane }[] = [
-  { title: "Mira tus indicadores", body: "Arriba están Aprobación, Caja, Orden, Capital Político, Ley 617 y Riesgos.", action: "Ya vi los indicadores", tab: "despacho" },
+  { title: "Mira tus indicadores", body: "Arriba están Aprobación, Caja, Orden, Capital Político, el tope fiscal del cargo y Riesgos.", action: "Ya vi los indicadores", tab: "despacho" },
   { title: "Atiende la crisis o la audiencia", body: "En Despacho lee lo que pasa y elige una respuesta. Esa decisión gasta Capital Político.", action: "Ir al despacho", tab: "despacho" },
   { title: "Lanza tu primera obra", body: "En Obras y SECOP elige un proyecto. El diorama del Despacho muestra la obra en el territorio.", action: "Ir a obras", tab: "obras" },
   { title: "Cierra el trimestre", body: "Cuando el checklist esté listo, pulsa Cerrar Trimestre y mira el efecto en el territorio y los medios.", action: "Ir a cerrar", tab: "despacho" },
@@ -1390,7 +1501,7 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
   if (game.phase === "obra") return { label: "Decidir la obra en Obras y SECOP", tab: "obras" };
   if (game.phase === "medios") return { label: "Responder a los medios", tab: "politica", pane: "medios" };
   if (game.phase === "cierre") return { label: "Cerrar el trimestre", tab: "despacho" };
-  if (game.phase === "voto") return { label: game.vote?.done ? (game.potReview?.returnPhase ? "Volver al territorio" : "Seguir al nuevo trimestre") : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
+  if (game.phase === "voto") return { label: game.vote?.done ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al nuevo trimestre") : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
   if (game.phase === "cabildo") return { label: "Elegir el presupuesto participativo", tab: "presupuesto" };
   if (game.phase === "periodico") return { label: "Leer la portada del año", tab: "despacho" };
   return { label: "Revisar la rendición de cuentas", tab: "despacho" };

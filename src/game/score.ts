@@ -1,5 +1,6 @@
 import type { GameState, Territory } from "../types";
 import { REFORMS } from "./content";
+import { fiscalOver, fiscalRatio } from "./fiscal";
 
 export interface MandatePillar {
   id: string;
@@ -29,10 +30,9 @@ export interface RunRecord {
 const RUNS = "politika-runs-v1";
 
 export function riskCount(state: GameState) {
-  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
   return (state.crisis ? 1 : 0)
     + state.projects.filter((project) => project.stage === "elefante").length
-    + (ratio > state.operatingCap ? 1 : 0)
+    + (fiscalOver(state) ? 1 : 0)
     + (state.mood === "paro" ? 1 : 0)
     + (state.security?.alert ? 1 : 0)
     + (state.utilities?.protest ? 1 : 0)
@@ -52,11 +52,12 @@ export function parseChallengeCode(code: string) {
 }
 
 export function mandateScore(state: GameState): MandateScore {
-  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
+  const ratio = state.kind === "nacion" ? (state.fiscalDeficit ?? 4.5) : fiscalRatio(state);
+  const cap = state.kind === "nacion" ? 5.1 : state.operatingCap;
   const approval = clampScore(state.indicators.aprobacion * 2);
-  const fiscal = ratio <= state.operatingCap
-    ? clampScore(200 - Math.max(0, ratio - state.operatingCap + 12) * 4)
-    : clampScore(120 - (ratio - state.operatingCap) * 8);
+  const fiscal = ratio <= cap
+    ? clampScore(200 - Math.max(0, ratio - cap + 12) * 4)
+    : clampScore(120 - (ratio - cap) * 8);
   const finished = state.projects.filter((project) => project.stage === "terminada").length;
   const elephants = state.projects.filter((project) => project.stage === "elefante").length;
   const works = clampScore(finished * 70 - elephants * 80 + (state.projects.length ? 40 : 20));
@@ -68,7 +69,7 @@ export function mandateScore(state: GameState): MandateScore {
   const reforms = clampScore((state.reforms.length / Math.max(1, REFORMS.length)) * 200);
   const pillars = [
     { id: "aprobacion", label: "Aprobación ciudadana", value: Math.round(approval) },
-    { id: "ley617", label: "Disciplina fiscal Ley 617", value: Math.round(fiscal) },
+    { id: "ley617", label: state.kind === "nacion" ? "Regla fiscal y déficit" : "Disciplina fiscal Ley 617", value: Math.round(fiscal) },
     { id: "obras", label: "Obras sin elefantes blancos", value: Math.round(works) },
     { id: "orden", label: "Orden y servicios públicos", value: Math.round(services) },
     { id: "reformas", label: "Reformas aprobadas", value: Math.round(reforms) },

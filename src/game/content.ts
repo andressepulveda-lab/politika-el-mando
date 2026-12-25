@@ -144,4 +144,8 @@ export const CAPSULES: Record<string, { title: string; body: string }> = {
     title: "Política exterior",
     body: "Dirigir las relaciones internacionales es competencia del presidente (art. 189 numeral 2). Departamentos y municipios solo hacen paradiplomacia de frontera o comercio.",
   },
+  regla: {
+    title: "Regla Fiscal",
+    body: "La Ley 617 aplica a municipios y departamentos. La Nación se mide por la regla fiscal: el déficit del Gobierno Nacional como porcentaje del PIB, junto con el trámite del PGN en el Congreso.",
+  },
 };

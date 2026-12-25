@@ -47,7 +47,7 @@ function makeDebate(state: GameState, t: Territory, risky: boolean): DebateState
     reason,
     citerName: t.kind === "nacion" ? "Senadora de oposición" : t.kind === "departamento" ? "Diputado de oposición" : "Concejal de oposición",
     citerRole: role,
-    line: `Mandatario, ${reason} ya no caben en un comunicado. ${t.kind === "nacion" ? "El Congreso" : t.kind === "departamento" ? "La Asamblea" : "El Concejo"} quiere cifras, no aplausos de pasillo.`,
+    line: `Mandatario, ${reason} ya no ${reason.startsWith("los ") || reason.startsWith("las ") ? "caben" : "cabe"} en un comunicado. ${t.kind === "nacion" ? "El Congreso" : t.kind === "departamento" ? "La Asamblea" : "El Concejo"} quiere cifras, no aplausos de pasillo.`,
     independentMood: 48,
     answers: [],
     result: null,

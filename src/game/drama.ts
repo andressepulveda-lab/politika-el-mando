@@ -1,12 +1,55 @@
 import { clamp } from "../format";
 import type { CivicPromise, GameState, StreetPost, Territory } from "../types";
 import { MEDALS } from "./content";
+import { fiscalOver } from "./fiscal";
 
-const VIRAL = [
-  "Le celebraron el cumpleaños a un hueco en la carrera 4ª. Hubo torta, velitas y un trancón de aplausos irónicos.",
-  "En la emisora comunitaria preguntan si el arreglo del parque incluye banca nueva o solo el discurso.",
-  "Un video del aguacero en la galería ya va en tres estados de WhatsApp y nadie sabe si es de este año.",
-];
+const VIRAL: Record<Territory["kind"], string[]> = {
+  municipio: [
+    "Le celebraron el cumpleaños a un hueco en la carrera 4ª. Hubo torta, velitas y un trancón de aplausos irónicos.",
+    "En la galería preguntan si el mercado campesino de este sábado tiene techo o solo promesa.",
+    "Un video del aguacero en la plaza ya va en tres estados de WhatsApp y nadie sabe si es de este año.",
+    "La emisora del pueblo abrió micrófono: una señora pregunta por la ruta escolar y otra por el alumbrado del puente.",
+    "En el grupo de la JAC circula la foto de un andén roto. El pie de foto dice: “esto no sale en el informe de gestión”.",
+    "Un domiciliario grabó el trancón de la salida al hospital. El comentario más visto: “¿y la vía, alcaldía?”.",
+  ],
+  departamento: [
+    "En una emisora de provincia preguntan si la vía secundaria llega antes de la cosecha o después del discurso.",
+    "Un video del hospital de segundo nivel sin camillas ya recorre los grupos de alcaldes.",
+    "Los personeros municipales preguntan cuándo llega la asistencia técnica del POT, no solo la visita protocolaria.",
+    "En el peaje comentan que la gobernación prometió regalías para el acueducto y todavía no hay acta.",
+    "Un diputado subió un live desde la Asamblea: “queremos el mapa de cofinanciación, no el boletín”.",
+    "La red de veedurías departamentales publicó el ranking de municipios con el instrumento de ordenamiento vencido.",
+  ],
+  nacion: [
+    "En un puerto fronterizo preguntan si la ronda comercial abre cupos o solo comunicados de Cancillería.",
+    "Un hilo en redes compara el trámite del PGN con el calendario del Congreso: 20 de julio y 20 de octubre.",
+    "Gobernadores de tres regiones piden cita en Casa de Nariño por cofinanciación de hospitales.",
+    "La reforma tributaria volvió a la agenda. Un columnista pregunta quién paga y quién solo opina.",
+    "En la frontera el comercio informal grabó el paso cerrado. El video ya está en las mesas de gremios.",
+    "Un senador citó a control político por el déficit. La pregunta del día: ¿la regla fiscal aguanta el trimestre?",
+  ],
+};
+
+const OPENERS: Record<Territory["kind"], string[]> = {
+  municipio: [
+    "En {name} ya prendieron el radio: la plaza quiere saber si este trimestre hay obra, agua o solo reunión.",
+    "Los vecinos de {name} abrieron el grupo del barrio con una sola pregunta: ¿qué se va a notar en la calle?",
+    "En la emisora de {name} el locutor pidió cifras de caja y de vías, no un saludo institucional.",
+    "La JAC de {name} mandó audio: “si el despacho no baja a la vereda, la vereda sube al despacho”.",
+  ],
+  departamento: [
+    "En {name} los alcaldes ya están en el chat: quieren saber qué municipio recibe cofinanciación este trimestre.",
+    "La Asamblea de {name} abrió la semana preguntando por vías secundarias y por los POT vencidos.",
+    "En la gobernación de {name} la sala de prensa pregunta si las regalías se ven en hospitales o solo en el tablero.",
+    "Los personeros de {name} piden asistencia técnica, no una circular más sobre ordenamiento.",
+  ],
+  nacion: [
+    "En Bogotá y en las regiones preguntan si la Presidencia mueve el PGN, la frontera o solo la agenda del día.",
+    "Casa de Nariño amanece con tres carpetas: Congreso, gobernadores y Cancillería.",
+    "Los titulares nacionales preguntan por el déficit, el comercio exterior y el pacto con las regiones.",
+    "En las redes de la Presidencia el reclamo no es local: piden una decisión de Estado, no un parte de prensa.",
+  ],
+};
 
 export function ensureDrama(state: GameState, t: Territory) {
   state.feed ??= [];
@@ -22,17 +65,23 @@ export function ensureDrama(state: GameState, t: Territory) {
   void t;
 }
 
+function pickLine(state: GameState, lines: string[]) {
+  const index = Math.abs((state.rng + state.quarter * 17 + state.seed) % lines.length);
+  return lines[index] ?? lines[0];
+}
+
 export function seedFeed(state: GameState, t: Territory) {
+  const opener = pickLine(state, OPENERS[t.kind]).replace("{name}", t.name);
   pushFeed(state, {
-    outlet: "Radio comunitaria",
+    outlet: t.kind === "nacion" ? "Radio nacional" : t.kind === "departamento" ? "Radio regional" : "Radio comunitaria",
     handle: `@lacalle${t.id}`,
-    text: `En ${t.name} ya prendieron el radio: quieren saber qué va a hacer el despacho este trimestre.`,
+    text: opener,
     tone: "debate",
   });
   pushFeed(state, {
-    outlet: "Plaza pública",
+    outlet: t.kind === "nacion" ? "Redes nacionales" : "Plaza pública",
     handle: "@vecinos",
-    text: VIRAL[state.quarter % VIRAL.length],
+    text: pickLine(state, VIRAL[t.kind]),
     tone: "viral",
   });
   pushFeed(state, {
@@ -200,11 +249,12 @@ export function collectionAudience(state: GameState) {
 
 export function makeChallenge(state: GameState) {
   const slot = (state.quarter - 1) % 4;
+  const fiscal = state.kind === "nacion" ? "la regla fiscal" : "la Ley 617";
   if (slot === 0) {
     return {
       id: "audiencias-617",
       title: "Reto del trimestre",
-      detail: "Atiende las dos audiencias y cierra dentro de la Ley 617.",
+      detail: `Atiende las dos audiencias y cierra dentro de ${fiscal}.`,
       progress: 0,
       done: false,
       claimed: false,
@@ -215,7 +265,7 @@ export function makeChallenge(state: GameState) {
     return {
       id: "obra-limpia",
       title: "Reto del trimestre",
-      detail: "Licita 1 obra sin romper la Ley 617.",
+      detail: `Licita 1 obra sin romper ${state.kind === "nacion" ? "la regla fiscal" : "la Ley 617"}.`,
       progress: 0,
       done: false,
       claimed: false,
@@ -236,7 +286,7 @@ export function makeChallenge(state: GameState) {
   return {
     id: "sin-rojos",
     title: "Reto del trimestre",
-    detail: "Cierra el trimestre sin protesta tarifaria y dentro de la Ley 617.",
+    detail: `Cierra el trimestre sin protesta tarifaria y dentro de ${state.kind === "nacion" ? "la regla fiscal" : "la Ley 617"}.`,
     progress: 0,
     done: false,
     claimed: false,
@@ -248,22 +298,22 @@ export function refreshChallenge(state: GameState) {
   const challenge = state.challenge ?? makeChallenge(state);
   state.challenge = challenge;
   if (challenge.claimed) return;
-  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
   const flags = state.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  const onRule = !fiscalOver(state);
   if (challenge.id === "audiencias-617") {
     const heard = Math.min(2, flags.audiences);
-    challenge.progress = Math.round((heard / 2) * 70 + (ratio <= state.operatingCap ? 30 : 0));
-    challenge.done = heard >= 2 && ratio <= state.operatingCap;
+    challenge.progress = Math.round((heard / 2) * 70 + (onRule ? 30 : 0));
+    challenge.done = heard >= 2 && onRule;
   } else if (challenge.id === "obra-limpia") {
-    challenge.progress = (flags.licensed ? 70 : 0) + (ratio <= state.operatingCap ? 30 : 0);
-    challenge.done = flags.licensed && ratio <= state.operatingCap;
+    challenge.progress = (flags.licensed ? 70 : 0) + (onRule ? 30 : 0);
+    challenge.done = flags.licensed && onRule;
   } else if (challenge.id === "datos") {
     challenge.progress = flags.mediaDatos ? 100 : 0;
     challenge.done = flags.mediaDatos;
   } else {
     const calm = !state.utilities?.protest;
-    challenge.progress = (calm ? 50 : 0) + (ratio <= state.operatingCap ? 50 : 0);
-    challenge.done = calm && ratio <= state.operatingCap;
+    challenge.progress = (calm ? 50 : 0) + (onRule ? 50 : 0);
+    challenge.done = calm && onRule;
   }
 }
 
@@ -295,13 +345,13 @@ export function unlockMedal(state: GameState, id: string) {
 export function recordQuarterStats(state: GameState) {
   const stats = state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
   state.mandateStats = stats;
-  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
-  if (ratio <= state.operatingCap) stats.clean617 += 1;
+  const onRule = !fiscalOver(state);
+  if (onRule) stats.clean617 += 1;
   if (!state.utilities?.protest) stats.calmTariff += 1;
   else stats.calmTariff = 0;
   if ((state.quarterFlags?.audiences ?? 0) >= 2) stats.audienceFullQuarters += 1;
 
-  const clean = ratio <= state.operatingCap && state.indicators.aprobacion >= 55;
+  const clean = onRule && state.indicators.aprobacion >= 55;
   state.streak = clean ? (state.streak ?? 0) + 1 : 0;
 }
 

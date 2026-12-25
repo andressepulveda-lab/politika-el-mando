@@ -170,7 +170,8 @@ function TerritoryStep({
       </label>
       {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
       <p className="fine glossary-line">
-        <Term id="ley617" />
+        {role === "presidente" ? <Term id="regla" /> : <Term id="ley617" />}
+        {role === "presidente" && <Term id="pgn" />}
         {role === "alcalde" && <Term id="pdet" />}
         {role === "alcalde" && <Term id="sgp" />}
         {role !== "presidente" && <Term id="sgr" />}

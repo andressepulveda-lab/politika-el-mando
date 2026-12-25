@@ -328,6 +328,15 @@ export interface GameState {
     status: "idle" | "pending" | "aprobado" | "rechazado";
     returnPhase?: GameState["phase"];
   } | null;
+  fiscalDeficit?: number;
+  cofinanced?: { id: string; name: string; kind: "via" | "hospital" | "acueducto" | "nacion" }[];
+  potAssisted?: string[];
+  pacts?: string[];
+  reformVote?: {
+    id: string;
+    status: "pending" | "aprobado" | "rechazado";
+    returnPhase?: GameState["phase"];
+  } | null;
 }
 
 export type LivingBuildingId = "salud" | "colegio" | "agua" | "via" | "cai" | "mercado" | "solar" | "parque";

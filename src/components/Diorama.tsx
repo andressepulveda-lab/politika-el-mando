@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
+import { assistPotMunicipality, cofinanceMunicipality, pactGovernor } from "../game/engine";
 import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, specOf, upgradeLiving } from "../game/living";
 import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
 import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
@@ -115,6 +116,9 @@ export function Diorama({
             onRescue={(plotId) => onGame(rescueLiving(game, territory, plotId))}
             onPaint={(plotId, zone: SoilClass) => onGame(paintZone(game, territory, plotId, zone))}
             onFilePot={() => onGame(filePotReview(game, territory))}
+            onCofinance={(muniId, name, kind) => onGame(cofinanceMunicipality(game, territory, muniId, name, kind))}
+            onAssistPot={(muniId, name) => onGame(assistPotMunicipality(game, territory, muniId, name))}
+            onPact={(muniId, name, department) => onGame(pactGovernor(game, territory, muniId, name, department))}
           />
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>

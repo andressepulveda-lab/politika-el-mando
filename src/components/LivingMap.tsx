@@ -40,6 +40,9 @@ export function LivingMap({
   onRescue,
   onPaint,
   onFilePot,
+  onCofinance,
+  onAssistPot,
+  onPact,
 }: {
   territory: Territory;
   game: GameState;
@@ -51,6 +54,9 @@ export function LivingMap({
   onRescue: (plotId: string) => void;
   onPaint: (plotId: string, zone: SoilClass) => void;
   onFilePot: () => void;
+  onCofinance?: (muniId: string, name: string, kind: "via" | "hospital" | "acueducto") => void;
+  onAssistPot?: (muniId: string, name: string) => void;
+  onPact?: (muniId: string, name: string, department: string) => void;
 }) {
   const town = game.living;
   const [picked, setPicked] = useState<string | null>(null);
@@ -164,6 +170,9 @@ export function LivingMap({
           selected={inspectId}
           works={works}
           updated={updated}
+          cofinanced={game.cofinanced ?? []}
+          assisted={game.potAssisted ?? []}
+          pacts={game.pacts ?? []}
           onSelect={setInspectId}
         />
       )}
@@ -289,16 +298,59 @@ export function LivingMap({
         </div>
       </div>
 
-      <article className="pot-ficha" data-testid="pot-ficha">
+      <article className={`pot-ficha ${!pots ? "pot-skeleton" : ""}`} data-testid="pot-ficha">
         <p className="kicker">Instrumento de ordenamiento · Ley 388</p>
-        <strong>{potFicha(focusPot, updated && territory.kind === "municipio")}</strong>
-        {focusPot?.fuente_estado === "oficial_igac" && focusPot.poblacion_dane_2026 ? (
-          <span>Población DANE 2026: {focusPot.poblacion_dane_2026.toLocaleString("es-CO")} · tipo legal {focusPot.tipo_legal_ley_388}</span>
-        ) : null}
-        {focusPot?.fuente_estado === "ley_388_poblacion" && (
-          <span>Sin ficha IGAC. El tipo sale solo de la población DANE 2026 y la Ley 388, sin año de adopción.</span>
+        {!pots ? (
+          <>
+            <strong>Cargando ficha IGAC...</strong>
+            <span className="skeleton-line" />
+          </>
+        ) : (
+          <>
+            <strong>{potFicha(focusPot, (updated && territory.kind === "municipio") || Boolean(focusId && (game.potAssisted ?? []).includes(focusId)))}</strong>
+            {focusPot?.fuente_estado === "oficial_igac" && focusPot.poblacion_dane_2026 ? (
+              <span>Población DANE 2026: {focusPot.poblacion_dane_2026.toLocaleString("es-CO")} · tipo legal {focusPot.tipo_legal_ley_388}</span>
+            ) : null}
+            {focusPot?.fuente_estado === "ley_388_poblacion" && (
+              <span>Sin ficha IGAC. El tipo sale solo de la población DANE 2026 y la Ley 388, sin año de adopción.</span>
+            )}
+          </>
         )}
       </article>
+
+      {territory.kind !== "municipio" && focusId && focusMap && (
+        <article className="dept-actions" data-testid="dept-actions">
+          <p className="kicker">{territory.kind === "nacion" ? "Decisión nacional" : "Decisión departamental"} · {focusMap.nombre}</p>
+          {(game.cofinanced ?? []).some((item) => item.id === focusId) && (
+            <p className="pot-ok">Este municipio quedó cofinanciado en el mandato.</p>
+          )}
+          {(game.potAssisted ?? []).includes(focusId) && (
+            <p className="pot-ok">Asistencia técnica enviada. El POT cuenta como al día en el tablero del mandato.</p>
+          )}
+          {territory.kind === "departamento" && onCofinance && (
+            <div className="choice-row wrap">
+              <button className="primary" data-testid="cofinance-via" onClick={() => onCofinance(focusId, focusMap.nombre, "via")}>Cofinanciar vía secundaria</button>
+              <button data-testid="cofinance-hospital" onClick={() => onCofinance(focusId, focusMap.nombre, "hospital")}>Cofinanciar hospital</button>
+              <button data-testid="cofinance-agua" onClick={() => onCofinance(focusId, focusMap.nombre, "acueducto")}>Cofinanciar acueducto</button>
+            </div>
+          )}
+          {territory.kind === "departamento" && onAssistPot && (
+            <button data-testid="assist-pot" onClick={() => onAssistPot(focusId, focusMap.nombre)}>
+              Enviar asistencia técnica para actualizar POT/PBOT/EOT
+            </button>
+          )}
+          {territory.kind === "nacion" && onCofinance && (
+            <button className="primary" data-testid="cofinance-nacion" onClick={() => onCofinance(focusId, focusMap.nombre, "via")}>
+              Cofinanciar región desde el PGN
+            </button>
+          )}
+          {territory.kind === "nacion" && onPact && (
+            <button data-testid="pact-gobernador" onClick={() => onPact(focusId, focusMap.nombre, focusMap.departamento)}>
+              Pactar con la gobernación de {focusMap.departamento}
+            </button>
+          )}
+        </article>
+      )}
 
       {stale && territory.kind === "municipio" && (
         <div className="pot-alert" data-testid="pot-stale">
@@ -527,6 +579,9 @@ function AdminMap({
   selected,
   works,
   updated,
+  cofinanced,
+  assisted,
+  pacts,
   onSelect,
 }: {
   territory: Territory;
@@ -535,13 +590,18 @@ function AdminMap({
   selected: string | null;
   works: number;
   updated: boolean;
+  cofinanced: { id: string }[];
+  assisted: string[];
+  pacts: string[];
   onSelect: (id: string) => void;
 }) {
   const width = 720;
   const height = territory.kind === "nacion" ? 760 : 560;
   const bbox = unionBbox(maps.map(([, map]) => map));
   const project = makeProjector(bbox, width, height, 28);
-  const staleCount = maps.filter(([id]) => potIsStale(pots?.[id])).length;
+  const helped = new Set(assisted);
+  const funded = new Set(cofinanced.map((item) => item.id));
+  const staleCount = maps.filter(([id]) => potIsStale(pots?.[id]) && !helped.has(id)).length;
   const current = maps.length - staleCount;
   const scale = niceScale(project.kmPerPx);
   const clipId = `admin-${territory.id}`;
@@ -549,9 +609,11 @@ function AdminMap({
   return (
     <div className="admin-map" data-testid={territory.kind === "nacion" ? "nation-map" : "dept-map"}>
       <p className="fine">
-        {territory.kind === "nacion"
-          ? `Mapa real de Colombia · ${maps.length} municipios · POT al día o en plazo: ${current} · desactualizados: ${staleCount} · obras estratégicas del mandato: ${works}`
-          : `Mapa real de ${territory.name} · ${maps.length} municipios · toque uno para ver su ficha y las obras del mandato`}
+        {!pots
+          ? "Cargando fichas IGAC..."
+          : territory.kind === "nacion"
+          ? `Mapa real de Colombia · ${maps.length} municipios · POT al día o en plazo: ${current} · desactualizados: ${staleCount} · obras estratégicas del mandato: ${works} · regiones cofinanciadas: ${funded.size} · pactos con gobernaciones: ${pacts.length}`
+          : `Mapa real de ${territory.name} · ${maps.length} municipios · POT al día: ${current} · desactualizados: ${staleCount} · cofinanciados: ${funded.size} · toque uno para ver su ficha y decidir`}
         {updated ? " · instrumento del mandato actualizado" : ""}
       </p>
       <svg viewBox={`0 0 ${width} ${height}`} className="living-svg" role="img" aria-label={`Mapa real de ${territory.name}`}>
@@ -563,15 +625,15 @@ function AdminMap({
         <rect width={width} height={height} fill="#0b1220" />
         <rect width={width} height={height} fill={`url(#${clipId}-grid)`} />
         {maps.map(([id, map]) => {
-          const tone = potTone(pots?.[id], updated && id === selected);
+          const tone = potTone(pots?.[id], helped.has(id) || (updated && id === selected));
           return map.rings.map((ring, index) => (
             <path
               key={`${id}-${index}`}
               d={ringPath(ring, project.xy)}
               fill={tone}
               fillOpacity={selected === id ? 0.95 : 0.72}
-              stroke={selected === id ? "#fde68a" : "#0f172a"}
-              strokeWidth={selected === id ? 1.6 : territory.kind === "nacion" ? 0.35 : 0.7}
+              stroke={selected === id ? "#fde68a" : funded.has(id) ? "#facc15" : "#0f172a"}
+              strokeWidth={selected === id ? 1.8 : funded.has(id) ? 1.4 : territory.kind === "nacion" ? 0.35 : 0.7}
               data-testid={`admin-muni-${id}`}
               onClick={() => onSelect(id)}
               style={{ cursor: "pointer" }}

@@ -34,6 +34,7 @@ import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "
 import { answerDebate, maybeStartDebate } from "./debate";
 import { challengeCodeFor } from "./score";
 import { createLiving, ensureLiving, harvestLiving, settlePotVote, tickLiving } from "./living";
+import { REGLA_META, REGLA_START, deficitOf, fiscalOver, fiscalRatio } from "./fiscal";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -177,6 +178,11 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     challengeCode: (challengeCode && challengeCode.trim()) || challengeCodeFor(t.id),
     living: createLiving(t),
     potReview: { status: "idle" },
+    fiscalDeficit: t.kind === "nacion" ? REGLA_START : undefined,
+    cofinanced: [],
+    potAssisted: [],
+    pacts: [],
+    reformVote: null,
   };
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
@@ -221,6 +227,11 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     challengeCode: state.challengeCode ?? challengeCodeFor(t.id),
     living: state.living,
     potReview: state.potReview ?? { status: "idle" },
+    fiscalDeficit: state.kind === "nacion" ? (state.fiscalDeficit ?? REGLA_START) : state.fiscalDeficit,
+    cofinanced: state.cofinanced ?? [],
+    potAssisted: state.potAssisted ?? [],
+    pacts: state.pacts ?? [],
+    reformVote: state.reformVote ?? null,
   };
   ensureLiving(next, t);
   ensureDrama(next, t);
@@ -252,9 +263,20 @@ function openQuarter(state: GameState, t: Territory) {
     learn(state, "ley1523");
   } else if (t.pdet && nextRng(state) > 0.55) {
     state.crisis = "Alerta de orden público en territorio PDET. El consejo de seguridad debe sesionar.";
-  } else if (t.kind === "nacion" && nextRng(state) > 0.6) {
-    state.crisis = "Tensión de frontera y comercio exterior. La política exterior es competencia presidencial.";
-    learn(state, "exterior");
+  } else if (t.kind === "nacion" && nextRng(state) > 0.34) {
+    const roll = nextRng(state);
+    if (roll > 0.72) {
+      state.crisis = "Tensión de frontera y comercio exterior. La política exterior es competencia presidencial.";
+      learn(state, "exterior");
+    } else if (roll > 0.48) {
+      state.crisis = "El Congreso abre el trámite del PGN. Sin mayorías, la inversión nacional se queda en el papel.";
+      learn(state, "regla");
+    } else if (roll > 0.24) {
+      state.crisis = "La reforma tributaria vuelve a la agenda. Gremios y bancadas piden una cifra, no un eslogan.";
+      learn(state, "regla");
+    } else {
+      state.crisis = "Varios gobernadores piden pacto de cofinanciación. El mapa nacional espera una decisión de Casa de Nariño.";
+    }
   } else if ((t.facts.irca?.value ?? 0) > 35 && nextRng(state) > 0.5) {
     state.crisis = "El IRCA rural está en riesgo alto. Hay tutelas por agua potable en preparación.";
     learn(state, "tutela");
@@ -288,24 +310,203 @@ function spendCapital(state: GameState) {
   state.politicalCapital = Math.max(0, (state.politicalCapital ?? 4) - 1);
 }
 
-function buildAudiences(state: GameState, t: Territory): Audience[] {
+function audiencePool(state: GameState, t: Territory): Audience[] {
+  const ratio = Math.round(fiscalRatio(state));
+  const deficit = deficitOf(state).toFixed(1);
+  if (t.kind === "nacion") {
+    return [
+      {
+        id: "hacienda",
+        character: "hacienda",
+        title: "Hacienda pone la regla fiscal sobre la mesa",
+        body: `El déficit de juego va en ${deficit}% del PIB. La meta del mandato es quedar por debajo de ${REGLA_META}%. Minhacienda pregunta si se ajusta el gasto o si el Congreso recibe un hueco.`,
+        left: "Ajustar el gasto para cuidar la regla fiscal",
+        right: "Sostener el gasto y explicar el déficit",
+        leftHint: "Baja el déficit y cuida la regla fiscal.",
+        rightHint: "La caja respira hoy y el déficit se acerca a la meta.",
+      },
+      {
+        id: "pgn",
+        character: "hacienda",
+        title: "El PGN entra al Congreso",
+        body: "La mesa del Congreso recuerda los hitos del 20 de julio y el 20 de octubre. Sin mensaje claro de la Presidencia, el Presupuesto General de la Nación se atasca en comisiones.",
+        left: "Llevar el PGN con cifras abiertas",
+        right: "Dejar el trámite en manos de las bancadas",
+        leftHint: "Suma al Congreso y cuida la inversión del PGN.",
+        rightHint: "Ahorra capital político y el trámite se pone espeso.",
+      },
+      {
+        id: "tributaria",
+        character: "gremio",
+        title: "Los gremios preguntan por la reforma tributaria",
+        body: "ANDI, tenderos y centrales obreras llegan juntos: “Si hay reforma, díganos quién paga. Si no hay reforma, díganos cómo cierra el déficit.”",
+        left: "Abrir una mesa de reforma con cifras",
+        right: "Aplazar la reforma este trimestre",
+        leftHint: "Ordena el debate y puede aliviar el déficit.",
+        rightHint: "Evita el choque hoy y deja la regla fiscal bajo presión.",
+      },
+      {
+        id: "exterior",
+        character: "enlace",
+        title: "Cancillería trae la frontera y el comercio",
+        body: "Hay tensión en un paso fronterizo y una ronda comercial en espera. La política exterior es competencia presidencial: comercio, frontera o cooperación.",
+        left: "Abrir la ronda comercial y coordinar la frontera",
+        right: "Pedir un informe y no mover la agenda",
+        leftHint: "Mueve empleo, orden y la relación exterior.",
+        rightHint: "Gana tiempo y la frontera queda en vilo.",
+      },
+      {
+        id: "gobernadores",
+        character: "concejo",
+        title: "Los gobernadores piden pacto regional",
+        body: "Una mesa de gobernadores llega a Casa de Nariño: “Sin pacto de cofinanciación, cada departamento improvisa. ¿Hay acuerdo o hay circular?”",
+        left: "Firmar un pacto de cofinanciación regional",
+        right: "Responder que cada gobernación resuelva lo suyo",
+        leftHint: "Sube la confianza territorial y deja una promesa de pacto.",
+        rightHint: "Cuida la caja nacional y enfría a las regiones.",
+        promise: "Firmar el pacto de cofinanciación con los gobernadores",
+      },
+      {
+        id: "enlace",
+        character: "enlace",
+        title: "Un ministerio pide priorizar una región",
+        body: "El DNP y un ministerio traen un programa nacional con contrapartida territorial. Preguntan si la Presidencia pone caja del PGN o solo el anuncio.",
+        left: "Priorizar el programa con contrapartida",
+        right: "Declinar por estrechez del PGN",
+        leftHint: "Entra el programa y se mueve la caja nacional.",
+        rightHint: "Se cuida el PGN y se enfría el enlace territorial.",
+      },
+      {
+        id: "prensa",
+        character: "prensa",
+        title: "La prensa nacional pregunta por el déficit",
+        body: "Un medio nacional, micrófono en mano: “¿El déficit cabe en la regla fiscal o el país se entera por un rumor de pasillo?”",
+        left: "Publicar el tablero fiscal en datos abiertos",
+        right: "Responder que las cifras están en revisión",
+        leftHint: "Sube transparencia y deja la promesa de rendir cuentas.",
+        rightHint: "Gana un día y pierde confianza en la prensa nacional.",
+        promise: "Publicar el tablero fiscal del trimestre",
+      },
+      {
+        id: "congreso",
+        character: "concejo",
+        title: "El Congreso cita control político",
+        body: "La oposición en el Congreso no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere debate. Si no, la votación del PGN se pone espesa.”",
+        left: "Abrir el debate en el Congreso",
+        right: "Dejar la decisión en la Casa de Nariño",
+        leftHint: "Suma al Congreso y promete el espacio de control.",
+        rightHint: "Ahorra tiempo y enfría la relación con las bancadas.",
+        promise: "Abrir el debate de control político en el Congreso",
+      },
+    ];
+  }
+  if (t.kind === "departamento") {
+    return [
+      {
+        id: "hacienda",
+        character: "hacienda",
+        title: "Hacienda departamental alerta el tope",
+        body: `El funcionamiento de la gobernación va en ${ratio}% de los ICLD. El tope de la Ley 617 es ${state.operatingCap}%. Hacienda pregunta si se congela o si se explica el hueco ante la Asamblea.`,
+        left: "Congelar gastos de funcionamiento",
+        right: "Mantener la nómina y el gasto actual",
+        leftHint: "Baja el gasto y cuida la Ley 617.",
+        rightHint: "La nómina respira hoy y el semáforo se pone nervioso.",
+      },
+      {
+        id: "enlace",
+        character: "enlace",
+        title: "Llega oferta de cofinanciación",
+        body: "La Nación (Ministerio / DNP) ofrece cofinanciar una vía secundaria, un hospital o un acueducto si hay proyecto formulado. El enlace pregunta si hay caja departamental o solo voluntad.",
+        left: "Aceptar y alistar contrapartida",
+        right: "Declinar por falta de caja",
+        leftHint: "Entra caja de cofinanciación si hay contrapartida.",
+        rightHint: "Se cuida la caja y se enfría el enlace.",
+      },
+      {
+        id: "alcaldes",
+        character: "jac",
+        title: "Los alcaldes piden asistencia de POT",
+        body: `Varios municipios de ${t.name} tienen el POT, PBOT o EOT desactualizado. Piden asistencia técnica de la gobernación, no otra circular.`,
+        left: "Abrir una ronda de asistencia técnica",
+        right: "Pedir que cada municipio radique solo",
+        leftHint: "Suma a los alcaldes y deja promesa de asistencia.",
+        rightHint: "Ahorra caja y los municipios quedan solos con el IGAC.",
+        promise: "Abrir la ronda de asistencia técnica del POT",
+      },
+      {
+        id: "vias",
+        character: "contratista",
+        title: "La vía secundaria no espera la cosecha",
+        body: "Un comité de transportadores y alcaldes pone el mapa sobre la mesa: “La secundaria está en tierra. ¿Hay regalías o hay informe?”",
+        left: "Priorizar la cofinanciación de la vía",
+        right: "Pedir estudio y esperar al otro trimestre",
+        leftHint: "Sube el orden vial y deja una promesa regional.",
+        rightHint: "Evita el compromiso y el comité queda cobrando.",
+        promise: "Priorizar la vía secundaria con regalías",
+      },
+      {
+        id: "hospital",
+        character: "ambiente",
+        title: "El hospital de segundo nivel pide camas",
+        body: "La gerencia del hospital departamental llega sin rodeos: “Si no hay cofinanciación, las remisiones siguen saliendo del departamento.”",
+        left: "Comprometer cofinanciación hospitalaria",
+        right: "Responder que la red ya está en estudio",
+        leftHint: "Sube salud y deja promesa de camas.",
+        rightHint: "Aplaza el choque y la red queda indignada.",
+        promise: "Cofinanciar camas del hospital de segundo nivel",
+      },
+      {
+        id: "asamblea",
+        character: "concejo",
+        title: "La Asamblea quiere debate de reformas",
+        body: "La mesa de la Asamblea no viene a pedir permiso: “Una reforma como el gobierno digital no se adopta por decreto de pasillo. Pásela a votación.”",
+        left: "Llevar la reforma a votación de la Asamblea",
+        right: "Dejar la reforma para después",
+        leftHint: "Suma a la Asamblea y abre el debate.",
+        rightHint: "Ahorra tiempo y enfría la relación con los diputados.",
+      },
+      {
+        id: "prensa",
+        character: "prensa",
+        title: "La prensa regional pregunta por las regalías",
+        body: "Periodista regional, micrófono en mano: “¿Las regalías se ven en un municipio o solo en el tablero de la gobernación?”",
+        left: "Publicar el mapa de cofinanciación",
+        right: "Responder que el tema está en revisión",
+        leftHint: "Sube transparencia y deja la promesa de rendir cuentas.",
+        rightHint: "Gana un día y pierde confianza en la emisora regional.",
+        promise: "Publicar el mapa de cofinanciación departamental",
+      },
+      {
+        id: "policia",
+        character: "policia",
+        title: "El comandante pide consejo de seguridad",
+        body: "El comandante de Policía llega sin rodeos: “El orden público del departamento no se coordina solo en la capital. ¿Hay consejo o seguimos municipio por municipio?”",
+        left: "Convocar el consejo de seguridad departamental",
+        right: "Pedir primero el informe de cada municipio",
+        leftHint: "Sube la relación con la Policía y el orden percibido.",
+        rightHint: "Gana tiempo y el comandante queda escéptico.",
+      },
+    ];
+  }
   const pool: Audience[] = [
     {
       id: "jac",
       character: "jac",
-      title: "La JAC pide placa huella",
-      body: `${t.kind === "nacion" ? "Presidente" : t.kind === "departamento" ? "Gobernador" : "Alcalde"}, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`,
-      left: "Comprometer la placa huella",
+      title: state.quarter % 2 === 0 ? "La JAC pide placa huella" : "La vereda pide el puente peatonal",
+      body: state.quarter % 2 === 0
+        ? `Alcalde, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`
+        : `Alcalde, el puente de la vereda quedó en tablas sueltas. La junta de ${t.name} pregunta si este trimestre hay cuadrilla o solo visita.`,
+      left: state.quarter % 2 === 0 ? "Comprometer la placa huella" : "Comprometer el arreglo del puente",
       right: "Pedir estudio y esperar al otro trimestre",
       leftHint: "Sube aprobación rápida y deja una promesa a dos trimestres.",
       rightHint: "Evita el compromiso, pero la junta queda cobrando.",
-      promise: "Priorizar la placa huella de la vía terciaria",
+      promise: state.quarter % 2 === 0 ? "Priorizar la placa huella de la vía terciaria" : "Arreglar el puente peatonal de la vereda",
     },
     {
       id: "hacienda",
       character: "hacienda",
       title: "Hacienda alerta el tope de funcionamiento",
-      body: `El gasto de funcionamiento va en ${Math.round((state.operatingSpend / Math.max(1, state.icld)) * 100)}% de los ICLD. El tope legal es ${state.operatingCap}%. Hacienda no está para discursos: o se congela o se explica el hueco.`,
+      body: `El gasto de funcionamiento va en ${ratio}% de los ICLD. El tope legal es ${state.operatingCap}%. Hacienda no está para discursos: o se congela o se explica el hueco.`,
       left: "Congelar gastos de funcionamiento",
       right: "Mantener la nómina y el gasto actual",
       leftHint: "Baja el gasto y cuida la Ley 617.",
@@ -314,8 +515,10 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
     {
       id: "prensa",
       character: "prensa",
-      title: "La prensa pregunta por una obra quieta",
-      body: "Periodista local, micrófono en mano: “Si el contrato no avanza, la gente ya tiene el video. ¿Me da cifras o me da el ‘está en revisión’?”",
+      title: state.quarter % 3 === 0 ? "La emisora pregunta por el alumbrado" : "La prensa pregunta por una obra quieta",
+      body: state.quarter % 3 === 0
+        ? "La emisora local abre micrófono: “El puente está a oscuras desde el aguacero. ¿Hay cuadrilla o hay comunicado?”"
+        : "Periodista local, micrófono en mano: “Si el contrato no avanza, la gente ya tiene el video. ¿Me da cifras o me da el ‘está en revisión’?”",
       left: "Publicar el expediente en datos abiertos",
       right: "Responder que el tema está en revisión",
       leftHint: "Sube transparencia y deja la promesa de rendir cuentas.",
@@ -337,7 +540,7 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       id: "concejo",
       character: "concejo",
       title: "La corporación quiere cabildo",
-      body: `${t.kind === "nacion" ? "La mesa del Congreso" : t.kind === "departamento" ? "La mesa de la Asamblea" : "El presidente del concejo"} no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere cabildo. Si no, la votación se pone espesa.”`,
+      body: "El presidente del concejo no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere cabildo. Si no, la votación se pone espesa.”",
       left: "Convocar cabildo abierto",
       right: "Dejar la decisión en el despacho",
       leftHint: "Suma a la corporación y promete el espacio participativo.",
@@ -348,7 +551,7 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       id: "enlace",
       character: "enlace",
       title: "Llega oferta de cofinanciación",
-      body: t.kind === "nacion" ? "Un ministerio pide priorizar un programa nacional con contrapartida territorial." : "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado. El enlace pregunta si hay caja o solo voluntad.",
+      body: "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado. El enlace pregunta si hay caja o solo voluntad.",
       left: "Aceptar y alistar contrapartida",
       right: "Declinar por falta de caja",
       leftHint: "Entra caja de cofinanciación si hay contrapartida.",
@@ -386,6 +589,17 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       rightHint: "Aplaza el choque y la veeduría queda indignada.",
       promise: "Hacer seguimiento público a la calidad del agua",
     },
+    {
+      id: "mercado",
+      character: "gremio",
+      title: "El mercado pide techo y báscula",
+      body: `Los comerciantes de la galería de ${t.name} llegan con la lista: “Sin techo se pierde la cosecha y sin báscula se pierde la confianza. ¿Hay obra menor o hay espera?”`,
+      left: "Priorizar el arreglo menor de la galería",
+      right: "Pedir que esperen al plan de obras",
+      leftHint: "Suma al comercio y deja una promesa corta.",
+      rightHint: "Aplaza el reclamo y la galería queda cobrando.",
+      promise: "Priorizar el arreglo menor de la galería",
+    },
   ];
   if (t.pdet) {
     pool.push({
@@ -399,6 +613,11 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       rightHint: "Sigue solo el plan local y enfría a víctimas.",
     });
   }
+  return pool;
+}
+
+function buildAudiences(state: GameState, t: Territory): Audience[] {
+  const pool = audiencePool(state, t);
   const chosen: Audience[] = [];
   const cobro = collectionAudience(state);
   if (cobro) {
@@ -445,9 +664,41 @@ export function answerAudience(state: GameState, t: Territory, side: "left" | "r
   const good = side === "left";
   next.relations[card.character] = clamp((next.relations[card.character] ?? 50) + (good ? 8 : -6));
   if (card.id === "hacienda") {
-    learn(next, "ley617");
-    if (good) next.operatingSpend = Math.round(next.operatingSpend * 0.96);
-    else next.indicators.finanzas = clamp(next.indicators.finanzas - 4);
+    if (next.kind === "nacion") {
+      learn(next, "regla");
+      const current = deficitOf(next);
+      next.fiscalDeficit = good ? Math.max(2, Math.round((current - 0.3) * 10) / 10) : Math.round((current + 0.4) * 10) / 10;
+      if (!good) next.indicators.finanzas = clamp(next.indicators.finanzas - 4);
+    } else {
+      learn(next, "ley617");
+      if (good) next.operatingSpend = Math.round(next.operatingSpend * 0.96);
+      else next.indicators.finanzas = clamp(next.indicators.finanzas - 4);
+    }
+  }
+  if ((card.id === "pgn" || card.id === "tributaria") && next.kind === "nacion") {
+    learn(next, "regla");
+    if (good) {
+      next.fiscalDeficit = Math.max(2, Math.round((deficitOf(next) - 0.2) * 10) / 10);
+      next.indicators.finanzas = clamp(next.indicators.finanzas + 2);
+    } else {
+      next.fiscalDeficit = Math.round((deficitOf(next) + 0.2) * 10) / 10;
+    }
+  }
+  if (card.id === "exterior" && next.kind === "nacion") {
+    learn(next, "exterior");
+    if (good) {
+      next.indicators.empleo = clamp(next.indicators.empleo + 2);
+      next.indicators.seguridad = clamp(next.indicators.seguridad + 2);
+    } else {
+      next.indicators.confianza = clamp(next.indicators.confianza - 2);
+    }
+  }
+  if (card.id === "gobernadores" && good) {
+    next.indicators.confianza = clamp(next.indicators.confianza + 3);
+    next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
+  }
+  if ((card.id === "alcaldes" || card.id === "vias" || card.id === "hospital") && good) {
+    next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
   }
   if (card.id === "jac" && good) {
     next.groups.campesinos = clamp(next.groups.campesinos + 6);
@@ -579,22 +830,66 @@ export function unlockReform(state: GameState, t: Territory, id: string): GameSt
   if (!reform.req.every((req) => next.reforms.includes(req))) return next;
   const cost = Math.round(next.annualIncome * 0.015);
   if (next.treasury < cost) return next;
-  next.treasury -= cost;
-  next.reforms.push(id);
-  if (id === "catastro") {
-    next.icld = Math.round(next.icld * 1.08);
-    next.indicators.finanzas = clamp(next.indicators.finanzas + 4);
+  if (t.kind === "departamento") {
+    if (next.phase === "voto" && next.vote && !next.vote.done) {
+      next.log.unshift("Hay una votación abierta en la Asamblea. Ciérrela antes de radicar otra reforma.");
+      return next;
+    }
+    next.reformVote = { id, status: "pending", returnPhase: next.phase === "voto" ? "briefing" : next.phase };
+    next.vote = {
+      title: `Reforma: ${reform.name}`,
+      seats: t.seats,
+      results: Array.from({ length: t.seats }, () => "pend" as const),
+      done: false,
+      passed: null,
+    };
+    next.phase = "voto";
+    next.log.unshift(`La Asamblea Departamental vota la reforma ${reform.name}.`);
+    return next;
   }
-  if (id === "secop") next.indicators.transparencia = clamp(next.indicators.transparencia + 6);
-  next.log.unshift(`Reforma adoptada: ${reform.name}.`);
-  reactToAction(next, t, "reforma");
+  applyReform(next, t, id);
   return next;
+}
+
+function applyReform(state: GameState, t: Territory, id: string) {
+  const reform = REFORMS.find((item) => item.id === id);
+  if (!reform || state.reforms.includes(id)) return;
+  const cost = Math.round(state.annualIncome * 0.015);
+  if (state.treasury < cost) return;
+  state.treasury -= cost;
+  state.reforms.push(id);
+  if (id === "catastro") {
+    state.icld = Math.round(state.icld * 1.08);
+    state.indicators.finanzas = clamp(state.indicators.finanzas + 4);
+  }
+  if (id === "secop") state.indicators.transparencia = clamp(state.indicators.transparencia + 6);
+  state.log.unshift(`Reforma adoptada: ${reform.name}.`);
+  reactToAction(state, t, "reforma");
+}
+
+function settleReformVote(state: GameState, t: Territory) {
+  if (state.reformVote?.status !== "pending" || !state.vote?.done) return;
+  if (state.vote.passed) {
+    state.reformVote = { id: state.reformVote.id, status: "aprobado", returnPhase: state.reformVote.returnPhase };
+    applyReform(state, t, state.reformVote.id);
+  } else {
+    state.reformVote = { id: state.reformVote.id, status: "rechazado", returnPhase: state.reformVote.returnPhase };
+    state.log.unshift("La Asamblea rechazó la reforma. El árbol de reformas sigue igual.");
+  }
 }
 
 export function setOperating(state: GameState, value: number): GameState {
   const next = structuredClone(state);
   next.operatingSpend = Math.max(0, Math.round(value));
-  learn(next, "ley617");
+  learn(next, next.kind === "nacion" ? "regla" : "ley617");
+  return next;
+}
+
+export function setFiscalDeficit(state: GameState, value: number): GameState {
+  const next = structuredClone(state);
+  if (next.kind !== "nacion") return next;
+  next.fiscalDeficit = Math.max(2, Math.min(7.5, Math.round(value * 10) / 10));
+  learn(next, "regla");
   return next;
 }
 
@@ -640,12 +935,16 @@ function approval(state: GameState): number {
 
 export function closeQuarter(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
-  const ratio = (next.operatingSpend / Math.max(1, next.icld)) * 100;
-  if (ratio > next.operatingCap) {
+  if (fiscalOver(next)) {
     next.indicators.finanzas = clamp(next.indicators.finanzas - 8);
     next.indicators.confianza = clamp(next.indicators.confianza - 3);
-    next.log.unshift(`Incumple Ley 617: funcionamiento en ${ratio.toFixed(1)}% de ICLD, tope ${next.operatingCap}%.`);
-    learn(next, "ley617");
+    if (next.kind === "nacion") {
+      next.log.unshift(`Incumple la regla fiscal: déficit en ${deficitOf(next).toFixed(1)}% del PIB, meta menor a ${REGLA_META}%.`);
+      learn(next, "regla");
+    } else {
+      next.log.unshift(`Incumple Ley 617: funcionamiento en ${fiscalRatio(next).toFixed(1)}% de ICLD, tope ${next.operatingCap}%.`);
+      learn(next, "ley617");
+    }
   } else {
     next.indicators.finanzas = clamp(next.indicators.finanzas + 1);
   }
@@ -677,7 +976,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   judgeMedals(next, t);
   reactToAction(next, t, "cierre");
   const bonus = streakBonus(next);
-  if (bonus) next.log.unshift(`Racha x${next.streak}: +1 Capital Político por sostener aprobación y Ley 617.`);
+  if (bonus) next.log.unshift(`Racha x${next.streak}: +1 Capital Político por sostener aprobación y ${next.kind === "nacion" ? "la regla fiscal" : "la Ley 617"}.`);
 
   if (next.quarter >= 16) {
     next.phase = "fin";
@@ -734,8 +1033,9 @@ export function obrasTerminadasLabel(count: number) {
 
 function annualDeck(state: GameState, t: Territory) {
   const finished = state.projects.filter((project) => project.stage === "terminada").length;
-  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
-  const fiscal = ratio > state.operatingCap ? "con alerta de Ley 617" : "con la Ley 617 en regla";
+  const fiscal = fiscalOver(state)
+    ? (state.kind === "nacion" ? "con alerta de regla fiscal" : "con alerta de Ley 617")
+    : (state.kind === "nacion" ? "con la regla fiscal en regla" : "con la Ley 617 en regla");
   return `${t.name} cierra el año con aprobación ${Math.round(state.indicators.aprobacion)}%, ${obrasTerminadasLabel(finished)} y ${fiscal}.`;
 }
 
@@ -846,6 +1146,7 @@ export function resolveVote(state: GameState, t: Territory): GameState {
     next.mandateStats.votesWon += 1;
   }
   settlePotVote(next, t);
+  settleReformVote(next, t);
   if (next.vote.passed) judgeMedals(next, t);
   reactToAction(next, t, "voto");
   return next;
@@ -854,11 +1155,13 @@ export function resolveVote(state: GameState, t: Territory): GameState {
 export function afterVote(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
   const potVote = next.potReview?.status === "aprobado" || next.potReview?.status === "rechazado";
-  const back = next.potReview?.returnPhase;
+  const reformVote = next.reformVote?.status === "aprobado" || next.reformVote?.status === "rechazado";
+  const back = reformVote ? next.reformVote?.returnPhase : potVote ? next.potReview?.returnPhase : undefined;
   next.vote = null;
-  if (potVote && back && back !== "voto") {
+  if (back && back !== "voto") {
     next.phase = back;
-    if (next.potReview) next.potReview = { status: next.potReview.status };
+    if (potVote && next.potReview) next.potReview = { status: next.potReview.status };
+    if (reformVote && next.reformVote) next.reformVote = { id: next.reformVote.id, status: next.reformVote.status };
     return next;
   }
   openQuarter(next, t);
@@ -943,6 +1246,81 @@ export function decideEntidad(
   action: "capital" | "auditoria" | "cobertura",
 ): GameState {
   const next = manageEntidad(hydrateGame(state, t), t, entidad, action);
+  refreshApproval(next);
+  return next;
+}
+
+export function cofinanceMunicipality(
+  state: GameState,
+  t: Territory,
+  muniId: string,
+  name: string,
+  kind: "via" | "hospital" | "acueducto",
+): GameState {
+  const next = structuredClone(hydrateGame(state, t));
+  if (t.kind === "municipio") return next;
+  next.cofinanced ??= [];
+  if (next.cofinanced.some((item) => item.id === muniId)) {
+    next.log.unshift(`${name} ya tiene una obra estratégica cofinanciada en este mandato.`);
+    return next;
+  }
+  const cost = Math.round(next.annualIncome * (t.kind === "nacion" ? 0.004 : 0.025));
+  if (next.treasury < cost) {
+    next.log.unshift(`No hay caja para cofinanciar ${name}.`);
+    return next;
+  }
+  next.treasury -= cost;
+  next.cofinanced.push({ id: muniId, name, kind: t.kind === "nacion" ? "nacion" : kind });
+  next.indicators.aprobacion = clamp(next.indicators.aprobacion + 3);
+  next.indicators.confianza = clamp(next.indicators.confianza + 2);
+  if (kind === "via") next.indicators.vias = clamp(next.indicators.vias + 3);
+  if (kind === "hospital") next.indicators.salud = clamp(next.indicators.salud + 3);
+  if (kind === "acueducto") next.indicators.agua = clamp(next.indicators.agua + 3);
+  const label = kind === "via" ? "vía secundaria" : kind === "hospital" ? "hospital" : "acueducto";
+  next.log.unshift(
+    t.kind === "nacion"
+      ? `La Nación cofinancia una obra estratégica en ${name} con recursos del PGN.`
+      : `La gobernación cofinancia ${label} en ${name} con regalías.`,
+  );
+  refreshApproval(next);
+  return next;
+}
+
+export function assistPotMunicipality(state: GameState, t: Territory, muniId: string, name: string): GameState {
+  const next = structuredClone(hydrateGame(state, t));
+  if (t.kind !== "departamento") return next;
+  next.potAssisted ??= [];
+  if (next.potAssisted.includes(muniId)) {
+    next.log.unshift(`${name} ya recibió asistencia técnica para el POT en este mandato.`);
+    return next;
+  }
+  const cost = Math.round(next.annualIncome * 0.012);
+  if (next.treasury < cost) {
+    next.log.unshift(`No hay caja para enviar asistencia técnica a ${name}.`);
+    return next;
+  }
+  next.treasury -= cost;
+  next.potAssisted.push(muniId);
+  next.indicators.transparencia = clamp(next.indicators.transparencia + 2);
+  next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
+  next.log.unshift(`La gobernación envió asistencia técnica a ${name} para actualizar el POT, PBOT o EOT.`);
+  refreshApproval(next);
+  return next;
+}
+
+export function pactGovernor(state: GameState, t: Territory, muniId: string, name: string, department: string): GameState {
+  const next = structuredClone(hydrateGame(state, t));
+  if (t.kind !== "nacion") return next;
+  const deptId = muniId.slice(0, 2);
+  next.pacts ??= [];
+  if (next.pacts.includes(deptId)) {
+    next.log.unshift(`Ya hay un pacto vigente con la gobernación de ${department}.`);
+    return next;
+  }
+  next.pacts.push(deptId);
+  next.indicators.confianza = clamp(next.indicators.confianza + 3);
+  next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
+  next.log.unshift(`La Presidencia pacta con la gobernación de ${department} desde ${name}.`);
   refreshApproval(next);
   return next;
 }
