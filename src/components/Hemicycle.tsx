@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Term } from "./Term";
 import type { VoteState } from "../types";
 
@@ -64,6 +65,7 @@ export function Hemicycle({
   pendingProject = false,
   onPresentProject,
   onOpenReforms,
+  onRevealDone,
 }: {
   vote: VoteState | null;
   seats: number;
@@ -71,17 +73,48 @@ export function Hemicycle({
   pendingProject?: boolean;
   onPresentProject?: () => void;
   onOpenReforms?: () => void;
+  onRevealDone?: () => void;
 }) {
   const count = vote?.seats ?? seats;
-  const results = vote?.results?.length === count
+  const finalResults = vote?.results?.length === count
     ? vote.results
     : Array.from({ length: count }, () => "pend" as const);
+  const [revealed, setRevealed] = useState(vote?.done ? count : 0);
+  const doneRef = useRef(onRevealDone);
+  doneRef.current = onRevealDone;
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    if (!vote?.done) {
+      setRevealed(0);
+      return;
+    }
+    if (reduceMotion) {
+      setRevealed(count);
+      doneRef.current?.();
+      return;
+    }
+    setRevealed(0);
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - started) / 1200);
+      setRevealed(Math.round(t * count));
+      if (t < 1) frame = window.requestAnimationFrame(tick);
+      else doneRef.current?.();
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [vote?.done, vote?.title, count, reduceMotion]);
+
+  const revealing = Boolean(vote?.done) && revealed < count;
+  const results = finalResults.map((seat, index) => (vote?.done && index >= revealed ? "pend" : seat));
   const bancadas = bancadaPlan(count);
   const layout = seatLayout(count).slice().sort((a, b) => a.x - b.x || b.y - a.y);
   const yes = results.filter((seat) => seat === "si").length;
   const no = results.filter((seat) => seat === "no").length;
   const blank = results.filter((seat) => seat === "abst" || seat === "pend").length;
-  const live = Boolean(vote && !vote.done);
+  const live = Boolean(vote && (!vote.done || revealing));
   const radius = count > 70 ? 4.4 : count > 40 ? 5.6 : 8.4;
   const waiting = !vote;
 
@@ -141,8 +174,14 @@ export function Hemicycle({
         <li><i className="vote-no" /> No</li>
         <li><i className="vote-blank" /> En blanco</li>
       </ul>
-      {vote?.done && (
-        <div className={vote.passed ? "vote-result ok" : "vote-result bad"}>
+      {vote?.done && revealing && (
+        <div className="vote-result pending" data-testid="vote-counting">
+          <strong>CONTEO EN CURSO</strong>
+          <span>Las curules se encienden una a una. Espere el resultado del {chamber}.</span>
+        </div>
+      )}
+      {vote?.done && !revealing && (
+        <div className={vote.passed ? "vote-result ok" : "vote-result bad"} data-testid="vote-result">
           <strong>{vote.passed ? "APROBADO" : "RECHAZADO"}</strong>
           <span>
             {vote.title}. {yes} votos a favor de {vote.seats}.

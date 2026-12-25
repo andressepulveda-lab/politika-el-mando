@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { isMuted, playSound, setMuted, unlockAudio } from "./audio";
 import { CabinetBoard } from "./components/CabinetBoard";
 import { CausalBoard } from "./components/CausalBoard";
+import { CharacterAvatar, moodOf } from "./components/CharacterAvatar";
 import { Diorama } from "./components/Diorama";
 import { Hemicycle } from "./components/Hemicycle";
 import { HowToPlay } from "./components/HowToPlay";
+import { MedalCase } from "./components/MedalCase";
+import { QuarterChallenge, StreetFeed } from "./components/StreetDesk";
 import { MandateStart, type CommandRole } from "./components/MandateStart";
 import { MapView } from "./components/MapView";
 import { SecurityBoard } from "./components/SecurityBoard";
@@ -11,7 +15,7 @@ import { Term } from "./components/Term";
 import { UtilitiesBoard } from "./components/UtilitiesBoard";
 import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
-import { CHARACTERS, PROJECTS, REFORMS } from "./game/content";
+import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
 import {
   afterNewspaper,
   afterVote,
@@ -305,14 +309,28 @@ function Game({
   const [guideAck, setGuideAck] = useState(false);
   const [politica, setPolitica] = useState<PoliticaPane>("votacion");
   const [toast, setToast] = useState<ImpactToast | null>(null);
+  const [medalToast, setMedalToast] = useState<string | null>(null);
+  const [audioOff, setAudioOff] = useState(() => isMuted());
+  const [voteReady, setVoteReady] = useState(true);
   const toastTimer = useRef<number | null>(null);
   const guideStep = guideAck ? guideStepFor(game) : 1;
   const previousPhase = useRef(game.phase);
   const nextStep = nextStepFor(game);
 
   function commit(next: GameState) {
+    unlockAudio();
     const message = impactToast(game, next);
     onGame(next);
+    if (next.vote?.done && !game.vote?.done) playSound("gavel");
+    else if (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || next.phase === "cabildo" && game.phase === "cierre") playSound("seal");
+    else if (next.crisis && next.crisis !== game.crisis) playSound("crisis");
+    else playSound("click");
+    if (next.medalFlash && next.medalFlash !== game.medalFlash) {
+      const medal = MEDALS.find((item) => item.id === next.medalFlash);
+      setMedalToast(medal?.name ?? "Medalla desbloqueada");
+      playSound("medal");
+      window.setTimeout(() => setMedalToast(null), 3400);
+    }
     if (!message) return;
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
@@ -362,6 +380,11 @@ function Game({
     if (game.phase === "cabildo" || game.phase === "periodico") onTab(game.phase === "cabildo" ? "presupuesto" : "despacho");
     previousPhase.current = game.phase;
   }, [game.phase, onTab]);
+
+  useEffect(() => {
+    if (game.phase === "voto" && game.vote?.done) setVoteReady(false);
+    else setVoteReady(true);
+  }, [game.phase, game.vote?.done, game.vote?.title]);
 
   useEffect(() => {
     if (tab !== "politica" || politica !== "votacion" || game.phase !== "voto") {
@@ -417,7 +440,21 @@ function Game({
         <div className="command-meta">
           <span className="quarter-badge">T{game.quarter} · {year}</span>
           <span className="territory-pill">{territory.name}</span>
-          <button className="ghost" onClick={() => onHowTo(true)}>? Cómo jugar</button>
+          <span className="medal-count" data-testid="medal-count">🏆 {(game.medals ?? []).length}/10</span>
+          <button
+            className="ghost audio-toggle"
+            aria-label={audioOff ? "Activar sonido" : "Silenciar sonido"}
+            onClick={() => {
+              unlockAudio();
+              const next = !audioOff;
+              setMuted(next);
+              setAudioOff(next);
+              if (!next) playSound("click");
+            }}
+          >
+            {audioOff ? "🔇" : "🔊"}
+          </button>
+          <button className="ghost howto-btn" onClick={() => onHowTo(true)}>? Cómo jugar</button>
           <button className="ghost" onClick={onSave}>{savedFlash ? "Guardado" : "Guardar"}</button>
           <button className="ghost meta-fast" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
           <button className="ghost" onClick={onHome}>Inicio</button>
@@ -470,7 +507,7 @@ function Game({
         {tab === "despacho" && (
           <div className="stack">
             {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
             {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
               <article className="decision">
@@ -479,6 +516,8 @@ function Game({
                 <button className="primary" onClick={goNext}>Ir a la decisión</button>
               </article>
             )}
+            <QuarterChallenge game={game} />
+            <StreetFeed game={game} />
             <Diorama territory={territory} game={game} />
             <Cabinet game={game} />
           </div>
@@ -486,7 +525,7 @@ function Game({
         {tab === "obras" && (
           <div className="stack">
             {game.phase === "obra" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
             <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />
           </div>
@@ -494,7 +533,7 @@ function Game({
         {tab === "presupuesto" && (
           <div className="stack">
             {game.phase === "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
             <Budget territory={territory} game={game} onGame={commit} />
           </div>
@@ -523,9 +562,10 @@ function Game({
                   pendingProject={game.phase === "obra"}
                   onPresentProject={() => onTab("obras")}
                   onOpenReforms={() => setPolitica("reformas")}
+                  onRevealDone={() => setVoteReady(true)}
                 />
                 {game.phase === "voto" && game.vote && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
                 )}
                 {territory.kind === "nacion" && (
                   <article className="decision">
@@ -541,10 +581,10 @@ function Game({
                 )}
               </div>
             )}
-            {politica === "reformas" && <Reforms game={game} onGame={commit} />}
+            {politica === "reformas" && <Reforms game={game} territory={territory} onGame={commit} />}
             {politica === "medios" && (
               <div className="stack">
-                <Media game={game} onGame={commit} />
+                <Media game={game} territory={territory} onGame={commit} />
                 <MapView
                   territories={catalog.territories}
                   departments={catalog.departments}
@@ -557,7 +597,7 @@ function Game({
                 <CausalBoard game={game} />
               </div>
             )}
-            {politica === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} />}
+            {politica === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} medals={game.medals ?? []} />}
           </div>
         )}
 
@@ -569,6 +609,13 @@ function Game({
           </aside>
         )}
       </main>
+
+      {medalToast && (
+        <div className="medal-toast" role="status" data-testid="medal-toast">
+          <strong>Logro desbloqueado</strong>
+          <span>{medalToast}</span>
+        </div>
+      )}
 
       {toast && (
         <div className="toast" role="status">
@@ -602,6 +649,7 @@ function PhaseCard({
   game,
   civic,
   method,
+  voteReady,
   onMethod,
   onGame,
 }: {
@@ -609,6 +657,7 @@ function PhaseCard({
   game: GameState;
   civic: { title: string; fact: string; competence: string };
   method: ContractMethod;
+  voteReady: boolean;
   onMethod: (method: ContractMethod) => void;
   onGame: (game: GameState) => void;
 }) {
@@ -628,9 +677,11 @@ function PhaseCard({
         <p className="kicker">Votación</p>
         <h2>{game.vote.title}</h2>
         {!game.vote.done ? (
-          <button className="primary" onClick={() => onGame(resolveVote(game))}>Abrir votación</button>
+          <button className="primary" onClick={() => onGame(resolveVote(game, territory))}>Abrir votación</button>
         ) : (
-          <button className="primary" onClick={() => onGame(afterVote(game, territory))}>Seguir al trimestre</button>
+          <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
+            {voteReady ? "Seguir al trimestre" : "Contando curules…"}
+          </button>
         )}
       </article>
     );
@@ -671,14 +722,28 @@ function PhaseCard({
     const card = game.audiences[game.audienceIndex];
     if (!card) return null;
     const person = CHARACTERS.find((c) => c.id === card.character);
+    const mood = moodOf(game.relations[card.character] ?? 50);
     return (
-      <article className="decision">
-        <p className="kicker">Audiencia · {person?.name}</p>
-        <h2>{card.title}</h2>
+      <article className="decision audience-card" data-testid="audience-card">
+        <div className="audience-head">
+          <CharacterAvatar id={card.character} />
+          <div>
+            <p className="kicker">Audiencia · {person?.role}</p>
+            <h2>{person?.name}</h2>
+            <span className={`mood-chip mood-${mood.toLowerCase()}`}>{mood}</span>
+          </div>
+        </div>
+        <h3>{card.title}</h3>
         <p>{card.body}</p>
-        <div className="choice-row">
-          <button onClick={() => onGame(answerAudience(game, "left"))}>{card.left}</button>
-          <button onClick={() => onGame(answerAudience(game, "right"))}>{card.right}</button>
+        <div className="choice-row audience-choices">
+          <button onClick={() => onGame(answerAudience(game, territory, "left"))}>
+            <strong>{card.left}</strong>
+            {card.leftHint && <small>{card.leftHint}</small>}
+          </button>
+          <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
+            <strong>{card.right}</strong>
+            {card.rightHint && <small>{card.rightHint}</small>}
+          </button>
         </div>
       </article>
     );
@@ -702,12 +767,12 @@ function PhaseCard({
             </button>
           ))}
         </div>
-        <button className="ghost" onClick={() => onGame(skipProject(game))}>No abrir obra este trimestre</button>
+        <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>No abrir obra este trimestre</button>
       </article>
     );
   }
   if (game.phase === "medios") {
-    return <Media game={game} onGame={onGame} decide />;
+    return <Media game={game} territory={territory} onGame={onGame} decide />;
   }
   return (
     <article className="decision">
@@ -775,7 +840,7 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
   );
 }
 
-function Media({ game, onGame, decide }: { game: GameState; onGame: (g: GameState) => void; decide?: boolean }) {
+function Media({ game, territory, onGame, decide }: { game: GameState; territory: Territory; onGame: (g: GameState) => void; decide?: boolean }) {
   return (
     <section className="panel">
       <header className="panel-head">
@@ -796,11 +861,11 @@ function Media({ game, onGame, decide }: { game: GameState; onGame: (g: GameStat
       <p className="fine">Brecha percepción-realidad: la cadena de WhatsApp no es un dato oficial. La aprobación real del juego es {Math.round(game.indicators.aprobacion)}.</p>
       {(decide || game.phase === "medios") && (
         <div className="choice-row wrap">
-          <button onClick={() => onGame(answerMedia(game, "rueda"))}>Rueda de prensa</button>
-          <button onClick={() => onGame(answerMedia(game, "datos"))}>Desmentir con datos abiertos</button>
-          <button onClick={() => onGame(answerMedia(game, "pedagogia"))}>Campaña pedagógica</button>
-          <button onClick={() => onGame(answerMedia(game, "silencio"))}>Silencio estratégico</button>
-          <button onClick={() => onGame(answerMedia(game, "pauta"))}>Pauta regulada</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "rueda"))}>Rueda de prensa</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "datos"))}>Desmentir con datos abiertos</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "pedagogia"))}>Campaña pedagógica</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "silencio"))}>Silencio estratégico</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "pauta"))}>Pauta regulada</button>
         </div>
       )}
     </section>
@@ -863,7 +928,7 @@ function Cabinet({ game }: { game: GameState }) {
           const rel = game.relations[c.id] ?? 50;
           return (
             <article key={c.id} className="person">
-              <div className={`face ${rel > 60 ? "good" : rel < 40 ? "bad" : ""}`} aria-hidden />
+              <CharacterAvatar id={c.id} size={48} />
               <strong>{c.name}</strong>
               <span>{c.role}</span>
               <meter min={0} max={100} value={rel} />
@@ -875,7 +940,7 @@ function Cabinet({ game }: { game: GameState }) {
   );
 }
 
-function Reforms({ game, onGame }: { game: GameState; onGame: (g: GameState) => void }) {
+function Reforms({ game, territory, onGame }: { game: GameState; territory: Territory; onGame: (g: GameState) => void }) {
   return (
     <section className="panel">
       <header className="panel-head"><div><p className="kicker">Árbol de reformas</p><h2>Dependencias</h2></div></header>
@@ -884,7 +949,7 @@ function Reforms({ game, onGame }: { game: GameState; onGame: (g: GameState) => 
           const locked = !r.req.every((id) => game.reforms.includes(id));
           const done = game.reforms.includes(r.id);
           return (
-            <button key={r.id} disabled={locked || done} onClick={() => onGame(unlockReform(game, r.id))}>
+            <button key={r.id} disabled={locked || done} onClick={() => onGame(unlockReform(game, territory, r.id))}>
               <strong>{r.name}</strong>
               <span>{done ? "Adoptada" : locked ? `Requiere ${r.req.join(", ")}` : r.text}</span>
             </button>
@@ -901,12 +966,14 @@ function FactSheet({
   learned,
   challenge,
   mode,
+  medals,
 }: {
   territory: Territory;
   civic: { title: string; fact: string; competence: string };
   learned: string[];
   challenge: string;
   mode: PlayMode;
+  medals: string[];
 }) {
   const f = territory.facts;
   return (
@@ -927,7 +994,7 @@ function FactSheet({
       </div>
       <p className="fine">Cápsulas aprendidas: {learned.length ? learned.join(", ") : "ninguna todavía"}.</p>
       {challenge.trim() && <ShareCard code={challenge.trim()} mode={mode} territory={territory.name} />}
-      <Passport detailed />
+      <Passport detailed medals={medals} />
     </section>
   );
 }
@@ -1076,8 +1143,9 @@ function stampPassport(t: Territory) {
   localStorage.setItem(PASS, JSON.stringify({ stamps }));
 }
 
-function Passport({ detailed }: { detailed?: boolean }) {
+function Passport({ detailed, medals }: { detailed?: boolean; medals?: string[] }) {
   const stamps = readPassport();
+  const earned = medals ?? readSave()?.medals ?? [];
   return (
     <div className="passport">
       {detailed && (
@@ -1090,6 +1158,7 @@ function Passport({ detailed }: { detailed?: boolean }) {
       <div className="passport-badge">POLÍTIKA · EL MANDO</div>
       <p>{stamps.length} territorios sellados en este navegador.</p>
       {detailed && <p className="fine">Cada territorio gobernado deja un sello. Las cifras oficiales de la ficha conservan su fuente.</p>}
+      {detailed && <MedalCase medals={earned} />}
     </div>
   );
 }

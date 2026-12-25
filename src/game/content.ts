@@ -30,11 +30,27 @@ export const GROUPS: { id: GroupId; label: string }[] = [
 
 export const CHARACTERS = [
   { id: "hacienda", name: "Hacienda", role: "Secretaría de Hacienda" },
-  { id: "concejo", name: "Corporación", role: "Concejo, Asamblea o Congreso" },
-  { id: "jac", name: "Liderazgo JAC", role: "Junta de Acción Comunal" },
-  { id: "prensa", name: "Prensa", role: "Periodista local" },
-  { id: "gremio", name: "Gremio", role: "Vocería empresarial" },
+  { id: "concejo", name: "Presidente del Concejo", role: "Concejo, Asamblea o Congreso" },
+  { id: "jac", name: "Lideresa Comunal", role: "Junta de Acción Comunal" },
+  { id: "prensa", name: "Periodista Local", role: "Radio y prensa del territorio" },
+  { id: "gremio", name: "Gremio Cafetero y Comercial", role: "Vocería empresarial" },
   { id: "enlace", name: "Enlace", role: "Gobernación o ministerio" },
+  { id: "policia", name: "Comandante de Policía", role: "Estación y orden público" },
+  { id: "contratista", name: "Contratista", role: "Obra pública y SECOP" },
+  { id: "ambiente", name: "Vocero Ambiental", role: "Veeduría del agua y el territorio" },
+] as const;
+
+export const MEDALS = [
+  { id: "ley617", name: "Ley 617 de Oro", detail: "Cerraste un trimestre dentro del tope de funcionamiento." },
+  { id: "elefantes", name: "Cero Elefantes Blancos", detail: "Cerraste un año sin obras detenidas." },
+  { id: "hemiciclo", name: "Domador del Hemiciclo", detail: "La corporación aprobó tu proyecto." },
+  { id: "alcalde4x4", name: "Alcalde 4x4", detail: "Completaste los 16 trimestres del mandato." },
+  { id: "tarifas", name: "Paz Tarifaria", detail: "Cerraste un trimestre sin protesta por tarifas." },
+  { id: "paros", name: "Sin Paros", detail: "Cerraste un trimestre sin paro." },
+  { id: "primerano", name: "Primer Año Superado", detail: "Llegaste a la portada del primer año." },
+  { id: "popular", name: "Mandatario Popular", detail: "La aprobación superó el 75%." },
+  { id: "plaza", name: "Cinta de Inauguración", detail: "Una obra quedó terminada y se vio en la plaza." },
+  { id: "promesa", name: "Palabra Cumplida", detail: "Cumpliste una promesa de audiencia a tiempo." },
 ] as const;
 
 export const PROJECTS: { kind: ProjectKind; name: string; share: number; unlock?: string; effect: Partial<Record<IndicatorId, number>> }[] = [

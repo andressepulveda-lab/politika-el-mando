@@ -12,6 +12,19 @@ import type {
   VoteState,
 } from "../types";
 import { CASES, CAPSULES, CHARACTERS, GROUPS, PROJECTS, REFORMS } from "./content";
+import {
+  claimChallenge,
+  collectionAudience,
+  ensureDrama,
+  judgeMedals,
+  makeChallenge,
+  reactToAction,
+  refreshChallenge,
+  rememberPromise,
+  seedFeed,
+  settlePromises,
+  unlockMedal,
+} from "./drama";
 import { createCabinet, manageEntidad, mandateSecretaria, tickCabinet } from "./cabinet";
 import { accrueFonset, createSecurity, investSecurity, tickSecurity } from "./security";
 import type { EntidadItem, SecretariaItem } from "./secretarias";
@@ -144,19 +157,36 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     security: createSecurity(t),
     utilities: createUtilities(t),
     cabinet: createCabinet(),
+    feed: [],
+    promises: [],
+    medals: [],
+    medalFlash: null,
+    inauguration: null,
+    quarterFlags: { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
   };
   openQuarter(state, t);
   return state;
 }
 
 export function hydrateGame(state: GameState, t: Territory): GameState {
-  return {
+  const next: GameState = {
     ...state,
     politicalCapital: state.politicalCapital ?? 4,
     security: state.security ?? createSecurity(t),
     utilities: state.utilities ?? createUtilities(t),
     cabinet: state.cabinet ?? createCabinet(),
+    feed: state.feed ?? [],
+    promises: state.promises ?? [],
+    medals: state.medals ?? [],
+    medalFlash: state.medalFlash ?? null,
+    inauguration: state.inauguration ?? null,
+    quarterFlags: state.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
+    challenge: state.challenge ?? null,
   };
+  ensureDrama(next, t);
+  if ((next.feed ?? []).length === 0) seedFeed(next, t);
+  refreshChallenge(next);
+  return next;
 }
 
 function learn(state: GameState, key: string) {
@@ -196,6 +226,13 @@ function openQuarter(state: GameState, t: Territory) {
     state.crisis = `La Superservicios vigila a la E.S.P. de ${t.name}.`;
   }
 
+  settlePromises(state, t);
+  state.quarterFlags = { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  state.challenge = makeChallenge(state);
+  state.inauguration = null;
+  ensureDrama(state, t);
+  seedFeed(state, t);
+  refreshChallenge(state);
   state.audiences = buildAudiences(state, t);
   state.audienceIndex = 0;
   state.headlines = buildHeadlines(state, t);
@@ -215,49 +252,97 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       id: "jac",
       character: "jac",
       title: "La JAC pide placa huella",
-      body: `En ${t.name} la vía terciaria se corta cada invierno. La junta pide priorizar placa huella con inversión libre.`,
+      body: `Alcalde, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`,
       left: "Comprometer la placa huella",
       right: "Pedir estudio y esperar al otro trimestre",
+      leftHint: "Sube aprobación rápida y deja una promesa a dos trimestres.",
+      rightHint: "Evita el compromiso, pero la junta queda cobrando.",
+      promise: "Priorizar la placa huella de la vía terciaria",
     },
     {
       id: "hacienda",
       character: "hacienda",
       title: "Hacienda alerta el tope de funcionamiento",
-      body: `El gasto de funcionamiento va en ${Math.round((state.operatingSpend / Math.max(1, state.icld)) * 100)}% de los ICLD. El tope legal es ${state.operatingCap}%.`,
+      body: `El gasto de funcionamiento va en ${Math.round((state.operatingSpend / Math.max(1, state.icld)) * 100)}% de los ICLD. El tope legal es ${state.operatingCap}%. Hacienda no está para discursos: o se congela o se explica el hueco.`,
       left: "Congelar gastos de funcionamiento",
       right: "Mantener la nómina y el gasto actual",
+      leftHint: "Baja el gasto y cuida la Ley 617.",
+      rightHint: "La nómina respira hoy y el semáforo se pone nervioso.",
     },
     {
       id: "prensa",
       character: "prensa",
       title: "La prensa pregunta por una obra quieta",
-      body: "Un medio local tiene fotos de un contrato sin avance. Pide cifras abiertas antes del cierre.",
+      body: "Periodista local, micrófono en mano: “Si el contrato no avanza, la gente ya tiene el video. ¿Me da cifras o me da el ‘está en revisión’?”",
       left: "Publicar el expediente en datos abiertos",
       right: "Responder que el tema está en revisión",
+      leftHint: "Sube transparencia y deja la promesa de rendir cuentas.",
+      rightHint: "Gana un día y pierde confianza en la emisora.",
+      promise: "Publicar el expediente de la obra quieta",
     },
     {
       id: "gremio",
       character: "gremio",
       title: "El gremio pide alivio de trámites",
-      body: "Comerciantes dicen que el ICA y los tiempos de licencia están frenando empleo formal.",
+      body: "El vocero cafetero y comercial llega con la carpeta: “El ICA y la licencia nos tienen el café y el mostrador quietos. ¿Abrimos ventanilla o seguimos en fila?”",
       left: "Abrir una ventanilla de 15 días",
       right: "Defender el recaudo sin cambios",
+      leftHint: "El gremio aplaude y queda una promesa de trámite ágil.",
+      rightHint: "El recaudo se defiende y el empleo formal se enfría.",
+      promise: "Abrir la ventanilla de trámites en 15 días",
     },
     {
       id: "concejo",
       character: "concejo",
       title: "La corporación quiere cabildo",
-      body: "Piden un espacio de presupuesto participativo antes de mover inversión grande.",
+      body: "El presidente del concejo no viene a pedir permiso: “Antes de mover inversión grande, el hemiciclo quiere cabildo. Si no, la votación se pone espesa.”",
       left: "Convocar cabildo abierto",
       right: "Dejar la decisión en el despacho",
+      leftHint: "Suma al concejo y promete el espacio participativo.",
+      rightHint: "Ahorra tiempo y enfría la relación con la corporación.",
+      promise: "Convocar el cabildo abierto",
     },
     {
       id: "enlace",
       character: "enlace",
       title: "Llega oferta de cofinanciación",
-      body: t.kind === "nacion" ? "Un ministerio pide priorizar un programa nacional con contrapartida territorial." : "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado.",
+      body: t.kind === "nacion" ? "Un ministerio pide priorizar un programa nacional con contrapartida territorial." : "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado. El enlace pregunta si hay caja o solo voluntad.",
       left: "Aceptar y alistar contrapartida",
       right: "Declinar por falta de caja",
+      leftHint: "Entra caja de cofinanciación si hay contrapartida.",
+      rightHint: "Se cuida la caja y se enfría el enlace.",
+    },
+    {
+      id: "policia",
+      character: "policia",
+      title: "El comandante pide refuerzo",
+      body: "El comandante de Policía llega sin rodeos: “La estación aguanta, pero el cuadrante de la noche está flaco. ¿Hay FONSET o seguimos con el mismo pie de fuerza?”",
+      left: "Priorizar el refuerzo del cuadrante",
+      right: "Pedir primero el informe de prevención",
+      leftHint: "Sube la relación con la Policía y el orden percibido.",
+      rightHint: "Gana tiempo y el comandante queda escéptico.",
+    },
+    {
+      id: "contratista",
+      character: "contratista",
+      title: "El contratista pide anticipo",
+      body: "El contratista sonríe con el casco en la mano: “Si no hay anticipo, la máquina no arranca. Si hay anticipo sin control, la Contraloría sí arranca.”",
+      left: "Exigir avance antes de cualquier anticipo",
+      right: "Prometer revisar el anticipo esta semana",
+      leftHint: "Cuida el SECOP y la transparencia.",
+      rightHint: "Gana aplauso rápido y deja una promesa de obra.",
+      promise: "Revisar el anticipo y mostrar avance de obra",
+    },
+    {
+      id: "ambiente",
+      character: "ambiente",
+      title: "La veeduría pregunta por el agua",
+      body: "El vocero ambiental pone el vaso sobre la mesa: “Si el IRCA no baja, la tutela no espera el otro trimestre. ¿Hay plan o hay comunicado?”",
+      left: "Comprometer una ronda de agua y seguimiento",
+      right: "Responder que el PDA ya está en estudio",
+      leftHint: "Suma a ambientalistas y deja promesa de seguimiento.",
+      rightHint: "Aplaza el choque y la veeduría queda indignada.",
+      promise: "Hacer seguimiento público a la calidad del agua",
     },
   ];
   if (t.pdet) {
@@ -268,9 +353,24 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
       body: `${t.name} es municipio PDET${t.pdetSubregion ? ` de la subregión ${t.pdetSubregion}` : ""}. Piden que la inversión dialogue con el PDET.`,
       left: "Alinear un proyecto con el PDET",
       right: "Seguir solo con el plan local",
+      leftHint: "Alinea la inversión con el PDET.",
+      rightHint: "Sigue solo el plan local y enfría a víctimas.",
     });
   }
   const chosen: Audience[] = [];
+  const cobro = collectionAudience(state);
+  if (cobro) {
+    chosen.push({
+      id: "cobro",
+      character: cobro.character,
+      title: "Vuelven a cobrar la promesa",
+      body: `Pasaron dos trimestres y la promesa sigue en la mesa: ${cobro.text}. En ${t.name} ya no preguntan con paciencia.`,
+      left: "Reconocer el retraso y poner fecha",
+      right: "Decir que todavía no hay caja",
+      leftHint: "Baja el costo político y reabre la relación.",
+      rightHint: "El cobro se pone más caro en aprobación.",
+    });
+  }
   const copy = [...pool];
   while (chosen.length < 2 && copy.length) {
     const item = pick(state, copy);
@@ -295,8 +395,9 @@ function buildHeadlines(state: GameState, t: Territory) {
   ];
 }
 
-export function answerAudience(state: GameState, side: "left" | "right"): GameState {
+export function answerAudience(state: GameState, t: Territory, side: "left" | "right"): GameState {
   const next = structuredClone(state);
+  ensureDrama(next, t);
   const card = next.audiences[next.audienceIndex];
   if (!card) return next;
   const good = side === "left";
@@ -319,10 +420,34 @@ export function answerAudience(state: GameState, side: "left" | "right"): GameSt
     next.groups.victimas = clamp(next.groups.victimas + 5);
     learn(next, "consulta");
   }
+  if (card.id === "policia" && good) next.indicators.seguridad = clamp(next.indicators.seguridad + 2);
+  if (card.id === "contratista" && good) next.indicators.transparencia = clamp(next.indicators.transparencia + 3);
+  if (card.id === "ambiente" && good) {
+    next.groups.ambientalistas = clamp(next.groups.ambientalistas + 5);
+    next.indicators.agua = clamp(next.indicators.agua + 2);
+  }
+  if (card.id === "cobro") {
+    const pending = (next.promises ?? []).find((promise) => promise.broken && !promise.collected);
+    if (pending) pending.collected = true;
+    if (good) {
+      next.indicators.aprobacion = clamp(next.indicators.aprobacion + 1);
+      next.relations[card.character] = clamp((next.relations[card.character] ?? 50) + 4);
+    } else {
+      next.indicators.aprobacion = clamp(next.indicators.aprobacion - 2);
+    }
+  } else if (good && card.promise) {
+    const kind = card.id === "jac" ? "placa" : card.id === "concejo" ? "cabildo" : card.id === "prensa" ? "prensa" : card.id === "gremio" ? "tramite" : "obra";
+    rememberPromise(next, card.character, kind, card.promise);
+    next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
+  }
   spendCapital(next);
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  next.quarterFlags.audiences += 1;
   next.log.unshift(`${card.title}: ${good ? card.left : card.right}.`);
   next.audienceIndex += 1;
   if (next.audienceIndex >= next.audiences.length) next.phase = "obra";
+  reactToAction(next, t, "audiencia");
+  refreshChallenge(next);
   return next;
 }
 
@@ -361,17 +486,22 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
   if (kind === "acueducto" || kind === "ptar") learn(next, "sgp");
   next.log.unshift(`Se abre ${spec.name} por ${method === "licitacion" ? "licitación pública" : method === "abreviada" ? "selección abreviada" : "contratación directa"}.`);
   next.phase = "medios";
-  void t;
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  next.quarterFlags.licensed = true;
+  reactToAction(next, t, "obra");
+  refreshChallenge(next);
   return next;
 }
 
-export function skipProject(state: GameState): GameState {
+export function skipProject(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
   next.phase = "medios";
+  reactToAction(next, t, "obra");
+  refreshChallenge(next);
   return next;
 }
 
-export function answerMedia(state: GameState, action: "rueda" | "datos" | "pedagogia" | "silencio" | "pauta"): GameState {
+export function answerMedia(state: GameState, t: Territory, action: "rueda" | "datos" | "pedagogia" | "silencio" | "pauta"): GameState {
   const next = structuredClone(state);
   spendCapital(next);
   const fake = next.headlines.some((h) => h.fake);
@@ -393,10 +523,14 @@ export function answerMedia(state: GameState, action: "rueda" | "datos" | "pedag
   }
   next.mediaAnswered = true;
   next.phase = "cierre";
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  if (action === "datos") next.quarterFlags.mediaDatos = true;
+  reactToAction(next, t, "medios");
+  refreshChallenge(next);
   return next;
 }
 
-export function unlockReform(state: GameState, id: string): GameState {
+export function unlockReform(state: GameState, t: Territory, id: string): GameState {
   const next = structuredClone(state);
   const reform = REFORMS.find((r) => r.id === id);
   if (!reform || next.reforms.includes(id)) return next;
@@ -411,6 +545,7 @@ export function unlockReform(state: GameState, id: string): GameState {
   }
   if (id === "secop") next.indicators.transparencia = clamp(next.indicators.transparencia + 6);
   next.log.unshift(`Reforma adoptada: ${reform.name}.`);
+  reactToAction(next, t, "reforma");
   return next;
 }
 
@@ -473,7 +608,13 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
     next.indicators.finanzas = clamp(next.indicators.finanzas + 1);
   }
 
+  const finishedBefore = new Set(next.projects.filter((project) => project.stage === "terminada").map((project) => project.id));
   tickProjects(next);
+  const inaugurated = next.projects.find((project) => project.stage === "terminada" && !finishedBefore.has(project.id));
+  if (inaugurated) {
+    next.inauguration = inaugurated.name;
+    unlockMedal(next, "plaza");
+  }
   tickSecurity(next, t);
   tickUtilities(next, t);
   tickCabinet(next);
@@ -488,10 +629,16 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
     INDICATOR_SCORE(next),
   );
 
+  claimChallenge(next);
+  refreshChallenge(next);
+  judgeMedals(next, t);
+  reactToAction(next, t, "cierre");
+
   if (next.quarter >= 16) {
     next.phase = "fin";
     learn(next, "noree");
     next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
+    judgeMedals(next, t);
     return next;
   }
 
@@ -508,6 +655,9 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
 
   next.quarter += 1;
   next.politicalCapital = 4;
+  if (next.challenge?.claimed && (next.challenge.id === "audiencias-617" || next.challenge.id === "sin-rojos")) {
+    next.politicalCapital += 2;
+  }
   if (next.quarter === 2 || next.quarter % 4 === 1) {
     next.vote = makeVote(next, t, next.quarter === 2 ? "Plan de Desarrollo" : "Presupuesto anual");
     next.phase = "voto";
@@ -602,12 +752,12 @@ export function fastForward(state: GameState, t: Territory): GameState {
   let next = structuredClone(state);
   next.fast = true;
   if (next.phase === "briefing") next = continueBriefing(next);
-  while (next.phase === "audience") next = answerAudience(next, "left");
-  if (next.phase === "obra") next = skipProject(next);
-  if (next.phase === "medios") next = answerMedia(next, "datos");
+  while (next.phase === "audience") next = answerAudience(next, t, "left");
+  if (next.phase === "obra") next = skipProject(next, t);
+  if (next.phase === "medios") next = answerMedia(next, t, "datos");
   if (next.phase === "cierre") next = closeQuarter(next, t);
   if (next.phase === "cabildo") next = chooseCabildo(next, "agua");
-  if (next.phase === "voto" && next.vote && !next.vote.done) next = resolveVote(next);
+  if (next.phase === "voto" && next.vote && !next.vote.done) next = resolveVote(next, t);
   if (next.phase === "voto" && next.vote?.done) next = afterVote(next, t);
   if (next.phase === "periodico") next = afterNewspaper(next, t);
   return next;
@@ -621,7 +771,7 @@ function makeVote(state: GameState, t: Territory, title: string): VoteState {
   return { title, seats, results, done: false, passed: null };
 }
 
-export function resolveVote(state: GameState): GameState {
+export function resolveVote(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
   if (!next.vote) return next;
   const favor = clamp(next.indicators.aprobacion + ((next.relations.concejo ?? 50) - 50) * 0.4, 18, 90) / 100;
@@ -639,6 +789,8 @@ export function resolveVote(state: GameState): GameState {
   next.vote.passed = yes > next.vote.seats / 2;
   next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "rechazado"} (${yes} de ${next.vote.seats}).`);
   if (!next.vote.passed) next.indicators.confianza = clamp(next.indicators.confianza - 4);
+  if (next.vote.passed) unlockMedal(next, "hemiciclo");
+  reactToAction(next, t, "voto");
   return next;
 }
 
@@ -681,6 +833,9 @@ export function decideSecurity(
 ): GameState {
   const next = investSecurity(hydrateGame(state, t), t, action, choice);
   refreshApproval(next);
+  if (action === "patrullas" || action === "refuerzo" || action === "incorporar" || action === "despliegue" || action === "estacion") {
+    reactToAction(next, t, "policia");
+  }
   return next;
 }
 
@@ -691,6 +846,8 @@ export function decideUtilityPolicy(
 ): GameState {
   const next = setUtilityPolicy(hydrateGame(state, t), t, patch);
   refreshApproval(next);
+  if (patch.tariffPct != null) reactToAction(next, t, "tarifa");
+  refreshChallenge(next);
   return next;
 }
 
@@ -708,6 +865,10 @@ export function decideUtilities(
 export function decideMandato(state: GameState, t: Territory, secretaria: SecretariaItem): GameState {
   const next = mandateSecretaria(hydrateGame(state, t), t, secretaria);
   refreshApproval(next);
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  next.quarterFlags.mandated = true;
+  reactToAction(next, t, "gabinete");
+  refreshChallenge(next);
   return next;
 }
 

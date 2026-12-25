@@ -140,6 +140,39 @@ export interface Audience {
   body: string;
   left: string;
   right: string;
+  leftHint?: string;
+  rightHint?: string;
+  promise?: string;
+}
+
+export interface StreetPost {
+  id: string;
+  outlet: string;
+  handle: string;
+  text: string;
+  tone: "aplauso" | "reclamo" | "debate" | "viral";
+  quarter: number;
+}
+
+export interface CivicPromise {
+  id: string;
+  character: string;
+  text: string;
+  kind: "placa" | "obra" | "cabildo" | "prensa" | "tramite";
+  dueQuarter: number;
+  kept: boolean;
+  broken: boolean;
+  collected: boolean;
+}
+
+export interface QuarterChallenge {
+  id: string;
+  title: string;
+  detail: string;
+  progress: number;
+  done: boolean;
+  claimed: boolean;
+  reward: string;
 }
 
 export interface Headline {
@@ -265,4 +298,16 @@ export interface GameState {
   security?: SecurityState;
   utilities?: UtilitiesState;
   cabinet?: CabinetState;
+  feed?: StreetPost[];
+  promises?: CivicPromise[];
+  challenge?: QuarterChallenge | null;
+  medals?: string[];
+  medalFlash?: string | null;
+  inauguration?: string | null;
+  quarterFlags?: {
+    audiences: number;
+    mandated: boolean;
+    licensed: boolean;
+    mediaDatos: boolean;
+  };
 }

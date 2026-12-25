@@ -40,6 +40,7 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
 
   const mood = game.crisis || game.mood === "paro" ? "emergencia" : game.mood;
   const moodLabel = mood === "calma" ? "Plaza en calma" : mood === "tension" ? "Tensión social" : "Emergencia";
+  const protest = Boolean(game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable") || game.indicators.aprobacion < 35);
   const photoVerified = Boolean(scene.photo) && imgLoaded && !imgFailed;
   const viewLabel = photoVerified
     ? "Foto verificada · Wikimedia Commons"
@@ -75,7 +76,7 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
       </header>
 
       <figure
-        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${photoVerified ? "photo" : ""}`}
+        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${photoVerified ? "photo" : ""} ${protest ? "protest" : ""} ${game.inauguration ? "inaugurated" : ""}`}
         data-photo-state={photoVerified ? "verified" : "regional"}
       >
         <img
@@ -109,6 +110,19 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
         <div className="plaza-pictorial" aria-hidden />
         <div className="plaza-light" aria-hidden />
         {game.climate === "nina" && <div className="plaza-rain" aria-hidden />}
+        {game.climate === "nino" && <div className="plaza-heat" aria-hidden />}
+        {protest && (
+          <div className="plaza-cacerolazo" data-testid="plaza-protest" aria-hidden>
+            <i /><i /><i />
+            <span>Cacerolazo</span>
+          </div>
+        )}
+        {game.inauguration && (
+          <div className="plaza-ribbon" data-testid="plaza-ribbon">
+            <strong>Obra inaugurada</strong>
+            <span>{game.inauguration}</span>
+          </div>
+        )}
         <span className={`plaza-mood mood mood-${mood}`}>{moodLabel}</span>
         {viewLabel && <span className="plaza-view">{viewLabel}</span>}
         {(game.security?.alert || game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable")) && (
