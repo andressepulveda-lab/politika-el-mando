@@ -1,0 +1,203 @@
+export type TerritoryKind = "municipio" | "departamento" | "nacion";
+export type PlayMode = "ciudadano" | "gobernante";
+export type RegionId = "andino" | "cafetero" | "caribe" | "pacifico" | "llano" | "amazonia" | "ciudad";
+export type FactStatus = "oficial" | "estimado" | "faltante";
+
+export interface FactBlock {
+  value?: number | null;
+  source: string;
+  status: FactStatus;
+  year?: number | null;
+  [key: string]: unknown;
+}
+
+export interface Territory {
+  id: string;
+  kind: TerritoryKind;
+  name: string;
+  departmentId: string;
+  departmentName: string;
+  lat: number;
+  lon: number;
+  region: RegionId;
+  pdet: boolean;
+  pdetSubregion?: string | null;
+  border: boolean;
+  ruralShare: number | null;
+  seats: number;
+  facts: {
+    population: FactBlock & { cabecera?: number | null; rural?: number | null };
+    irca: (FactBlock & { nivel?: string; urbano?: number | null; rural?: number | null }) | null;
+    mdm: (FactBlock & { grupo?: string }) | null;
+    ley617: (FactBlock & {
+      categoria?: string | null;
+      limiteFuncionamientoPct?: number | null;
+      icld?: number | null;
+      gastosFuncionamiento?: number | null;
+      gfSobreIcldPct?: number | null;
+    }) | null;
+    oec: (FactBlock & {
+      ingresosTotales?: number | null;
+      predial?: number | null;
+      ica?: number | null;
+      sobretasaGasolina?: number | null;
+      cerveza?: number | null;
+      licores?: number | null;
+      cigarrillos?: number | null;
+      registro?: number | null;
+      vehiculos?: number | null;
+      funcionamiento?: number | null;
+      regalias?: number | null;
+      cofinanciacion?: number | null;
+      transferenciasNacionCapital?: number | null;
+      creditoNeto?: number | null;
+    }) | null;
+    secop: (FactBlock & {
+      contratosDesde2024?: number;
+      valorDesde2024?: number;
+      modalidades?: Record<string, { contratos: number; valor: number }>;
+    }) | null;
+    pgn?: FactBlock & {
+      total: number;
+      funcionamiento: number;
+      deuda: number;
+      inversion: number;
+    };
+    deudaPib?: FactBlock;
+    sgpNacional?: FactBlock & {
+      total: number;
+      educacion: number;
+      salud: number;
+      agua: number;
+      propositoGeneral: number;
+      asignacionesEspeciales: number;
+    };
+  };
+}
+
+export interface Catalog {
+  counts: Record<string, number | string[]>;
+  sources: { id: string; name: string; url: string }[];
+  territories: Territory[];
+  departments: Territory[];
+  nation: Territory;
+}
+
+export type IndicatorId =
+  | "agua"
+  | "salud"
+  | "educacion"
+  | "vias"
+  | "seguridad"
+  | "empleo"
+  | "ambiente"
+  | "finanzas"
+  | "transparencia"
+  | "confianza"
+  | "equidad"
+  | "clima"
+  | "aprobacion";
+
+export type GroupId =
+  | "campesinos"
+  | "comerciantes"
+  | "transportadores"
+  | "docentes"
+  | "jovenes"
+  | "empresarios"
+  | "hogares"
+  | "ambientalistas"
+  | "victimas";
+
+export type ProjectKind =
+  | "acueducto"
+  | "placa"
+  | "hospital"
+  | "colegio"
+  | "solar"
+  | "camaras"
+  | "ptar";
+
+export type ProjectStage = "licitacion" | "obra" | "terminada" | "elefante";
+export type ContractMethod = "licitacion" | "abreviada" | "directa";
+
+export interface Project {
+  id: string;
+  kind: ProjectKind;
+  name: string;
+  cost: number;
+  method: ContractMethod;
+  stage: ProjectStage;
+  progress: number;
+  quartersLeft: number;
+  risk: number;
+}
+
+export interface Audience {
+  id: string;
+  character: string;
+  title: string;
+  body: string;
+  left: string;
+  right: string;
+}
+
+export interface Headline {
+  id: string;
+  outlet: string;
+  text: string;
+  heat: number;
+  fake: boolean;
+}
+
+export interface Capsule {
+  title: string;
+  body: string;
+}
+
+export interface VoteState {
+  title: string;
+  seats: number;
+  results: Array<"si" | "no" | "abst" | "pend">;
+  done: boolean;
+  passed: boolean | null;
+}
+
+export interface GameState {
+  version: 1;
+  mode: PlayMode;
+  territoryId: string;
+  kind: TerritoryKind;
+  seed: number;
+  rng: number;
+  quarter: number;
+  phase: "briefing" | "audience" | "obra" | "medios" | "cierre" | "cabildo" | "periodico" | "voto" | "fin";
+  treasury: number;
+  annualIncome: number;
+  icld: number;
+  operatingCap: number;
+  operatingSpend: number;
+  tied: number;
+  freeInvestment: number;
+  indicators: Record<IndicatorId, number>;
+  groups: Record<GroupId, number>;
+  groupWeight: Record<GroupId, number>;
+  projects: Project[];
+  reforms: string[];
+  relations: Record<string, number>;
+  audiences: Audience[];
+  audienceIndex: number;
+  headlines: Headline[];
+  mediaAnswered: boolean;
+  crisis: string | null;
+  climate: "neutro" | "nina" | "nino";
+  mood: "calma" | "tension" | "paro";
+  log: string[];
+  capsules: Capsule[];
+  learned: string[];
+  vote: VoteState | null;
+  cabildoPick: string | null;
+  newspaper: { year: number; headline: string; deck: string; score: number } | null;
+  fast: boolean;
+  score: number;
+}

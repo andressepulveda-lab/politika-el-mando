@@ -1,0 +1,594 @@
+import { clamp } from "../format";
+import type {
+  Audience,
+  ContractMethod,
+  GameState,
+  GroupId,
+  IndicatorId,
+  PlayMode,
+  Project,
+  ProjectKind,
+  Territory,
+  VoteState,
+} from "../types";
+import { CASES, CAPSULES, CHARACTERS, GROUPS, PROJECTS, REFORMS } from "./content";
+
+function nextRng(state: GameState): number {
+  let x = state.rng || 1;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  state.rng = x >>> 0;
+  return (state.rng % 10000) / 10000;
+}
+
+function pick<T>(state: GameState, items: T[]): T {
+  return items[Math.floor(nextRng(state) * items.length) % items.length];
+}
+
+export function annualIncomeOf(t: Territory): number {
+  if (t.kind === "nacion") return t.facts.pgn?.total ?? 546_975_198_920_436;
+  return t.facts.oec?.ingresosTotales ?? 12_000_000_000;
+}
+
+export function icldOf(t: Territory): number {
+  if (t.kind === "nacion") return t.facts.pgn?.total ?? annualIncomeOf(t);
+  const certified = t.facts.ley617?.icld;
+  if (certified && certified > 0) return certified;
+  const oec = t.facts.oec;
+  const own = (oec?.predial ?? 0) + (oec?.ica ?? 0) + (oec?.sobretasaGasolina ?? 0) + (oec?.cerveza ?? 0) + (oec?.licores ?? 0) + (oec?.vehiculos ?? 0);
+  return own > 0 ? own : Math.round(annualIncomeOf(t) * 0.18);
+}
+
+export function operatingCapOf(t: Territory): number {
+  if (t.kind === "nacion") return 100;
+  return t.facts.ley617?.limiteFuncionamientoPct ?? (t.kind === "departamento" ? 70 : 80);
+}
+
+function baseIndicators(t: Territory): Record<IndicatorId, number> {
+  const irca = t.facts.irca?.value ?? 25;
+  const mdm = t.facts.mdm?.value ?? 55;
+  const agua = clamp(100 - irca);
+  const rural = (t.ruralShare ?? 0.35) * 100;
+  return {
+    agua,
+    salud: clamp(mdm * 0.7 + 18),
+    educacion: clamp(mdm * 0.72 + 16),
+    vias: clamp(48 + (t.kind === "nacion" ? 10 : 0) - rural * 0.15),
+    seguridad: clamp(t.pdet ? 38 : 58),
+    empleo: clamp(42 + (1 - (t.ruralShare ?? 0.4)) * 25),
+    ambiente: clamp(t.region === "amazonia" ? 62 : 50),
+    finanzas: clamp(70 - Math.max(0, (t.facts.ley617?.gfSobreIcldPct ?? 60) - operatingCapOf(t))),
+    transparencia: clamp(t.facts.secop ? 58 : 46),
+    confianza: 52,
+    equidad: clamp(70 - rural * 0.35),
+    clima: 50,
+    aprobacion: 50,
+  };
+}
+
+function weights(t: Territory): Record<GroupId, number> {
+  const rural = t.ruralShare ?? (t.kind === "nacion" ? 0.24 : 0.4);
+  const w: Record<GroupId, number> = {
+    campesinos: 8 + rural * 22,
+    comerciantes: 12,
+    transportadores: 8,
+    docentes: 10,
+    jovenes: 12,
+    empresarios: 8 + (1 - rural) * 8,
+    hogares: 14,
+    ambientalistas: t.region === "amazonia" || t.region === "pacifico" ? 12 : 7,
+    victimas: t.pdet ? 14 : 6,
+  };
+  const sum = Object.values(w).reduce((a, b) => a + b, 0);
+  for (const g of GROUPS) w[g.id] = w[g.id] / sum;
+  return w;
+}
+
+export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean): GameState {
+  const income = annualIncomeOf(t);
+  const icld = icldOf(t);
+  const state: GameState = {
+    version: 1,
+    mode,
+    territoryId: t.id,
+    kind: t.kind,
+    seed,
+    rng: seed || 1,
+    quarter: 1,
+    phase: "briefing",
+    treasury: Math.round(income * 0.22),
+    annualIncome: income,
+    icld,
+    operatingCap: operatingCapOf(t),
+    operatingSpend: Math.round(icld * ((t.facts.ley617?.gfSobreIcldPct ?? operatingCapOf(t) - 8) / 100)),
+    tied: Math.round(income * 0.46),
+    freeInvestment: Math.round(income * 0.18),
+    indicators: baseIndicators(t),
+    groups: {
+      campesinos: 50,
+      comerciantes: 50,
+      transportadores: 50,
+      docentes: 50,
+      jovenes: 50,
+      empresarios: 50,
+      hogares: 50,
+      ambientalistas: 50,
+      victimas: 50,
+    },
+    groupWeight: weights(t),
+    projects: [],
+    reforms: [],
+    relations: Object.fromEntries(CHARACTERS.map((c) => [c.id, 50])),
+    audiences: [],
+    audienceIndex: 0,
+    headlines: [],
+    mediaAnswered: false,
+    crisis: null,
+    climate: "neutro",
+    mood: "calma",
+    log: [`Inicia el cuatrienio en ${t.name}.`],
+    capsules: [],
+    learned: [],
+    vote: null,
+    cabildoPick: null,
+    newspaper: null,
+    fast,
+    score: 50,
+  };
+  openQuarter(state, t);
+  return state;
+}
+
+function learn(state: GameState, key: string) {
+  const capsule = CAPSULES[key];
+  if (!capsule) return;
+  if (!state.learned.includes(key)) state.learned.push(key);
+  state.capsules = [capsule, ...state.capsules].slice(0, 3);
+}
+
+function openQuarter(state: GameState, t: Territory) {
+  const roll = nextRng(state);
+  state.climate = roll > 0.82 ? "nina" : roll < 0.16 ? "nino" : "neutro";
+  state.crisis = null;
+  if (state.climate === "nina") {
+    state.crisis = "La Niña: lluvias, crecientes y vías terciarias en riesgo.";
+    state.indicators.clima = clamp(state.indicators.clima - 6);
+    state.indicators.vias = clamp(state.indicators.vias - 4);
+    learn(state, "ley1523");
+  } else if (state.climate === "nino") {
+    state.crisis = "El Niño: sequía, riesgo de incendio y presión sobre acueductos.";
+    state.indicators.agua = clamp(state.indicators.agua - 5);
+    state.indicators.clima = clamp(state.indicators.clima - 5);
+    learn(state, "ley1523");
+  } else if (t.pdet && nextRng(state) > 0.55) {
+    state.crisis = "Alerta de orden público en territorio PDET. El consejo de seguridad debe sesionar.";
+  } else if (t.kind === "nacion" && nextRng(state) > 0.6) {
+    state.crisis = "Tensión de frontera y comercio exterior. La política exterior es competencia presidencial.";
+    learn(state, "exterior");
+  } else if ((t.facts.irca?.value ?? 0) > 35 && nextRng(state) > 0.5) {
+    state.crisis = "El IRCA rural está en riesgo alto. Hay tutelas por agua potable en preparación.";
+    learn(state, "tutela");
+  }
+
+  state.audiences = buildAudiences(state, t);
+  state.audienceIndex = 0;
+  state.headlines = buildHeadlines(state, t);
+  state.mediaAnswered = false;
+  state.phase = "briefing";
+  state.mood = state.indicators.aprobacion < 38 ? "paro" : state.indicators.aprobacion < 48 ? "tension" : "calma";
+}
+
+function buildAudiences(state: GameState, t: Territory): Audience[] {
+  const pool: Audience[] = [
+    {
+      id: "jac",
+      character: "jac",
+      title: "La JAC pide placa huella",
+      body: `En ${t.name} la vía terciaria se corta cada invierno. La junta pide priorizar placa huella con inversión libre.`,
+      left: "Comprometer la placa huella",
+      right: "Pedir estudio y esperar al otro trimestre",
+    },
+    {
+      id: "hacienda",
+      character: "hacienda",
+      title: "Hacienda alerta el tope de funcionamiento",
+      body: `El gasto de funcionamiento va en ${Math.round((state.operatingSpend / Math.max(1, state.icld)) * 100)}% de los ICLD. El tope legal es ${state.operatingCap}%.`,
+      left: "Congelar gastos de funcionamiento",
+      right: "Mantener la nómina y el gasto actual",
+    },
+    {
+      id: "prensa",
+      character: "prensa",
+      title: "La prensa pregunta por una obra quieta",
+      body: "Un medio local tiene fotos de un contrato sin avance. Pide cifras abiertas antes del cierre.",
+      left: "Publicar el expediente en datos abiertos",
+      right: "Responder que el tema está en revisión",
+    },
+    {
+      id: "gremio",
+      character: "gremio",
+      title: "El gremio pide alivio de trámites",
+      body: "Comerciantes dicen que el ICA y los tiempos de licencia están frenando empleo formal.",
+      left: "Abrir una ventanilla de 15 días",
+      right: "Defender el recaudo sin cambios",
+    },
+    {
+      id: "concejo",
+      character: "concejo",
+      title: "La corporación quiere cabildo",
+      body: "Piden un espacio de presupuesto participativo antes de mover inversión grande.",
+      left: "Convocar cabildo abierto",
+      right: "Dejar la decisión en el despacho",
+    },
+    {
+      id: "enlace",
+      character: "enlace",
+      title: "Llega oferta de cofinanciación",
+      body: t.kind === "nacion" ? "Un ministerio pide priorizar un programa nacional con contrapartida territorial." : "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado.",
+      left: "Aceptar y alistar contrapartida",
+      right: "Declinar por falta de caja",
+    },
+  ];
+  if (t.pdet) {
+    pool.push({
+      id: "pdet",
+      character: "jac",
+      title: "Mesa PDET",
+      body: `${t.name} es municipio PDET${t.pdetSubregion ? ` de la subregión ${t.pdetSubregion}` : ""}. Piden que la inversión dialogue con el PDET.`,
+      left: "Alinear un proyecto con el PDET",
+      right: "Seguir solo con el plan local",
+    });
+  }
+  const chosen: Audience[] = [];
+  const copy = [...pool];
+  while (chosen.length < 2 && copy.length) {
+    const item = pick(state, copy);
+    chosen.push(item);
+    copy.splice(copy.indexOf(item), 1);
+  }
+  return chosen;
+}
+
+function buildHeadlines(state: GameState, t: Territory) {
+  const real = state.crisis ?? `${t.name}: el concejo mira la ejecución del trimestre.`;
+  return [
+    { id: "h1", outlet: "Diario local", text: real, heat: state.crisis ? 72 : 40, fake: false },
+    { id: "h2", outlet: "Cadena de WhatsApp", text: `Dicen que en ${t.name} se acabó el presupuesto y no habrá nómina.`, heat: 64, fake: true },
+    { id: "h3", outlet: "Tendencia regional", text: `Vecinos comparan el IRCA y las vías de ${t.name} con el promedio del departamento.`, heat: 48, fake: false },
+  ];
+}
+
+export function answerAudience(state: GameState, side: "left" | "right"): GameState {
+  const next = structuredClone(state);
+  const card = next.audiences[next.audienceIndex];
+  if (!card) return next;
+  const good = side === "left";
+  next.relations[card.character] = clamp((next.relations[card.character] ?? 50) + (good ? 8 : -6));
+  if (card.id === "hacienda") {
+    learn(next, "ley617");
+    if (good) next.operatingSpend = Math.round(next.operatingSpend * 0.96);
+    else next.indicators.finanzas = clamp(next.indicators.finanzas - 4);
+  }
+  if (card.id === "jac" && good) {
+    next.groups.campesinos = clamp(next.groups.campesinos + 6);
+    next.indicators.vias = clamp(next.indicators.vias + 2);
+  }
+  if (card.id === "prensa" && good) {
+    next.indicators.transparencia = clamp(next.indicators.transparencia + 5);
+    learn(next, "secop");
+  }
+  if (card.id === "enlace" && good) next.treasury += Math.round(next.annualIncome * 0.01);
+  if (card.id === "pdet" && good) {
+    next.groups.victimas = clamp(next.groups.victimas + 5);
+    learn(next, "consulta");
+  }
+  next.log.unshift(`${card.title}: ${good ? card.left : card.right}.`);
+  next.audienceIndex += 1;
+  if (next.audienceIndex >= next.audiences.length) next.phase = "obra";
+  return next;
+}
+
+export function startProject(state: GameState, t: Territory, kind: ProjectKind, method: ContractMethod): GameState {
+  const next = structuredClone(state);
+  const spec = PROJECTS.find((p) => p.kind === kind);
+  if (!spec) return next;
+  if (spec.unlock && !next.reforms.includes(spec.unlock)) {
+    next.log.unshift(`Aún no está desbloqueado: ${REFORMS.find((r) => r.id === spec.unlock)?.name}.`);
+    return next;
+  }
+  const cost = Math.round(next.annualIncome * spec.share);
+  if (next.treasury < cost) {
+    next.log.unshift("No hay caja suficiente para comprometer esa obra.");
+    return next;
+  }
+  next.treasury -= cost;
+  const risk = method === "directa" ? 0.42 : method === "abreviada" ? 0.22 : 0.1;
+  const speed = method === "directa" ? 2 : method === "abreviada" ? 3 : 4;
+  const project: Project = {
+    id: `${kind}-${next.quarter}-${Math.floor(nextRng(next) * 999)}`,
+    kind,
+    name: spec.name,
+    cost,
+    method,
+    stage: "licitacion",
+    progress: 8,
+    quartersLeft: speed,
+    risk: next.reforms.includes("secop") ? risk * 0.6 : risk,
+  };
+  next.projects.push(project);
+  next.indicators.transparencia = clamp(next.indicators.transparencia + (method === "licitacion" ? 3 : method === "directa" ? -4 : 0));
+  learn(next, "secop");
+  if (kind === "acueducto" || kind === "ptar") learn(next, "sgp");
+  next.log.unshift(`Se abre ${spec.name} por ${method === "licitacion" ? "licitación pública" : method === "abreviada" ? "selección abreviada" : "contratación directa"}.`);
+  next.phase = "medios";
+  void t;
+  return next;
+}
+
+export function skipProject(state: GameState): GameState {
+  const next = structuredClone(state);
+  next.phase = "medios";
+  return next;
+}
+
+export function answerMedia(state: GameState, action: "rueda" | "datos" | "pedagogia" | "silencio" | "pauta"): GameState {
+  const next = structuredClone(state);
+  const fake = next.headlines.some((h) => h.fake);
+  if (action === "datos") {
+    next.indicators.confianza = clamp(next.indicators.confianza + 4);
+    next.indicators.transparencia = clamp(next.indicators.transparencia + 3);
+    if (fake) next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
+  } else if (action === "rueda") {
+    next.indicators.confianza = clamp(next.indicators.confianza + 2);
+    next.relations.prensa = clamp((next.relations.prensa ?? 50) + 4);
+  } else if (action === "pedagogia") {
+    next.indicators.confianza = clamp(next.indicators.confianza + 3);
+  } else if (action === "silencio") {
+    next.indicators.confianza = clamp(next.indicators.confianza - 3);
+  } else {
+    next.indicators.confianza = clamp(next.indicators.confianza + 1);
+    next.treasury -= Math.round(next.annualIncome * 0.002);
+    next.log.unshift("La pauta institucional queda sujeta a la Ley de Garantías en época electoral.");
+  }
+  next.mediaAnswered = true;
+  next.phase = "cierre";
+  return next;
+}
+
+export function unlockReform(state: GameState, id: string): GameState {
+  const next = structuredClone(state);
+  const reform = REFORMS.find((r) => r.id === id);
+  if (!reform || next.reforms.includes(id)) return next;
+  if (!reform.req.every((req) => next.reforms.includes(req))) return next;
+  const cost = Math.round(next.annualIncome * 0.015);
+  if (next.treasury < cost) return next;
+  next.treasury -= cost;
+  next.reforms.push(id);
+  if (id === "catastro") {
+    next.icld = Math.round(next.icld * 1.08);
+    next.indicators.finanzas = clamp(next.indicators.finanzas + 4);
+  }
+  if (id === "secop") next.indicators.transparencia = clamp(next.indicators.transparencia + 6);
+  next.log.unshift(`Reforma adoptada: ${reform.name}.`);
+  return next;
+}
+
+export function setOperating(state: GameState, value: number): GameState {
+  const next = structuredClone(state);
+  next.operatingSpend = Math.max(0, Math.round(value));
+  learn(next, "ley617");
+  return next;
+}
+
+function tickProjects(state: GameState) {
+  for (const project of state.projects) {
+    if (project.stage === "terminada" || project.stage === "elefante") continue;
+    if (project.stage === "licitacion") {
+      project.stage = "obra";
+      project.progress = 28;
+      continue;
+    }
+    project.quartersLeft -= 1;
+    project.progress = clamp(project.progress + 24, 0, 100);
+    const fail = nextRng(state) < project.risk * 0.35;
+    if (fail) {
+      project.stage = "elefante";
+      state.indicators.transparencia = clamp(state.indicators.transparencia - 8);
+      state.indicators.confianza = clamp(state.indicators.confianza - 6);
+      state.mood = "tension";
+      state.log.unshift(`${project.name} quedó en elefante blanco. Hay protesta y alerta de control.`);
+      learn(state, "secop");
+    } else if (project.quartersLeft <= 0 || project.progress >= 100) {
+      project.stage = "terminada";
+      project.progress = 100;
+      const spec = PROJECTS.find((p) => p.kind === project.kind);
+      if (spec) {
+        for (const [key, delta] of Object.entries(spec.effect)) {
+          const id = key as IndicatorId;
+          if (id in state.indicators) state.indicators[id] = clamp(state.indicators[id] + (delta ?? 0));
+        }
+      }
+      state.log.unshift(`${project.name} quedó terminada y ya se ve en el territorio.`);
+    }
+  }
+}
+
+function approval(state: GameState): number {
+  let sum = 0;
+  for (const g of GROUPS) sum += state.groups[g.id] * state.groupWeight[g.id];
+  const inst = (state.indicators.agua + state.indicators.salud + state.indicators.educacion + state.indicators.seguridad + state.indicators.finanzas) / 5;
+  return clamp(sum * 0.55 + inst * 0.45);
+}
+
+export function closeQuarter(state: GameState, t: Territory): GameState {
+  const next = structuredClone(state);
+  const ratio = (next.operatingSpend / Math.max(1, next.icld)) * 100;
+  if (ratio > next.operatingCap) {
+    next.indicators.finanzas = clamp(next.indicators.finanzas - 8);
+    next.indicators.confianza = clamp(next.indicators.confianza - 3);
+    next.log.unshift(`Incumple Ley 617: funcionamiento en ${ratio.toFixed(1)}% de ICLD, tope ${next.operatingCap}%.`);
+    learn(next, "ley617");
+  } else {
+    next.indicators.finanzas = clamp(next.indicators.finanzas + 1);
+  }
+
+  tickProjects(next);
+  next.treasury += Math.round(next.annualIncome / 4) - Math.round(next.operatingSpend / 4);
+  if (next.treasury < 0) {
+    next.indicators.finanzas = clamp(next.indicators.finanzas - 6);
+    next.treasury = 0;
+  }
+
+  for (const g of GROUPS) {
+    const drift = (next.indicators.aprobacion - 50) * 0.02;
+    next.groups[g.id] = clamp(next.groups[g.id] + drift + (nextRng(next) - 0.5) * 3);
+  }
+  next.indicators.aprobacion = approval(next);
+  next.score = Math.round(
+    INDICATOR_SCORE(next),
+  );
+
+  if (next.quarter >= 16) {
+    next.phase = "fin";
+    learn(next, "noree");
+    next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
+    return next;
+  }
+
+  if (next.quarter % 4 === 0) {
+    next.phase = "cabildo";
+    next.newspaper = {
+      year: next.quarter / 4,
+      headline: headlineFor(next, t),
+      deck: `${t.name} cierra el año ${next.quarter / 4} con aprobación ${Math.round(next.indicators.aprobacion)} y ${next.projects.filter((p) => p.stage === "terminada").length} obras terminadas.`,
+      score: next.score,
+    };
+    return next;
+  }
+
+  next.quarter += 1;
+  if (next.quarter === 2 || next.quarter % 4 === 1) {
+    next.vote = makeVote(next, t, next.quarter === 2 ? "Plan de Desarrollo" : "Presupuesto anual");
+    next.phase = "voto";
+    return next;
+  }
+  openQuarter(next, t);
+  return next;
+}
+
+function INDICATOR_SCORE(state: GameState): number {
+  const vals = Object.values(state.indicators);
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+function headlineFor(state: GameState, t: Territory): string {
+  if (state.projects.some((p) => p.stage === "elefante")) return `${t.name}: la obra quieta llega a la portada`;
+  if (state.indicators.agua > 70) return `${t.name}: el agua potable mejora y se nota en las veredas`;
+  if (state.indicators.aprobacion >= 60) return `${t.name}: cierra el año con respaldo ciudadano`;
+  return `${t.name}: un año de cuentas estrechas y obras a medio camino`;
+}
+
+export function chooseCabildo(state: GameState, pickId: string): GameState {
+  const next = structuredClone(state);
+  next.cabildoPick = pickId;
+  if (pickId === "agua") next.indicators.agua = clamp(next.indicators.agua + 3);
+  if (pickId === "vias") next.indicators.vias = clamp(next.indicators.vias + 3);
+  if (pickId === "jovenes") next.groups.jovenes = clamp(next.groups.jovenes + 5);
+  next.phase = "periodico";
+  return next;
+}
+
+export function afterNewspaper(state: GameState, t: Territory): GameState {
+  const next = structuredClone(state);
+  if (next.quarter >= 16) {
+    next.phase = "fin";
+    learn(next, "noree");
+    next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
+    return next;
+  }
+  next.quarter += 1;
+  next.vote = makeVote(next, t, "Presupuesto anual");
+  next.phase = "voto";
+  return next;
+}
+
+export function fastForward(state: GameState, t: Territory): GameState {
+  let next = structuredClone(state);
+  next.fast = true;
+  if (next.phase === "briefing") next = continueBriefing(next);
+  while (next.phase === "audience") next = answerAudience(next, "left");
+  if (next.phase === "obra") next = skipProject(next);
+  if (next.phase === "medios") next = answerMedia(next, "datos");
+  if (next.phase === "cierre") next = closeQuarter(next, t);
+  if (next.phase === "cabildo") next = chooseCabildo(next, "agua");
+  if (next.phase === "voto" && next.vote && !next.vote.done) next = resolveVote(next);
+  if (next.phase === "voto" && next.vote?.done) next = afterVote(next, t);
+  if (next.phase === "periodico") next = afterNewspaper(next, t);
+  return next;
+}
+
+function makeVote(state: GameState, t: Territory, title: string): VoteState {
+  const seats = t.kind === "nacion" ? 102 : t.seats;
+  const favor = clamp(state.indicators.aprobacion + ((state.relations.concejo ?? 50) - 50) * 0.4, 20, 88) / 100;
+  const results: VoteState["results"] = Array.from({ length: seats }, () => "pend");
+  void favor;
+  return { title, seats, results, done: false, passed: null };
+}
+
+export function resolveVote(state: GameState): GameState {
+  const next = structuredClone(state);
+  if (!next.vote) return next;
+  const favor = clamp(next.indicators.aprobacion + ((next.relations.concejo ?? 50) - 50) * 0.4, 18, 90) / 100;
+  let yes = 0;
+  next.vote.results = next.vote.results.map(() => {
+    const r = nextRng(next);
+    if (r < favor) {
+      yes += 1;
+      return "si";
+    }
+    if (r < favor + 0.12) return "abst";
+    return "no";
+  });
+  next.vote.done = true;
+  next.vote.passed = yes > next.vote.seats / 2;
+  next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "hundido"} (${yes} de ${next.vote.seats}).`);
+  if (!next.vote.passed) next.indicators.confianza = clamp(next.indicators.confianza - 4);
+  return next;
+}
+
+export function afterVote(state: GameState, t: Territory): GameState {
+  const next = structuredClone(state);
+  next.vote = null;
+  openQuarter(next, t);
+  return next;
+}
+
+export function continueBriefing(state: GameState): GameState {
+  const next = structuredClone(state);
+  next.phase = next.mode === "ciudadano" ? "audience" : "audience";
+  return next;
+}
+
+export function caseForTerritory(t: Territory) {
+  if (t.id === "76109") return CASES.find((c) => c.id === "buenaventura")!;
+  if (t.departmentId === "44") return CASES.find((c) => c.id === "guajira")!;
+  if (t.departmentId === "50" || t.id === "11001") return CASES.find((c) => c.id === "llano")!;
+  if (t.kind === "nacion") return CASES.find((c) => c.id === "embalse")!;
+  return CASES[Math.abs(hash(t.id)) % CASES.length];
+}
+
+function hash(text: string): number {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return h;
+}
+
+export function seedFromCode(code: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
