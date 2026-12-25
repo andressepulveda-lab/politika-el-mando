@@ -5,7 +5,9 @@ import { Hemicycle } from "./components/Hemicycle";
 import { HowToPlay } from "./components/HowToPlay";
 import { MandateStart, type CommandRole } from "./components/MandateStart";
 import { MapView } from "./components/MapView";
+import { SecurityBoard } from "./components/SecurityBoard";
 import { Term } from "./components/Term";
+import { UtilitiesBoard } from "./components/UtilitiesBoard";
 import { findTerritory, loadCatalog } from "./data";
 import { cop, num } from "./format";
 import { CHARACTERS, PROJECTS, REFORMS } from "./game/content";
@@ -20,6 +22,7 @@ import {
   continueBriefing,
   fastForward,
   createGame,
+  hydrateGame,
   resolveVote,
   seedFromCode,
   setOperating,
@@ -35,7 +38,7 @@ const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
 type Screen = "inicio" | "mando" | "juego" | "pasaporte";
-type Tab = "despacho" | "obras" | "presupuesto" | "votacion" | "medios" | "reformas" | "pasaporte";
+type Tab = "despacho" | "obras" | "presupuesto" | "seguridad" | "servicios" | "votacion" | "medios" | "reformas" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
 
 export function App() {
@@ -86,7 +89,7 @@ export function App() {
     if (!saved) return;
     const t = findTerritory(catalog, saved.territoryId);
     if (!t) return;
-    setGame({ ...saved, politicalCapital: saved.politicalCapital ?? 4 });
+    setGame(hydrateGame(saved, t));
     setTerritory(t);
     setMode(saved.mode);
     setScreen("juego");
@@ -281,7 +284,14 @@ function Game({
   const civic = caseForTerritory(territory);
   const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
   const over = ratio > game.operatingCap;
-  const risks = (game.crisis ? 1 : 0) + game.projects.filter((p) => p.stage === "elefante").length + (over ? 1 : 0) + (game.mood === "paro" ? 1 : 0);
+  const risks = (game.crisis ? 1 : 0)
+    + game.projects.filter((p) => p.stage === "elefante").length
+    + (over ? 1 : 0)
+    + (game.mood === "paro" ? 1 : 0)
+    + (game.security?.alert ? 1 : 0)
+    + (game.utilities?.protest ? 1 : 0)
+    + (game.utilities?.sspd && game.utilities.sspd !== "estable" ? 1 : 0)
+    + ((game.utilities?.fsriBalance ?? 0) < 0 ? 1 : 0);
   const seats = territory.kind === "nacion" ? 102 : territory.seats;
   const chamber = territory.kind === "nacion" ? "Congreso" : territory.kind === "departamento" ? "Asamblea" : "Concejo municipal";
   const year = 2026 + Math.ceil(game.quarter / 4) - 1;
@@ -338,6 +348,8 @@ function Game({
               ["despacho", "1. Despacho y Crisis"],
               ["obras", "2. Obras y Contratos"],
               ["presupuesto", "3. Presupuesto"],
+              ["seguridad", "Seguridad y Fuerza"],
+              ["servicios", "Servicios y Tarifas"],
               ["votacion", "4. Votación"],
               ["medios", "5. Medios y Mapa"],
               ["reformas", "Reformas"],
@@ -416,6 +428,8 @@ function Game({
           </div>
         )}
         {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
+        {tab === "seguridad" && <SecurityBoard territory={territory} game={game} onGame={onGame} />}
+        {tab === "servicios" && <UtilitiesBoard territory={territory} game={game} onGame={onGame} />}
         {tab === "votacion" && (
           <div className="stack vote-decision">
             <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
@@ -621,6 +635,8 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
         <Fact label="ICA" value={cop(oec?.ica)} note="DNP OEC 2024" status={oec?.ica != null ? "oficial" : "faltante"} />
         <Fact label="Regalías" value={cop(oec?.regalias)} note="DNP OEC 2024, destinación SGR" status={oec?.regalias != null ? "oficial" : "faltante"} />
         <Fact label="Fondos atados" value={cop(game.tied)} note="Destinación específica de juego, anclada al ingreso oficial" status="estimado" />
+        <article className="fact"><span><Term id="fonset" /></span><strong>{cop(game.security?.fonset)}</strong><small>Saldo del Fondo de Seguridad Territorial</small></article>
+        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Balance anual del fondo de subsidios. El déficit se cobra al cerrar el trimestre.</small></article>
       </div>
       {territory.kind === "nacion" && territory.facts.pgn && (
         <p className="fine">

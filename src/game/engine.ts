@@ -12,6 +12,9 @@ import type {
   VoteState,
 } from "../types";
 import { CASES, CAPSULES, CHARACTERS, GROUPS, PROJECTS, REFORMS } from "./content";
+import { accrueFonset, createSecurity, investSecurity, tickSecurity } from "./security";
+import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "./utilities";
+import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
   let x = state.rng || 1;
@@ -136,9 +139,20 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     fast,
     score: 50,
     politicalCapital: 4,
+    security: createSecurity(t),
+    utilities: createUtilities(t),
   };
   openQuarter(state, t);
   return state;
+}
+
+export function hydrateGame(state: GameState, t: Territory): GameState {
+  return {
+    ...state,
+    politicalCapital: state.politicalCapital ?? 4,
+    security: state.security ?? createSecurity(t),
+    utilities: state.utilities ?? createUtilities(t),
+  };
 }
 
 function learn(state: GameState, key: string) {
@@ -170,6 +184,12 @@ function openQuarter(state: GameState, t: Territory) {
   } else if ((t.facts.irca?.value ?? 0) > 35 && nextRng(state) > 0.5) {
     state.crisis = "El IRCA rural está en riesgo alto. Hay tutelas por agua potable en preparación.";
     learn(state, "tutela");
+  } else if (state.security?.alert) {
+    state.crisis = state.security.alert;
+  } else if (state.utilities?.protest) {
+    state.crisis = `Protesta por tarifas de servicios públicos en ${t.name}.`;
+  } else if (state.utilities?.sspd === "alerta" || state.utilities?.sspd === "intervencion") {
+    state.crisis = `La Superservicios vigila a la E.S.P. de ${t.name}.`;
   }
 
   state.audiences = buildAudiences(state, t);
@@ -257,11 +277,17 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
 }
 
 function buildHeadlines(state: GameState, t: Territory) {
-  const real = state.crisis ?? `${t.name}: el concejo mira la ejecución del trimestre.`;
+  const service = state.utilities?.protest
+    ? `Cacerolazo y reclamo tarifario en ${t.name}.`
+    : state.utilities?.sspd && state.utilities.sspd !== "estable"
+      ? `Superservicios vigila a la E.S.P. de ${t.name}.`
+      : null;
+  const order = state.security?.alert ?? null;
+  const real = state.crisis ?? service ?? order ?? `${t.name}: el concejo mira la ejecución del trimestre.`;
   return [
-    { id: "h1", outlet: "Diario local", text: real, heat: state.crisis ? 72 : 40, fake: false },
+    { id: "h1", outlet: "Diario local", text: real, heat: state.crisis || service || order ? 72 : 40, fake: false },
     { id: "h2", outlet: "Cadena de WhatsApp", text: `Dicen que en ${t.name} se acabó el presupuesto y no habrá nómina.`, heat: 64, fake: true },
-    { id: "h3", outlet: "Tendencia regional", text: `Vecinos comparan el IRCA y las vías de ${t.name} con el promedio del departamento.`, heat: 48, fake: false },
+    { id: "h3", outlet: service ? "Radar de servicios" : order ? "Radar de orden público" : "Tendencia regional", text: service ?? order ?? `Vecinos comparan el IRCA y las vías de ${t.name} con el promedio del departamento.`, heat: service || order ? 66 : 48, fake: false },
   ];
 }
 
@@ -325,6 +351,7 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
   };
   spendCapital(next);
   next.projects.push(project);
+  accrueFonset(next, cost);
   next.indicators.transparencia = clamp(next.indicators.transparencia + (method === "licitacion" ? 3 : method === "directa" ? -4 : 0));
   learn(next, "secop");
   if (kind === "acueducto" || kind === "ptar") learn(next, "sgp");
@@ -443,6 +470,8 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   }
 
   tickProjects(next);
+  tickSecurity(next, t);
+  tickUtilities(next, t);
   next.treasury += Math.round(next.annualIncome / 4) - Math.round(next.operatingSpend / 4);
   if (next.treasury < 0) {
     next.indicators.finanzas = clamp(next.indicators.finanzas - 6);
@@ -593,6 +622,42 @@ function hash(text: string): number {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
   return h;
+}
+
+function refreshApproval(state: GameState) {
+  state.indicators.aprobacion = approval(state);
+}
+
+export function decideSecurity(
+  state: GameState,
+  t: Territory,
+  action: Parameters<typeof investSecurity>[2],
+  choice?: SecurityPriority | SecurityDoctrine | string,
+): GameState {
+  const next = investSecurity(hydrateGame(state, t), t, action, choice);
+  refreshApproval(next);
+  return next;
+}
+
+export function decideUtilityPolicy(
+  state: GameState,
+  t: Territory,
+  patch: Partial<Pick<UtilitiesState, "tariffPct" | "subsidy1" | "subsidy2" | "subsidy3" | "contribution" | "foes" | "regulation">>,
+): GameState {
+  const next = setUtilityPolicy(hydrateGame(state, t), t, patch);
+  refreshApproval(next);
+  return next;
+}
+
+export function decideUtilities(
+  state: GameState,
+  t: Territory,
+  action: Parameters<typeof actUtilities>[2],
+  choice?: string,
+): GameState {
+  const next = actUtilities(hydrateGame(state, t), t, action, choice);
+  refreshApproval(next);
+  return next;
 }
 
 export function seedFromCode(code: string): number {

@@ -163,6 +163,59 @@ export interface VoteState {
   passed: boolean | null;
 }
 
+export type SecurityPriority = "ninguna" | "corredores" | "subregiones" | "alerta";
+export type SecurityDoctrine = "equilibrio" | "ofensiva" | "sustitucion" | "derechos";
+export type UtilityRegulation = "estable" | "alivio" | "ajuste";
+export type SspdStatus = "estable" | "alerta" | "intervencion";
+
+export interface SecurityState {
+  fonset: number;
+  fonsetRaised: number;
+  patrols: number;
+  cameras: number;
+  prevention: number;
+  extraOfficers: number;
+  extraPlatoons: number;
+  councils: number;
+  forcePressure: number;
+  humanRights: number;
+  control: number;
+  priority: SecurityPriority;
+  recruits: number;
+  taskForce: string | null;
+  doctrine: SecurityDoctrine;
+  alert: string | null;
+  note: string | null;
+}
+
+export interface UtilitiesState {
+  tariffPct: number;
+  subsidy1: number;
+  subsidy2: number;
+  subsidy3: number;
+  contribution: number;
+  espHealth: number;
+  fsriBalance: number;
+  irca: number;
+  continuity: number;
+  deficitQuarters: number;
+  sspd: SspdStatus;
+  protest: boolean;
+  pdaRounds: number;
+  foes: number;
+  regulation: UtilityRegulation;
+  sgpFocus: boolean;
+  intervened: string | null;
+  note: string | null;
+  applied: {
+    hogares: number;
+    comerciantes: number;
+    empresarios: number;
+    agua: number;
+    finanzas: number;
+  };
+}
+
 export interface GameState {
   version: 1;
   mode: PlayMode;
@@ -201,4 +254,6 @@ export interface GameState {
   fast: boolean;
   score: number;
   politicalCapital: number;
+  security?: SecurityState;
+  utilities?: UtilitiesState;
 }

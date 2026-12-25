@@ -74,7 +74,10 @@ export function MapView({
     if (layer === "presupuesto") return t.facts.oec?.ingresosTotales ?? 0;
     if (layer === "irca") return t.facts.irca?.value ?? 0;
     if (layer === "mdm") return t.facts.mdm?.value ?? 0;
-    return (t.pdet ? 40 : 0) + ((t.facts.irca?.value ?? 0) > 35 ? 40 : 0) + (t.border ? 10 : 0);
+    const local = id === active.id
+      ? (game?.security?.alert ? 30 : 0) + (game?.utilities?.protest ? 25 : 0) + (game?.utilities?.sspd && game.utilities.sspd !== "estable" ? 25 : 0)
+      : 0;
+    return (t.pdet ? 40 : 0) + ((t.facts.irca?.value ?? 0) > 35 ? 40 : 0) + (t.border ? 10 : 0) + local;
   }
 
   const values = features.map((f) => valueOf(f.properties.id));

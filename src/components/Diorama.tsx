@@ -83,6 +83,11 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
         {game.climate === "nina" && <div className="plaza-rain" aria-hidden />}
         <span className={`plaza-mood mood mood-${mood}`}>{moodLabel}</span>
         {viewLabel && <span className="plaza-view">{viewLabel}</span>}
+        {(game.security?.alert || game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable")) && (
+          <span className="plaza-alert">
+            {game.utilities?.protest ? "Alerta tarifaria" : game.utilities?.sspd && game.utilities.sspd !== "estable" ? "Alerta de servicios" : "Alerta de orden público"}
+          </span>
+        )}
         <div className="plaza-pins">
           {game.projects.map((project, index) => (
             <WorkPin

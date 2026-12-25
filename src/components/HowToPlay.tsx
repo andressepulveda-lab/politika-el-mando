@@ -37,6 +37,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
             <div className="howto-step"><strong>1. Despacho y Crisis</strong><span>Responde audiencias y emergencias.</span></div>
             <div className="howto-step"><strong>2. Obras y Contratos</strong><span>Lanza un proyecto y míralo construirse en el territorio.</span></div>
             <div className="howto-step"><strong>3. Votación</strong><span>Lleva reformas al concejo, la asamblea o el Congreso.</span></div>
+            <div className="howto-step"><strong>Seguridad y servicios</strong><span>En esas pestañas mueves el pie de fuerza, el FONSET, las tarifas y los subsidios.</span></div>
           </div>
         )}
         {step === 2 && (
