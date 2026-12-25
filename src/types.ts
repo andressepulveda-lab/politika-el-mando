@@ -1,5 +1,6 @@
 export type TerritoryKind = "municipio" | "departamento" | "nacion";
 export type PlayMode = "ciudadano" | "gobernante";
+export type ChallengeMode = "estandar" | "crisis" | "realista";
 export type RegionId = "andino" | "cafetero" | "caribe" | "pacifico" | "llano" | "amazonia" | "ciudad";
 export type FactStatus = "oficial" | "estimado" | "faltante";
 
@@ -309,5 +310,13 @@ export interface GameState {
     mandated: boolean;
     licensed: boolean;
     mediaDatos: boolean;
+  };
+  challengeMode?: ChallengeMode;
+  streak?: number;
+  mandateStats?: {
+    clean617: number;
+    calmTariff: number;
+    votesWon: number;
+    audienceFullQuarters: number;
   };
 }

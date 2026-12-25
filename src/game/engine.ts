@@ -1,6 +1,7 @@
 import { clamp, cop } from "../format";
 import type {
   Audience,
+  ChallengeMode,
   ContractMethod,
   GameState,
   GroupId,
@@ -18,12 +19,13 @@ import {
   ensureDrama,
   judgeMedals,
   makeChallenge,
+  recordQuarterStats,
+  streakBonus,
   reactToAction,
   refreshChallenge,
   rememberPromise,
   seedFeed,
   settlePromises,
-  unlockMedal,
 } from "./drama";
 import { createCabinet, manageEntidad, mandateSecretaria, tickCabinet } from "./cabinet";
 import { accrueFonset, createSecurity, investSecurity, tickSecurity } from "./security";
@@ -103,7 +105,7 @@ function weights(t: Territory): Record<GroupId, number> {
   return w;
 }
 
-export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean): GameState {
+export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean, challengeMode: ChallengeMode = "estandar"): GameState {
   const income = annualIncomeOf(t);
   const icld = icldOf(t);
   const state: GameState = {
@@ -163,9 +165,27 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     medalFlash: null,
     inauguration: null,
     quarterFlags: { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
+    challengeMode,
+    streak: 0,
+    mandateStats: { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
   };
   openQuarter(state, t);
+  if (challengeMode === "crisis") applyCrisisStart(state, t);
   return state;
+}
+
+function applyCrisisStart(state: GameState, t: Territory) {
+  state.treasury = Math.round(state.treasury * 0.38);
+  if (state.utilities) {
+    state.utilities.tariffPct = 14;
+    state.utilities.protest = true;
+    state.utilities.sspd = "alerta";
+    state.utilities.note = "La protesta tarifaria ya está en la calle desde el primer día.";
+  }
+  state.crisis = `Protesta por tarifas y caja apretada en ${t.name}.`;
+  state.mood = "tension";
+  state.indicators.aprobacion = Math.min(state.indicators.aprobacion, 46);
+  state.log.unshift("Crisis inicial: caja apretada, protesta activa y dos riesgos abiertos.");
 }
 
 export function hydrateGame(state: GameState, t: Territory): GameState {
@@ -182,6 +202,9 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     inauguration: state.inauguration ?? null,
     quarterFlags: state.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
     challenge: state.challenge ?? null,
+    challengeMode: state.challengeMode ?? "estandar",
+    streak: state.streak ?? 0,
+    mandateStats: state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
   };
   ensureDrama(next, t);
   if ((next.feed ?? []).length === 0) seedFeed(next, t);
@@ -613,7 +636,6 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   const inaugurated = next.projects.find((project) => project.stage === "terminada" && !finishedBefore.has(project.id));
   if (inaugurated) {
     next.inauguration = inaugurated.name;
-    unlockMedal(next, "plaza");
   }
   tickSecurity(next, t);
   tickUtilities(next, t);
@@ -631,19 +653,24 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
 
   claimChallenge(next);
   refreshChallenge(next);
+  recordQuarterStats(next);
   judgeMedals(next, t);
   reactToAction(next, t, "cierre");
+  const bonus = streakBonus(next);
+  if (bonus) next.log.unshift(`Racha x${next.streak}: +1 Capital Político por sostener aprobación y Ley 617.`);
 
   if (next.quarter >= 16) {
     next.phase = "fin";
     learn(next, "noree");
     next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
     judgeMedals(next, t);
+    if (bonus) next.politicalCapital = (next.politicalCapital ?? 0) + bonus;
     return next;
   }
 
   if (next.quarter % 4 === 0) {
     next.phase = "cabildo";
+    if (bonus) next.politicalCapital = (next.politicalCapital ?? 0) + bonus;
     next.newspaper = {
       year: next.quarter / 4,
       headline: headlineFor(next, t),
@@ -658,6 +685,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   if (next.challenge?.claimed && (next.challenge.id === "audiencias-617" || next.challenge.id === "sin-rojos")) {
     next.politicalCapital += 2;
   }
+  if (bonus) next.politicalCapital += bonus;
   if (next.quarter === 2 || next.quarter % 4 === 1) {
     next.vote = makeVote(next, t, next.quarter === 2 ? "Plan de Desarrollo" : "Presupuesto anual");
     next.phase = "voto";
@@ -789,7 +817,11 @@ export function resolveVote(state: GameState, t: Territory): GameState {
   next.vote.passed = yes > next.vote.seats / 2;
   next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "rechazado"} (${yes} de ${next.vote.seats}).`);
   if (!next.vote.passed) next.indicators.confianza = clamp(next.indicators.confianza - 4);
-  if (next.vote.passed) unlockMedal(next, "hemiciclo");
+  if (next.vote.passed) {
+    next.mandateStats = next.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
+    next.mandateStats.votesWon += 1;
+    judgeMedals(next, t);
+  }
   reactToAction(next, t, "voto");
   return next;
 }

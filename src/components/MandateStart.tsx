@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FEATURED } from "../data";
 import { cop, num } from "../format";
-import type { Catalog, PlayMode, Territory } from "../types";
+import type { Catalog, ChallengeMode, PlayMode, Territory } from "../types";
 import { Term } from "./Term";
 
 export type CommandRole = "presidente" | "gobernador" | "alcalde";
@@ -30,7 +30,9 @@ export function MandateStart({
   role,
   mode,
   challenge,
+  challengeMode,
   onMode,
+  onChallengeMode,
   onRole,
   onBackToCover,
   onBackToRole,
@@ -41,7 +43,9 @@ export function MandateStart({
   role: CommandRole | null;
   mode: PlayMode;
   challenge: string;
+  challengeMode: ChallengeMode;
   onMode: (mode: PlayMode) => void;
+  onChallengeMode: (mode: ChallengeMode) => void;
   onRole: (role: CommandRole) => void;
   onBackToCover: () => void;
   onBackToRole: () => void;
@@ -53,7 +57,7 @@ export function MandateStart({
       {step === 1 || !role ? (
         <RoleStep mode={mode} onMode={onMode} onRole={onRole} onBack={onBackToCover} />
       ) : (
-        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} onBack={onBackToRole} onStart={onStart} />
+        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} challengeMode={challengeMode} onChallengeMode={onChallengeMode} onBack={onBackToRole} onStart={onStart} />
       )}
     </main>
   );
@@ -104,6 +108,8 @@ function TerritoryStep({
   role,
   mode,
   challenge,
+  challengeMode,
+  onChallengeMode,
   onBack,
   onStart,
 }: {
@@ -111,6 +117,8 @@ function TerritoryStep({
   role: CommandRole;
   mode: PlayMode;
   challenge: string;
+  challengeMode: ChallengeMode;
+  onChallengeMode: (mode: ChallengeMode) => void;
   onBack: () => void;
   onStart: (territory: Territory) => void;
 }) {
@@ -216,6 +224,20 @@ function TerritoryStep({
           <SourceNote territory={picked} />
         </article>
       )}
+
+      <section className="challenge-modes" data-testid="challenge-modes">
+        <p className="kicker">Modo de reto</p>
+        <div className="mode-toggle" role="group" aria-label="Modo de reto">
+          <button className={challengeMode === "estandar" ? "on" : ""} onClick={() => onChallengeMode("estandar")}>Estándar</button>
+          <button className={challengeMode === "crisis" ? "on" : ""} onClick={() => onChallengeMode("crisis")}>Crisis Inicial</button>
+          <button className={challengeMode === "realista" ? "on" : ""} onClick={() => onChallengeMode("realista")}>Modo Realista</button>
+        </div>
+        <p className="fine">
+          {challengeMode === "estandar" && "Estándar: caja, riesgos y audiencias en equilibrio."}
+          {challengeMode === "crisis" && "Crisis Inicial: arrancas con caja apretada, dos riesgos y protesta activa."}
+          {challengeMode === "realista" && "Modo Realista: las audiencias no muestran la pista de impacto antes de decidir."}
+        </p>
+      </section>
 
       <div className="choice-row">
         <button className="ghost" onClick={onBack}>Cambiar modo</button>

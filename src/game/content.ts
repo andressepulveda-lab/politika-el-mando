@@ -41,16 +41,16 @@ export const CHARACTERS = [
 ] as const;
 
 export const MEDALS = [
-  { id: "ley617", name: "Ley 617 de Oro", detail: "Cerraste un trimestre dentro del tope de funcionamiento." },
-  { id: "elefantes", name: "Cero Elefantes Blancos", detail: "Cerraste un año sin obras detenidas." },
-  { id: "hemiciclo", name: "Domador del Hemiciclo", detail: "La corporación aprobó tu proyecto." },
-  { id: "alcalde4x4", name: "Alcalde 4x4", detail: "Completaste los 16 trimestres del mandato." },
-  { id: "tarifas", name: "Paz Tarifaria", detail: "Cerraste un trimestre sin protesta por tarifas." },
-  { id: "paros", name: "Sin Paros", detail: "Cerraste un trimestre sin paro." },
-  { id: "primerano", name: "Primer Año Superado", detail: "Llegaste a la portada del primer año." },
-  { id: "popular", name: "Mandatario Popular", detail: "La aprobación superó el 75%." },
-  { id: "plaza", name: "Cinta de Inauguración", detail: "Una obra quedó terminada y se vio en la plaza." },
-  { id: "promesa", name: "Palabra Cumplida", detail: "Cumpliste una promesa de audiencia a tiempo." },
+  { id: "primerano", name: "Primer Año Superado", detail: "Año 1. Llegaste al cierre del primer año de mandato." },
+  { id: "audiencias", name: "Audiencias al Día", detail: "Año 1. Atendiste las dos audiencias en cada trimestre del primer año." },
+  { id: "obra", name: "Primera Obra Entregada", detail: "Año 1. Una obra quedó terminada y se vio en el territorio." },
+  { id: "ley617dos", name: "2 Años en Regla", detail: "Años 2–3. Cerraste 8 trimestres dentro del tope de la Ley 617." },
+  { id: "hemiciclo", name: "Domador del Hemiciclo", detail: "Años 2–3. Ganaste 3 votaciones en la corporación." },
+  { id: "tarifas", name: "Paz Tarifaria", detail: "Años 2–3. Sumaste 4 trimestres sin cacerolazo por tarifas." },
+  { id: "elefantes", name: "Cero Elefantes Blancos", detail: "Años 2–3. Entregaste 2 obras sin dejar ninguna detenida." },
+  { id: "historico", name: "Cuatrienio Histórico", detail: "Cierre. Terminaste el mandato con aprobación de al menos 75%." },
+  { id: "ley617oro", name: "Ley 617 de Oro", detail: "Cierre. Los 4 años quedaron dentro del tope de funcionamiento." },
+  { id: "mandatario4x4", name: "Mandatario 4x4", detail: "Cierre. Completaste los 16 trimestres del cuatrienio." },
 ] as const;
 
 export const PROJECTS: { kind: ProjectKind; name: string; share: number; unlock?: string; effect: Partial<Record<IndicatorId, number>> }[] = [

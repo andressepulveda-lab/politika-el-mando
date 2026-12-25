@@ -1,12 +1,13 @@
 import { MEDALS } from "../game/content";
 
 export function MedalCase({ medals }: { medals: string[] }) {
+  const earnedCount = MEDALS.filter((medal) => medals.includes(medal.id)).length;
   return (
     <section className="medal-case" data-testid="medal-case">
       <header className="panel-head">
         <div>
           <p className="kicker">Vitrina del mandato</p>
-          <h2>Medallas {medals.length}/10</h2>
+          <h2>Medallas {earnedCount}/10</h2>
         </div>
       </header>
       <ul>

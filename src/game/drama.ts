@@ -15,6 +15,9 @@ export function ensureDrama(state: GameState, t: Territory) {
   state.medalFlash ??= null;
   state.inauguration ??= null;
   state.quarterFlags ??= { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  state.challengeMode ??= "estandar";
+  state.streak ??= 0;
+  state.mandateStats ??= { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
   if (!state.challenge) state.challenge = makeChallenge(state);
   void t;
 }
@@ -170,7 +173,6 @@ export function settlePromises(state: GameState, t: Territory) {
     if (promise.kept || promise.broken) continue;
     if (promiseKept(state, promise)) {
       promise.kept = true;
-      unlockMedal(state, "promesa");
       pushFeed(state, {
         outlet: "Cobro cumplido",
         handle: "@palabra",
@@ -290,17 +292,40 @@ export function unlockMedal(state: GameState, id: string) {
   state.medalFlash = id;
 }
 
-export function judgeMedals(state: GameState, t: Territory) {
+export function recordQuarterStats(state: GameState) {
+  const stats = state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
+  state.mandateStats = stats;
   const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
-  if (ratio <= state.operatingCap) unlockMedal(state, "ley617");
-  if (!state.utilities?.protest) unlockMedal(state, "tarifas");
-  if (state.mood !== "paro") unlockMedal(state, "paros");
-  if (state.projects.some((project) => project.stage === "terminada")) unlockMedal(state, "plaza");
-  if (state.indicators.aprobacion > 75) unlockMedal(state, "popular");
-  if (state.quarter % 4 === 0 && !state.projects.some((project) => project.stage === "elefante")) unlockMedal(state, "elefantes");
+  if (ratio <= state.operatingCap) stats.clean617 += 1;
+  if (!state.utilities?.protest) stats.calmTariff += 1;
+  else stats.calmTariff = 0;
+  if ((state.quarterFlags?.audiences ?? 0) >= 2) stats.audienceFullQuarters += 1;
+
+  const clean = ratio <= state.operatingCap && state.indicators.aprobacion >= 55;
+  state.streak = clean ? (state.streak ?? 0) + 1 : 0;
+}
+
+export function streakBonus(state: GameState) {
+  return (state.streak ?? 0) > 0 && (state.streak ?? 0) % 2 === 0 ? 1 : 0;
+}
+
+export function judgeMedals(state: GameState, t: Territory) {
+  const stats = state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
+  const finished = state.projects.filter((project) => project.stage === "terminada").length;
+  const elephants = state.projects.some((project) => project.stage === "elefante");
+  if (state.projects.some((project) => project.stage === "terminada")) unlockMedal(state, "obra");
   if (state.quarter >= 4 && state.quarter % 4 === 0) unlockMedal(state, "primerano");
-  if (state.quarter >= 16 && t.kind === "municipio") unlockMedal(state, "alcalde4x4");
-  if (state.vote?.done && state.vote.passed) unlockMedal(state, "hemiciclo");
+  if (state.quarter >= 4 && stats.audienceFullQuarters >= 4) unlockMedal(state, "audiencias");
+  if (state.quarter >= 8 && stats.clean617 >= 8) unlockMedal(state, "ley617dos");
+  if (stats.votesWon >= 3) unlockMedal(state, "hemiciclo");
+  if (state.quarter >= 5 && stats.calmTariff >= 4) unlockMedal(state, "tarifas");
+  if (state.quarter >= 5 && finished >= 2 && !elephants) unlockMedal(state, "elefantes");
+  if (state.quarter >= 16) {
+    unlockMedal(state, "mandatario4x4");
+    if (state.indicators.aprobacion >= 75) unlockMedal(state, "historico");
+    if (stats.clean617 >= 16) unlockMedal(state, "ley617oro");
+  }
+  void t;
 }
 
 function fold(value: string) {

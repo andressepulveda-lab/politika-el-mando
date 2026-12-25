@@ -36,7 +36,7 @@ import {
   startProject,
   unlockReform,
 } from "./game/engine";
-import type { Catalog, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
+import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
 const SAVE = "politika-save-v1";
 const PASS = "politika-passport-v1";
@@ -53,6 +53,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("inicio");
   const [mode, setMode] = useState<PlayMode>("gobernante");
+  const [challengeMode, setChallengeMode] = useState<ChallengeMode>("estandar");
   const [role, setRole] = useState<CommandRole | null>(null);
   const [startStep, setStartStep] = useState<1 | 2>(1);
   const [territory, setTerritory] = useState<Territory | null>(null);
@@ -83,7 +84,7 @@ export function App() {
     const gameSeed = seed ?? (challenge.trim() ? seedFromCode(challenge.trim()) : Date.now() % 1_000_000_000);
     setTerritory(t);
     setMode(playMode);
-    setGame(createGame(t, playMode, gameSeed, false));
+    setGame(createGame(t, playMode, gameSeed, false, challengeMode));
     setScreen("juego");
     setTab("despacho");
     setHowTo(localStorage.getItem("politika-howto-v1") !== "seen");
@@ -154,7 +155,9 @@ export function App() {
           role={role}
           mode={mode}
           challenge={challenge}
+          challengeMode={challengeMode}
           onMode={setMode}
+          onChallengeMode={setChallengeMode}
           onRole={(next) => {
             setRole(next);
             setStartStep(2);
@@ -440,7 +443,7 @@ function Game({
         <div className="command-meta">
           <span className="quarter-badge">T{game.quarter} · {year}</span>
           <span className="territory-pill">{territory.name}</span>
-          <span className="medal-count" data-testid="medal-count">🏆 {(game.medals ?? []).length}/10</span>
+          <span className="medal-count" data-testid="medal-count">🏆 {MEDALS.filter((medal) => (game.medals ?? []).includes(medal.id)).length}/10</span>
           <button
             className="ghost audio-toggle"
             aria-label={audioOff ? "Activar sonido" : "Silenciar sonido"}
@@ -475,6 +478,7 @@ function Game({
         <div><span><Term id="capital" /></span><strong>{game.politicalCapital ?? 4}</strong></div>
         <div><span><Term id="ley617" /></span><strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}%</strong></div>
         <div><span>Riesgos</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
+        <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
       </section>
 
       {guideOn && game.quarter === 1 && !howTo && (
@@ -506,19 +510,29 @@ function Game({
         <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>
         {tab === "despacho" && (
           <div className="stack">
-            {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
-            )}
-            {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
-              <article className="decision">
-                <p className="kicker">Decisión pendiente</p>
-                <h2>{nextStep.label}</h2>
-                <button className="primary" onClick={goNext}>Ir a la decisión</button>
-              </article>
-            )}
-            <QuarterChallenge game={game} />
-            <StreetFeed game={game} />
-            <Diorama territory={territory} game={game} />
+            <div className="despacho-board">
+              <div className="despacho-decision">
+                {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
+                )}
+                {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
+                  <article className="decision">
+                    <p className="kicker">Decisión pendiente</p>
+                    <h2>{nextStep.label}</h2>
+                    <button className="primary" onClick={goNext}>Ir a la decisión</button>
+                  </article>
+                )}
+              </div>
+              <div className="despacho-plaza">
+                <Diorama territory={territory} game={game} />
+              </div>
+              <div className="despacho-reto">
+                <QuarterChallenge game={game} />
+              </div>
+              <div className="despacho-redes">
+                <StreetFeed game={game} />
+              </div>
+            </div>
             <Cabinet game={game} />
           </div>
         )}
@@ -738,11 +752,11 @@ function PhaseCard({
         <div className="choice-row audience-choices">
           <button onClick={() => onGame(answerAudience(game, territory, "left"))}>
             <strong>{card.left}</strong>
-            {card.leftHint && <small>{card.leftHint}</small>}
+            {game.challengeMode !== "realista" && card.leftHint && <small>{card.leftHint}</small>}
           </button>
           <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
             <strong>{card.right}</strong>
-            {card.rightHint && <small>{card.rightHint}</small>}
+            {game.challengeMode !== "realista" && card.rightHint && <small>{card.rightHint}</small>}
           </button>
         </div>
       </article>

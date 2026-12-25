@@ -27,7 +27,7 @@ export function QuarterChallenge({ game }: { game: GameState }) {
 }
 
 export function StreetFeed({ game }: { game: GameState }) {
-  const posts = (game.feed ?? []).slice(0, 3);
+  const posts = (game.feed ?? []).slice(0, 6);
   return (
     <section className="street-feed" data-testid="street-feed" aria-label="La calle y redes">
       <header className="panel-head">
