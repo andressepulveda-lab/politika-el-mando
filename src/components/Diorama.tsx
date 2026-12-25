@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { cop } from "../format";
-import { plazaFor } from "../game/plazas";
+import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
 import type { GameState, Project, ProjectStage, Territory } from "../types";
 
 const STAGE_LABEL: Record<ProjectStage, string> = {
@@ -13,14 +13,30 @@ const STAGE_LABEL: Record<ProjectStage, string> = {
 export function Diorama({ territory, game }: { territory: Territory; game: GameState }) {
   const [night, setNight] = useState(false);
   const [openPin, setOpenPin] = useState<string | null>(null);
-  const scene = plazaFor(territory);
+  const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
   const [src, setSrc] = useState(scene.src);
+  const [photoReady, setPhotoReady] = useState(false);
+
   useEffect(() => {
-    setSrc(scene.src);
+    let cancel = false;
+    const local = plazaFor(territory);
+    setScene(local);
+    setSrc(local.src);
+    setPhotoReady(false);
     setOpenPin(null);
-  }, [scene.src]);
+    resolvePlaza(territory).then((next) => {
+      if (cancel) return;
+      setScene(next);
+      setSrc(next.src);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [territory]);
+
   const mood = game.crisis || game.mood === "paro" ? "emergencia" : game.mood;
   const moodLabel = mood === "calma" ? "Plaza en calma" : mood === "tension" ? "Tensión social" : "Emergencia";
+  const viewLabel = scene.photo && !photoReady ? regionalScene(territory).viewLabel : scene.viewLabel;
 
   return (
     <section className="panel diorama-panel">
@@ -35,9 +51,10 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
         </div>
       </header>
 
-      <figure className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate}`}>
+      <figure className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${scene.photo ? "photo" : ""}`}>
         <img
-          key={scene.src}
+          key={src}
+          className="plaza-base"
           src={src}
           alt={scene.caption}
           width={1280}
@@ -46,9 +63,26 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
             if (src !== scene.fallback) setSrc(scene.fallback);
           }}
         />
+        {scene.photo && (
+          <img
+            key={scene.photo}
+            className={`plaza-photo ${photoReady ? "ready" : ""}`}
+            src={scene.photo}
+            alt={scene.viewLabel ?? scene.caption}
+            referrerPolicy="no-referrer"
+            decoding="async"
+            onLoad={() => setPhotoReady(true)}
+            onError={() => {
+              setPhotoReady(false);
+              setScene(regionalScene(territory));
+            }}
+          />
+        )}
+        <div className="plaza-pictorial" aria-hidden />
         <div className="plaza-light" aria-hidden />
         {game.climate === "nina" && <div className="plaza-rain" aria-hidden />}
         <span className={`plaza-mood mood mood-${mood}`}>{moodLabel}</span>
+        {viewLabel && <span className="plaza-view">{viewLabel}</span>}
         <div className="plaza-pins">
           {game.projects.map((project, index) => (
             <WorkPin

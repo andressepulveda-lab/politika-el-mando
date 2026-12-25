@@ -126,6 +126,16 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 .plaza-scene.day img { filter: saturate(1.16) contrast(1.06) brightness(1.08); }
 .plaza-scene.night img { filter: brightness(0.42) saturate(0.55) hue-rotate(-28deg); }
+.plaza-scene img.plaza-photo {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 420ms ease;
+}
+.plaza-scene img.plaza-photo.ready { opacity: 1; }
+.plaza-scene.photo.day img.plaza-photo.ready { filter: saturate(1.2) contrast(1.06); }
+.plaza-scene.photo.night img.plaza-photo.ready { filter: brightness(0.46) saturate(0.72) contrast(1.06) hue-rotate(-18deg); }
+.plaza-pictorial { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.plaza-scene.photo.day .plaza-pictorial {
+  background: linear-gradient(180deg, rgba(255, 186, 92, 0.16), transparent 48%, rgba(92, 48, 18, 0.16));
+}
 .plaza-light { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .plaza-scene.day .plaza-light {
   background: linear-gradient(180deg, rgba(255, 236, 179, 0.1), transparent 42%, rgba(15, 23, 36, 0.16));
@@ -146,6 +156,13 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .plaza-mood {
   position: absolute; top: 10px; left: 10px; z-index: 2;
   background: rgba(11, 18, 32, 0.72); backdrop-filter: blur(6px);
+}
+.plaza-view {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  max-width: min(280px, calc(100% - 150px));
+  padding: 4px 8px; border-radius: 999px;
+  background: rgba(11, 18, 32, 0.72); color: var(--muted); font-size: 11px;
+  backdrop-filter: blur(6px);
 }
 .plaza-scene figcaption {
   position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2;
@@ -185,6 +202,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   .plaza-scene img, .plaza-rain { animation: none; }
   .plaza-scene img { transform: none; }
+  .plaza-scene img.plaza-photo { transition: none; }
 }
 .map-svg { background: #0b1422; }
 .map-shape { cursor: pointer; }
@@ -382,6 +400,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .plaza-scene { height: auto; aspect-ratio: 16 / 9; }
   .territory-pill { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .plaza-scene figcaption { font-size: 12px; }
+  .plaza-view { max-width: calc(100% - 20px); top: auto; bottom: 42px; right: 10px; left: 10px; width: fit-content; }
   .picker { padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
