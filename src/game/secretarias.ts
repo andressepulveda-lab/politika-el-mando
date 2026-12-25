@@ -172,6 +172,25 @@ function templateDepartamento(t: Territory): Pick<EstructuraJuego, "secretarias"
   };
 }
 
+const SMALL_WORDS = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "en", "para", "por", "a", "al", "con"]);
+
+export function capitalizeOfficialName(name: string) {
+  return name
+    .split(/(\s+)/)
+    .map((part, index) => {
+      if (!part.trim()) return part;
+      const leading = part.match(/^[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]*/)?.[0] ?? "";
+      const trailing = part.match(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]*$/)?.[0] ?? "";
+      const core = part.slice(leading.length, part.length - trailing.length);
+      if (!core) return part;
+      if (/^(E\.S\.[EP]\.?|ESE|ESP|TIC|S\.A\.S?\.?)$/i.test(core)) return `${leading}${core.toUpperCase()}${trailing}`;
+      const lower = core.toLocaleLowerCase("es-CO");
+      if (index > 0 && SMALL_WORDS.has(lower)) return `${leading}${lower}${trailing}`;
+      return `${leading}${lower.charAt(0).toLocaleUpperCase("es-CO")}${lower.slice(1)}${trailing}`;
+    })
+    .join("");
+}
+
 export function estructuraFor(t: Territory, catalog: SecretariasCatalog | null): EstructuraJuego {
   const official = t.kind === "departamento"
     ? catalog?.departamentos[t.id]
@@ -184,8 +203,8 @@ export function estructuraFor(t: Territory, catalog: SecretariasCatalog | null):
       badge: "Estructura oficial verificada (.gov.co)",
       url: official.url_verificada ?? official.portal ?? null,
       portal: official.portal ?? null,
-      secretarias: official.secretarias,
-      entidades: official.entidades_descentralizadas ?? [],
+      secretarias: official.secretarias.map((item) => ({ ...item, nombre: capitalizeOfficialName(item.nombre) })),
+      entidades: (official.entidades_descentralizadas ?? []).map((item) => ({ ...item, nombre: capitalizeOfficialName(item.nombre) })),
     };
   }
   const base = t.kind === "departamento" ? templateDepartamento(t) : templateMunicipio(t);

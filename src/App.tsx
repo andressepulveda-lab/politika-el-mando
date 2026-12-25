@@ -294,7 +294,8 @@ function Game({
     + (game.security?.alert ? 1 : 0)
     + (game.utilities?.protest ? 1 : 0)
     + (game.utilities?.sspd && game.utilities.sspd !== "estable" ? 1 : 0)
-    + ((game.utilities?.fsriBalance ?? 0) < 0 ? 1 : 0);
+    + ((game.utilities?.fsriBalance ?? 0) < 0 ? 1 : 0)
+    + (game.treasury < 0 ? 1 : 0);
   const seats = territory.kind === "nacion" ? 102 : territory.seats;
   const chamber = territory.kind === "nacion" ? "Congreso" : territory.kind === "departamento" ? "Asamblea" : "Concejo municipal";
   const year = 2026 + Math.ceil(game.quarter / 4) - 1;
@@ -418,7 +419,7 @@ function Game({
           <span className="territory-pill">{territory.name}</span>
           <button className="ghost" onClick={() => onHowTo(true)}>? Cómo jugar</button>
           <button className="ghost" onClick={onSave}>{savedFlash ? "Guardado" : "Guardar"}</button>
-          <button className="ghost" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
+          <button className="ghost meta-fast" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
           <button className="ghost" onClick={onHome}>Inicio</button>
         </div>
       </header>
@@ -935,42 +936,93 @@ function Fact({ label, value, note, status }: { label: string; value: string; no
   );
 }
 
+function obrasTerminadasLabel(count: number) {
+  if (count === 1) return "1 obra terminada";
+  return `${count} obras terminadas`;
+}
+
+function editorialDeck(game: GameState, territory: Territory) {
+  const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
+  if (game.projects.some((project) => project.stage === "elefante")) {
+    return `La obra quieta y las cuentas de ${territory.name} llegan a la primera página.`;
+  }
+  if (game.indicators.aprobacion >= 60 && ratio <= game.operatingCap && game.treasury >= 0) {
+    return "El año cierra con respaldo ciudadano y una caja que todavía respira.";
+  }
+  if (ratio > game.operatingCap || game.treasury < 0) {
+    return "El respaldo no alcanza si el funcionamiento o la caja se salen de la regla fiscal.";
+  }
+  return "Un año de cuentas estrechas, obras a medio camino y un concejo que pide resultados.";
+}
+
 function Newspaper({ game, territory, onNext }: { game: GameState; territory: Territory; onNext: () => void }) {
   const paper = game.newspaper!;
+  const editionYear = 2026 + paper.year - 1;
+  const finished = game.projects.filter((project) => project.stage === "terminada").length;
+  const approval = Math.round(game.indicators.aprobacion);
+  const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
+  const fiscalOk = ratio <= game.operatingCap && game.treasury >= 0;
+  const fiscalSeal = fiscalOk ? `Ley 617 en regla · ${ratio.toFixed(1)}%` : `Alerta Ley 617 · ${ratio.toFixed(1)}%`;
+  const deck = editorialDeck(game, territory);
+  const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4);
+  const masthead = `EL DIARIO DE ${territory.name.toLocaleUpperCase("es-CO")}`;
+
   function download() {
     const canvas = document.createElement("canvas");
     canvas.width = 900;
     canvas.height = 1200;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#0F1724";
+    ctx.fillStyle = "#f4efe4";
     ctx.fillRect(0, 0, 900, 1200);
-    ctx.fillStyle = "#EAB308";
+    ctx.fillStyle = "#1a1208";
+    ctx.fillRect(48, 48, 804, 4);
     ctx.font = "28px Cinzel, serif";
-    ctx.fillText("POLÍTIKA: EL MANDO", 48, 78);
-    ctx.fillStyle = "#CBD5E1";
-    ctx.font = "18px sans-serif";
-    ctx.fillText(`${territory.name} · Año ${paper.year}`, 48, 112);
-    ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(masthead, 48, 96);
+    ctx.font = "16px sans-serif";
+    ctx.fillText(`EDICIÓN ANUAL ${editionYear}`, 48, 124);
+    ctx.fillRect(48, 140, 804, 2);
     ctx.font = "42px serif";
-    wrap(ctx, paper.headline, 48, 190, 800, 50);
-    ctx.font = "22px sans-serif";
-    wrap(ctx, paper.deck, 48, 360, 800, 32);
-    ctx.fillStyle = "#EAB308";
-    ctx.fillText(`Puntaje ${paper.score}`, 48, 540);
+    wrap(ctx, paper.headline, 48, 200, 800, 50);
+    ctx.font = "22px serif";
+    wrap(ctx, deck, 48, 340, 800, 30);
+    ctx.font = "18px sans-serif";
+    ctx.fillText(`Aprobación ${approval}%`, 48, 440);
+    ctx.fillText(obrasTerminadasLabel(finished), 48, 472);
+    ctx.fillText(`Estado fiscal ${fiscalSeal}`, 48, 504);
+    ctx.font = "18px serif";
+    let y = 560;
+    for (const line of chronicle) {
+      wrap(ctx, line, 48, y, 800, 26);
+      y += 64;
+    }
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
     a.download = `politika-${territory.id}-ano-${paper.year}.png`;
     a.click();
   }
+
   return (
-    <article className="decision paper">
-      <p className="kicker">Portada anual · Polítika: El Mando</p>
+    <article className="decision paper paper-front">
+      <header className="paper-mast">
+        <p className="paper-name">{masthead}</p>
+        <p className="paper-edition">EDICIÓN ANUAL {editionYear}</p>
+      </header>
       <h2>{paper.headline}</h2>
-      <p>{paper.deck}</p>
+      <p className="paper-deck">{deck}</p>
+      <ul className="paper-seals">
+        <li><span>Aprobación</span><strong>{approval}%</strong></li>
+        <li><span>Obras</span><strong>{obrasTerminadasLabel(finished)}</strong></li>
+        <li><span>Estado fiscal Ley 617</span><strong>{fiscalSeal}</strong></li>
+      </ul>
+      <div className="paper-chronicle">
+        <p className="kicker">Crónica del año</p>
+        {chronicle.length === 0 && <p>El año cerró sin un parte extraordinario en la bitácora del despacho.</p>}
+        {chronicle.map((line) => <p key={line}>{line}</p>)}
+      </div>
       <div className="choice-row">
         <button onClick={download}>Descargar portada</button>
-        <button className="primary" onClick={onNext}>Seguir</button>
+        <button className="primary" onClick={onNext}>Iniciar Año {paper.year + 1} →</button>
       </div>
     </article>
   );

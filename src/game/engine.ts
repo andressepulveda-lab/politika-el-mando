@@ -477,11 +477,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   tickSecurity(next, t);
   tickUtilities(next, t);
   tickCabinet(next);
-  next.treasury += Math.round(next.annualIncome / 4) - Math.round(next.operatingSpend / 4);
-  if (next.treasury < 0) {
-    next.indicators.finanzas = clamp(next.indicators.finanzas - 6);
-    next.treasury = 0;
-  }
+  settleQuarter(next, t);
 
   for (const g of GROUPS) {
     const drift = (next.indicators.aprobacion - 50) * 0.02;
@@ -504,7 +500,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
     next.newspaper = {
       year: next.quarter / 4,
       headline: headlineFor(next, t),
-      deck: `${t.name} cierra el año ${next.quarter / 4} con aprobación ${Math.round(next.indicators.aprobacion)} y ${next.projects.filter((p) => p.stage === "terminada").length} obras terminadas.`,
+      deck: annualDeck(next, t),
       score: next.score,
     };
     return next;
@@ -531,6 +527,49 @@ function headlineFor(state: GameState, t: Territory): string {
   if (state.indicators.agua > 70) return `${t.name}: el agua potable mejora y se nota en las veredas`;
   if (state.indicators.aprobacion >= 60) return `${t.name}: cierra el año con respaldo ciudadano`;
   return `${t.name}: un año de cuentas estrechas y obras a medio camino`;
+}
+
+export function obrasTerminadasLabel(count: number) {
+  if (count === 1) return "1 obra terminada";
+  return `${count} obras terminadas`;
+}
+
+function annualDeck(state: GameState, t: Territory) {
+  const finished = state.projects.filter((project) => project.stage === "terminada").length;
+  const ratio = (state.operatingSpend / Math.max(1, state.icld)) * 100;
+  const fiscal = ratio > state.operatingCap ? "con alerta de Ley 617" : "con la Ley 617 en regla";
+  return `${t.name} cierra el año con aprobación ${Math.round(state.indicators.aprobacion)}%, ${obrasTerminadasLabel(finished)} y ${fiscal}.`;
+}
+
+function quarterlyDebtService(t: Territory) {
+  if (t.kind === "nacion") return Math.round((t.facts.pgn?.deuda ?? 0) / 4);
+  const credito = t.facts.oec?.creditoNeto ?? 0;
+  return credito < 0 ? Math.round(Math.abs(credito) / 4) : 0;
+}
+
+function quarterlyInvestment(state: GameState, t: Territory) {
+  if (t.kind === "nacion") return Math.round((t.facts.pgn?.inversion ?? 0) / 4);
+  const gastos = Number(t.facts.oec?.gastosTotales ?? 0);
+  const funcionamiento = Number(t.facts.oec?.funcionamiento ?? state.operatingSpend);
+  if (gastos > funcionamiento) return Math.round((gastos - funcionamiento) / 4);
+  return Math.round(Math.max(0, state.annualIncome - state.operatingSpend) * 0.88 / 4);
+}
+
+function settleQuarter(state: GameState, t: Territory) {
+  const incomeQ = Math.round(state.annualIncome / 4);
+  const operatingQ = Math.round(state.operatingSpend / 4);
+  const debtQ = quarterlyDebtService(t);
+  const investmentQ = quarterlyInvestment(state, t);
+  state.treasury += incomeQ - operatingQ - debtQ - investmentQ;
+  state.log.unshift(
+    `Cierre fiscal: ingresó un cuarto del presupuesto anual, se pagó funcionamiento, inversión ejecutada y servicio de deuda. Caja ${Math.round(state.treasury).toLocaleString("es-CO")} pesos.`,
+  );
+  if (state.treasury < 0) {
+    state.indicators.finanzas = clamp(state.indicators.finanzas - 6);
+    state.log.unshift("La caja cerró en déficit. Hay que recortar gasto o aplazar obras.");
+    const floor = -Math.round(state.annualIncome * 0.1);
+    if (state.treasury < floor) state.treasury = floor;
+  }
 }
 
 export function chooseCabildo(state: GameState, pickId: string): GameState {

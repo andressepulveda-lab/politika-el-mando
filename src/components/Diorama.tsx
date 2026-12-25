@@ -15,19 +15,23 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
   const [src, setSrc] = useState(scene.src);
-  const [photoReady, setPhotoReady] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     let cancel = false;
     const local = plazaFor(territory);
     setScene(local);
     setSrc(local.src);
-    setPhotoReady(false);
+    setImgLoaded(false);
+    setImgFailed(false);
     setOpenPin(null);
     resolvePlaza(territory).then((next) => {
       if (cancel) return;
       setScene(next);
       setSrc(next.src);
+      setImgLoaded(false);
+      setImgFailed(false);
     });
     return () => {
       cancel = true;
@@ -36,7 +40,26 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
 
   const mood = game.crisis || game.mood === "paro" ? "emergencia" : game.mood;
   const moodLabel = mood === "calma" ? "Plaza en calma" : mood === "tension" ? "Tensión social" : "Emergencia";
-  const viewLabel = scene.photo && !photoReady ? regionalScene(territory).viewLabel : scene.viewLabel;
+  const photoVerified = Boolean(scene.photo) && imgLoaded && !imgFailed;
+  const viewLabel = photoVerified
+    ? "Foto verificada · Wikimedia Commons"
+    : scene.photo
+      ? regionalScene(territory).viewLabel
+      : scene.viewLabel;
+
+  function acceptPhoto(img: HTMLImageElement | null) {
+    if (!img || !scene.photo) return;
+    if (img.complete && img.naturalWidth > 0) {
+      setImgLoaded(true);
+      setImgFailed(false);
+      return;
+    }
+    if (img.complete && img.naturalWidth === 0) {
+      setImgLoaded(false);
+      setImgFailed(true);
+      setScene(regionalScene(territory));
+    }
+  }
 
   return (
     <section className="panel diorama-panel">
@@ -51,7 +74,10 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
         </div>
       </header>
 
-      <figure className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${scene.photo ? "photo" : ""}`}>
+      <figure
+        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${photoVerified ? "photo" : ""}`}
+        data-photo-state={photoVerified ? "verified" : "regional"}
+      >
         <img
           key={src}
           className="plaza-base"
@@ -63,17 +89,19 @@ export function Diorama({ territory, game }: { territory: Territory; game: GameS
             if (src !== scene.fallback) setSrc(scene.fallback);
           }}
         />
-        {scene.photo && (
+        {scene.photo && !imgFailed && (
           <img
             key={scene.photo}
-            className={`plaza-photo ${photoReady ? "ready" : ""}`}
+            className={`plaza-photo ${photoVerified ? "ready" : ""}`}
             src={scene.photo}
-            alt={scene.viewLabel ?? scene.caption}
+            alt={photoVerified ? `Foto verificada de ${scene.caption}` : scene.caption}
             referrerPolicy="no-referrer"
             decoding="async"
-            onLoad={() => setPhotoReady(true)}
+            ref={acceptPhoto}
+            onLoad={(event) => acceptPhoto(event.currentTarget)}
             onError={() => {
-              setPhotoReady(false);
+              setImgLoaded(false);
+              setImgFailed(true);
               setScene(regionalScene(territory));
             }}
           />
