@@ -31,6 +31,8 @@ import { createCabinet, manageEntidad, mandateSecretaria, tickCabinet } from "./
 import { accrueFonset, createSecurity, investSecurity, tickSecurity } from "./security";
 import type { EntidadItem, SecretariaItem } from "./secretarias";
 import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "./utilities";
+import { answerDebate, maybeStartDebate } from "./debate";
+import { challengeCodeFor } from "./score";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -105,7 +107,7 @@ function weights(t: Territory): Record<GroupId, number> {
   return w;
 }
 
-export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean, challengeMode: ChallengeMode = "estandar"): GameState {
+export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean, challengeMode: ChallengeMode = "estandar", challengeCode?: string | null): GameState {
   const income = annualIncomeOf(t);
   const icld = icldOf(t);
   const state: GameState = {
@@ -168,9 +170,14 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     challengeMode,
     streak: 0,
     mandateStats: { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
+    debate: null,
+    debatesHeld: 0,
+    lastDebateYear: 0,
+    challengeCode: (challengeCode && challengeCode.trim()) || challengeCodeFor(t.id),
   };
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
+  maybeStartDebate(state, t);
   return state;
 }
 
@@ -205,6 +212,10 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     challengeMode: state.challengeMode ?? "estandar",
     streak: state.streak ?? 0,
     mandateStats: state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
+    debate: state.debate ?? null,
+    debatesHeld: state.debatesHeld ?? 0,
+    lastDebateYear: state.lastDebateYear ?? 0,
+    challengeCode: state.challengeCode ?? challengeCodeFor(t.id),
   };
   ensureDrama(next, t);
   if ((next.feed ?? []).length === 0) seedFeed(next, t);
@@ -263,6 +274,8 @@ function openQuarter(state: GameState, t: Territory) {
   state.phase = "briefing";
   state.politicalCapital = 4;
   state.mood = state.indicators.aprobacion < 38 ? "paro" : state.indicators.aprobacion < 48 ? "tension" : "calma";
+  if (state.debate && !state.debate.active) state.debate = null;
+  maybeStartDebate(state, t);
 }
 
 function spendCapital(state: GameState) {
@@ -783,6 +796,9 @@ export function fastForward(state: GameState, t: Territory): GameState {
   while (next.phase === "audience") next = answerAudience(next, t, "left");
   if (next.phase === "obra") next = skipProject(next, t);
   if (next.phase === "medios") next = answerMedia(next, t, "datos");
+  if (next.debate?.active) {
+    next = answerDebateSafe(next, t);
+  }
   if (next.phase === "cierre") next = closeQuarter(next, t);
   if (next.phase === "cabildo") next = chooseCabildo(next, "agua");
   if (next.phase === "voto" && next.vote && !next.vote.done) next = resolveVote(next, t);
@@ -934,6 +950,12 @@ export function decideExterior(state: GameState, choice: "comercio" | "frontera"
     next.log.unshift("Colombia firma cooperación internacional. Sube la confianza y se usa caja del PGN.");
   }
   refreshApproval(next);
+  return next;
+}
+
+function answerDebateSafe(state: GameState, t: Territory): GameState {
+  let next = state;
+  while (next.debate?.active) next = answerDebate(next, t, "cifras");
   return next;
 }
 

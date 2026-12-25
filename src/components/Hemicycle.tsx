@@ -63,6 +63,8 @@ export function Hemicycle({
   seats,
   chamber,
   pendingProject = false,
+  debateMood = null,
+  debateLive = false,
   onPresentProject,
   onOpenReforms,
   onRevealDone,
@@ -71,6 +73,8 @@ export function Hemicycle({
   seats: number;
   chamber: string;
   pendingProject?: boolean;
+  debateMood?: number | null;
+  debateLive?: boolean;
   onPresentProject?: () => void;
   onOpenReforms?: () => void;
   onRevealDone?: () => void;
@@ -114,24 +118,27 @@ export function Hemicycle({
   const yes = results.filter((seat) => seat === "si").length;
   const no = results.filter((seat) => seat === "no").length;
   const blank = results.filter((seat) => seat === "abst" || seat === "pend").length;
-  const live = Boolean(vote && (!vote.done || revealing));
+  const live = Boolean(debateLive || (vote && (!vote.done || revealing)));
   const radius = count > 70 ? 4.4 : count > 40 ? 5.6 : 8.4;
-  const waiting = !vote;
+  const waiting = !vote && !debateLive;
+  const moodFill = debateMood == null ? null : debateMood >= 58 ? "#10B981" : debateMood >= 42 ? "#EAB308" : "#DC143C";
 
   return (
     <section className="panel hemicycle-shell">
       <header className="panel-head">
         <div>
           <p className="kicker"><Term id="hemiciclo" /> · {chamber}</p>
-          <h2>{vote?.title ?? "Hemiciclo en espera"}</h2>
+          <h2>{debateLive ? "Debate de control político" : vote?.title ?? "Hemiciclo en espera"}</h2>
         </div>
-        <span className={live || vote?.done ? "live-badge" : "live-badge idle"}>{vote ? "EN VIVO" : "EN ESPERA"}</span>
+        <span className={live || vote?.done ? "live-badge" : "live-badge idle"}>{debateLive || vote ? "EN VIVO" : "EN ESPERA"}</span>
       </header>
-      <div className="vote-tally">
-        <span className="tally si">{yes} SÍ</span>
-        <span className="tally no">{no} NO</span>
-        <span className="tally blank">{blank} EN BLANCO</span>
-      </div>
+      {vote && (
+        <div className="vote-tally">
+          <span className="tally si">{yes} SÍ</span>
+          <span className="tally no">{no} NO</span>
+          <span className="tally blank">{blank} EN BLANCO</span>
+        </div>
+      )}
       <svg viewBox="0 0 440 250" className="hemicycle" role="img" aria-label={`${count} curules del ${chamber}`}>
         <defs>
           <radialGradient id="chamberGlow" cx="50%" cy="80%" r="70%">
@@ -155,7 +162,7 @@ export function Hemicycle({
               cx={pos.x}
               cy={pos.y}
               r={radius}
-              fill={seatFill(seat)}
+              fill={!vote && bancada === "independientes" && moodFill ? moodFill : seatFill(seat)}
               stroke={BANCADA_STROKE[bancada]}
               strokeWidth={count > 40 ? 1.1 : 1.6}
               className={`seat ${glow}`}
@@ -188,6 +195,9 @@ export function Hemicycle({
             {vote.passed ? " Mayoría alcanzada." : " No alcanzó la mayoría."}
           </span>
         </div>
+      )}
+      {debateMood != null && (
+        <p className="fine" data-testid="debate-mood">Ánimo de los independientes: {Math.round(debateMood)} / 100. El color de esas curules cambia con cada respuesta.</p>
       )}
       {waiting && (
         <div className="hemicycle-wait">

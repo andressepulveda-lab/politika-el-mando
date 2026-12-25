@@ -8,6 +8,7 @@ const SKIN: Record<string, { bg: string; accent: string; mark: string }> = {
   ambiente: { bg: "#064e3b", accent: "#6ee7b7", mark: "AMB" },
   hacienda: { bg: "#312e81", accent: "#c4b5fd", mark: "HAC" },
   enlace: { bg: "#0f3d4c", accent: "#67e8f9", mark: "ENL" },
+  citante: { bg: "#4c1d95", accent: "#ddd6fe", mark: "CIT" },
 };
 
 export function CharacterAvatar({ id, size = 64 }: { id: string; size?: number }) {
@@ -26,6 +27,7 @@ export function CharacterAvatar({ id, size = 64 }: { id: string; size?: number }
       {id === "ambiente" && <path d="M32 10c8 8 8 14 0 20-8-6-8-12 0-20z" fill="#6ee7b7" />}
       {id === "hacienda" && <rect x="24" y="12" width="16" height="10" rx="1" fill="#ddd6fe" />}
       {id === "enlace" && <path d="M18 18h28" stroke="#a5f3fc" strokeWidth="3" />}
+      {id === "citante" && <path d="M20 14h24v7H20z" fill="#ddd6fe" />}
     </svg>
   );
 }

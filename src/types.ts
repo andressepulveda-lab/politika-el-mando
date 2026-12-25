@@ -319,4 +319,20 @@ export interface GameState {
     votesWon: number;
     audienceFullQuarters: number;
   };
+  debate?: DebateState | null;
+  debatesHeld?: number;
+  lastDebateYear?: number;
+  challengeCode?: string | null;
+}
+
+export interface DebateState {
+  active: boolean;
+  round: number;
+  reason: string;
+  citerName: string;
+  citerRole: string;
+  line: string;
+  independentMood: number;
+  answers: string[];
+  result: "superado" | "desgaste" | "censura" | null;
 }

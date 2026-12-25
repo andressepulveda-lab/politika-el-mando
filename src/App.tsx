@@ -3,8 +3,10 @@ import { isMuted, playSound, setMuted, unlockAudio } from "./audio";
 import { CabinetBoard } from "./components/CabinetBoard";
 import { CausalBoard } from "./components/CausalBoard";
 import { CharacterAvatar, moodOf } from "./components/CharacterAvatar";
+import { DebateCard } from "./components/DebateCard";
 import { Diorama } from "./components/Diorama";
 import { Hemicycle } from "./components/Hemicycle";
+import { downloadScoreCard, ScoreBoard } from "./components/ScoreBoard";
 import { HowToPlay } from "./components/HowToPlay";
 import { MedalCase } from "./components/MedalCase";
 import { QuarterChallenge, StreetFeed } from "./components/StreetDesk";
@@ -16,6 +18,8 @@ import { UtilitiesBoard } from "./components/UtilitiesBoard";
 import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
+import { answerDebate } from "./game/debate";
+import { challengeCodeFor, mandateScore, parseChallengeCode } from "./game/score";
 import {
   afterNewspaper,
   afterVote,
@@ -63,7 +67,6 @@ export function App() {
   const [layer, setLayer] = useState<Layer>("poblacion");
   const [method, setMethod] = useState<ContractMethod>("licitacion");
   const [challenge, setChallenge] = useState("");
-  const [retoOpen, setRetoOpen] = useState(false);
   const [hasSave, setHasSave] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
@@ -81,14 +84,19 @@ export function App() {
   }, [game]);
 
   function start(t: Territory, playMode: PlayMode, seed?: number) {
-    const gameSeed = seed ?? (challenge.trim() ? seedFromCode(challenge.trim()) : Date.now() % 1_000_000_000);
-    setTerritory(t);
+    if (!catalog) return;
+    const pasted = challenge.trim();
+    const parsed = pasted ? parseChallengeCode(pasted) : null;
+    const chosen = parsed ? (findTerritory(catalog, parsed.territoryId) ?? t) : t;
+    const code = pasted ? pasted.toUpperCase() : challengeCodeFor(chosen.id);
+    const gameSeed = seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
+    setTerritory(chosen);
     setMode(playMode);
-    setGame(createGame(t, playMode, gameSeed, false, challengeMode));
+    setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code));
+    stampPassport(chosen);
     setScreen("juego");
     setTab("despacho");
     setHowTo(localStorage.getItem("politika-howto-v1") !== "seen");
-    stampPassport(t);
   }
 
   function resume() {
@@ -118,10 +126,8 @@ export function App() {
     return (
       <TitleScreen
         challenge={challenge}
-        retoOpen={retoOpen}
         hasSave={hasSave}
         onChallenge={setChallenge}
-        onReto={() => setRetoOpen(true)}
         onStart={() => {
           setRole(null);
           setStartStep(1);
@@ -156,6 +162,7 @@ export function App() {
           mode={mode}
           challenge={challenge}
           challengeMode={challengeMode}
+          onChallenge={setChallenge}
           onMode={setMode}
           onChallengeMode={setChallengeMode}
           onRole={(next) => {
@@ -204,19 +211,15 @@ export function App() {
 
 function TitleScreen({
   challenge,
-  retoOpen,
   hasSave,
   onChallenge,
-  onReto,
   onStart,
   onResume,
   onPassport,
 }: {
   challenge: string;
-  retoOpen: boolean;
   hasSave: boolean;
   onChallenge: (value: string) => void;
-  onReto: () => void;
   onStart: () => void;
   onResume: () => void;
   onPassport: () => void;
@@ -239,16 +242,13 @@ function TitleScreen({
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
-          <button className="cta-ghost" onClick={onReto}>Reto comparativo</button>
           <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
         </div>
-        {retoOpen && (
-          <label className="reto-field">
-            Código de reto
-            <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="Aula-Cartago-01" />
-            <span>El mismo código y el mismo territorio repiten las mismas crisis. Luego elija el cargo y el territorio.</span>
-          </label>
-        )}
+        <label className="reto-field" data-testid="start-challenge-code">
+          Código de reto (opcional)
+          <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
+          <span>Pegue un código como RET-76147-2026 para jugar el mismo escenario y comparar puntajes. También sirve un código de aula.</span>
+        </label>
       </div>
     </main>
   );
@@ -349,6 +349,11 @@ function Game({
   }
 
   function closeTurn() {
+    if (game.debate?.active) {
+      onTab("politica");
+      setPolitica("votacion");
+      return;
+    }
     if (game.phase === "cierre") {
       commit(closeQuarter(game, territory));
       return;
@@ -433,10 +438,11 @@ function Game({
               ["politica", "Política"],
             ] as [Tab, string][]
           ).map(([id, label]) => (
-            <button key={id} className={`${tab === id ? "on" : ""} ${pending.includes(id) ? "pending" : ""}`} onClick={() => onTab(id)}>
+            <button key={id} className={`${tab === id ? "on" : ""} ${pending.includes(id) ? "pending" : ""} ${game.debate?.active && (id === "despacho" || id === "politica") ? "debate-alert" : ""}`} onClick={() => onTab(id)}>
               <NavIcon id={id} />
               {label}
               {pending.includes(id) && <i className={`pending-dot ${pendingTone(game, id)}`} aria-label="Decisión pendiente" />}
+              {game.debate?.active && (id === "despacho" || id === "politica") && <i className="debate-pulse" aria-label="Debate en vivo" />}
             </button>
           ))}
         </nav>
@@ -479,6 +485,7 @@ function Game({
         <div><span><Term id="ley617" /></span><strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}%</strong></div>
         <div><span>Riesgos</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
         <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
+        <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
       </section>
 
       {guideOn && game.quarter === 1 && !howTo && (
@@ -512,6 +519,14 @@ function Game({
           <div className="stack">
             <div className="despacho-board">
               <div className="despacho-decision">
+                {game.debate?.active && (
+                  <article className="decision debate-banner" data-testid="debate-banner">
+                    <p className="kicker">Debate de control político · EN VIVO</p>
+                    <h2>La oposición lo citó al {chamber}</h2>
+                    <p>{game.debate.line}</p>
+                    <button className="primary" onClick={() => { onTab("politica"); setPolitica("votacion"); }}>Ir al debate en vivo</button>
+                  </article>
+                )}
                 {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
                   <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
                 )}
@@ -569,11 +584,20 @@ function Game({
             </div>
             {politica === "votacion" && (
               <div className="stack vote-decision">
+                {game.debate && (
+                  <DebateCard
+                    game={game}
+                    territory={territory}
+                    onAnswer={(replyId) => commit(answerDebate(game, territory, replyId))}
+                  />
+                )}
                 <Hemicycle
                   vote={game.vote}
                   seats={seats}
                   chamber={chamber}
                   pendingProject={game.phase === "obra"}
+                  debateMood={game.debate ? game.debate.independentMood : null}
+                  debateLive={Boolean(game.debate?.active)}
                   onPresentProject={() => onTab("obras")}
                   onOpenReforms={() => setPolitica("reformas")}
                   onRevealDone={() => setVoteReady(true)}
@@ -611,7 +635,7 @@ function Game({
                 <CausalBoard game={game} />
               </div>
             )}
-            {politica === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} medals={game.medals ?? []} />}
+            {politica === "pasaporte" && <FactSheet territory={territory} game={game} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} medals={game.medals ?? []} />}
           </div>
         )}
 
@@ -680,7 +704,8 @@ function PhaseCard({
       <article className="decision">
         <p className="kicker">Balance del cuatrienio · Fin de mandato</p>
         <h2>Cierra el cuatrienio en {territory.name}</h2>
-        <p>Puntaje final {Math.round(game.score)}. Caja final {cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.</p>
+        <p>Puntaje final {mandateScore(game).total} / 1.000 · {mandateScore(game).rank}. Caja final {cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.</p>
+        <ScoreBoard game={game} territory={territory} />
         <Passport />
       </article>
     );
@@ -976,6 +1001,7 @@ function Reforms({ game, territory, onGame }: { game: GameState; territory: Terr
 
 function FactSheet({
   territory,
+  game,
   civic,
   learned,
   challenge,
@@ -983,6 +1009,7 @@ function FactSheet({
   medals,
 }: {
   territory: Territory;
+  game: GameState;
   civic: { title: string; fact: string; competence: string };
   learned: string[];
   challenge: string;
@@ -992,6 +1019,7 @@ function FactSheet({
   const f = territory.facts;
   return (
     <section className="panel">
+      <ScoreBoard game={game} territory={territory} />
       <header className="panel-head"><div><p className="kicker">Ficha territorial</p><h2>{territory.name}</h2></div></header>
       <div className="budget-grid">
         <Fact label="Población 2026" value={num(f.population.value)} note={f.population.source} status={f.population.status} />
@@ -1108,8 +1136,10 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
         {chronicle.length === 0 && <p>El año cerró sin un parte extraordinario en la bitácora del despacho.</p>}
         {chronicle.map((line) => <p key={line}>{line}</p>)}
       </div>
+      <ScoreBoard game={game} territory={territory} />
       <div className="choice-row">
         <button onClick={download}>Descargar portada</button>
+        <button onClick={() => downloadScoreCard(game, territory)}>Descargar tarjeta de puntaje</button>
         <button className="primary" onClick={onNext}>Iniciar Año {paper.year + 1} →</button>
       </div>
     </article>
@@ -1211,14 +1241,15 @@ function pendingTabs(game: GameState, over: boolean): Tab[] {
   const tabs: Tab[] = [];
   if (over || game.phase === "cabildo") tabs.push("presupuesto");
   if (game.phase === "obra") tabs.push("obras");
-  if (game.phase === "voto" || game.phase === "medios") tabs.push("politica");
+  if (game.phase === "voto" || game.phase === "medios" || game.debate?.active) tabs.push("politica");
   if (game.security?.alert) tabs.push("seguridad");
   if (game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable")) tabs.push("servicios");
-  if (game.phase === "briefing" || game.phase === "audience" || game.phase === "cierre" || game.phase === "periodico") tabs.push("despacho");
+  if (game.phase === "briefing" || game.phase === "audience" || game.phase === "cierre" || game.phase === "periodico" || game.debate?.active) tabs.push("despacho");
   return tabs;
 }
 
 function pendingTone(game: GameState, tab: Tab) {
+  if (game.debate?.active && (tab === "despacho" || tab === "politica")) return "alert";
   if (tab === "seguridad" && game.security?.alert) return "alert";
   if (tab === "servicios" && (game.utilities?.protest || game.utilities?.sspd !== "estable")) return "alert";
   return "";
@@ -1238,6 +1269,7 @@ function guideCopy(step: number, phase: GameState["phase"]): { title: string; bo
 }
 
 function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: PoliticaPane } {
+  if (game.debate?.active) return { label: "Responder el debate de control político", tab: "politica", pane: "votacion" };
   if (game.phase === "briefing") return { label: "Atender crisis en Despacho", tab: "despacho" };
   if (game.phase === "audience") return { label: "Responder la audiencia", tab: "despacho" };
   if (game.phase === "obra") return { label: "Decidir la obra en Obras y SECOP", tab: "obras" };
@@ -1262,6 +1294,7 @@ function quarterChecks(game: GameState) {
   return [
     { label: "Crisis", done: crisisDone },
     { label: "Gabinete/Obras", done: worksDone },
+    { label: "Debate", done: !game.debate?.active },
     { label: "Votación", done: true },
   ];
 }

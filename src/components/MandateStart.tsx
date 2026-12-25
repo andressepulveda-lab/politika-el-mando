@@ -31,6 +31,7 @@ export function MandateStart({
   mode,
   challenge,
   challengeMode,
+  onChallenge,
   onMode,
   onChallengeMode,
   onRole,
@@ -44,6 +45,7 @@ export function MandateStart({
   mode: PlayMode;
   challenge: string;
   challengeMode: ChallengeMode;
+  onChallenge: (value: string) => void;
   onMode: (mode: PlayMode) => void;
   onChallengeMode: (mode: ChallengeMode) => void;
   onRole: (role: CommandRole) => void;
@@ -57,7 +59,7 @@ export function MandateStart({
       {step === 1 || !role ? (
         <RoleStep mode={mode} onMode={onMode} onRole={onRole} onBack={onBackToCover} />
       ) : (
-        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} challengeMode={challengeMode} onChallengeMode={onChallengeMode} onBack={onBackToRole} onStart={onStart} />
+        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} challengeMode={challengeMode} onChallenge={onChallenge} onChallengeMode={onChallengeMode} onBack={onBackToRole} onStart={onStart} />
       )}
     </main>
   );
@@ -109,6 +111,7 @@ function TerritoryStep({
   mode,
   challenge,
   challengeMode,
+  onChallenge,
   onChallengeMode,
   onBack,
   onStart,
@@ -118,6 +121,7 @@ function TerritoryStep({
   mode: PlayMode;
   challenge: string;
   challengeMode: ChallengeMode;
+  onChallenge: (value: string) => void;
   onChallengeMode: (mode: ChallengeMode) => void;
   onBack: () => void;
   onStart: (territory: Territory) => void;
@@ -160,6 +164,10 @@ function TerritoryStep({
         {" "}
         Enfoque: {mode === "ciudadano" ? "Modo Ciudadano" : "Modo Gobernante"}.
       </p>
+      <label className="reto-field" data-testid="mandate-challenge-code">
+        Código de reto (opcional)
+        <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
+      </label>
       {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
       <p className="fine glossary-line">
         <Term id="ley617" />
