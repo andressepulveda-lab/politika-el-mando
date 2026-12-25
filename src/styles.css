@@ -682,6 +682,20 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   animation: harvest-rise 1.6s ease forwards; pointer-events: none; z-index: 4;
 }
 .living-map.night .living-svg { filter: saturate(0.92); }
+.pot-ficha, .pot-alert, .pot-ok, .soil-palette, .admin-map { display: grid; gap: 6px; }
+.pot-ficha, .pot-alert, .pot-ok {
+  padding: 10px 12px; border-radius: 12px; background: #101826; border: 1px solid rgba(125, 211, 252, 0.35);
+}
+.pot-ficha span, .pot-ok { color: var(--muted); font-size: 13px; }
+.pot-alert { border-color: rgba(245, 158, 11, 0.55); }
+.pot-ok { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+.soil-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.soil-chip, .soil-palette .fine { display: flex; align-items: center; gap: 8px; }
+.soil-chip { border-radius: 12px; border: 1px solid #334155; background: #0f1724; text-align: left; }
+.soil-chip.on { outline: 2px solid #fde68a; }
+.soil-chip i, .soil-palette .fine i { width: 12px; height: 12px; border-radius: 99px; display: inline-block; }
+.living-builds button.dim { opacity: 0.62; }
+.admin-map .living-svg { min-height: 280px; }
 @keyframes harvest-bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
 @keyframes harvest-rise { from { opacity: 0; transform: translate(-50%, -20%); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80%); } }
 @media (max-width: 720px) {
@@ -690,6 +704,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .diorama-panel .day-night { width: 100%; justify-content: flex-start; }
   .living-toolbar strong { font-size: 13px; }
   .living-on .living-svg { min-height: 240px; }
+  .soil-palette { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flow, .pin-ring, .seat, .rain line, .street-post.fresh, .plaza-heat, .plaza-cacerolazo i, .plaza-ribbon, .debate-pulse, .living-bubble, .living-float { animation: none; }

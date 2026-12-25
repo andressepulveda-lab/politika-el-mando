@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
-import { buildLiving, harvestLiving, harvestReadyCount, rescueLiving, upgradeLiving } from "../game/living";
+import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, upgradeLiving } from "../game/living";
 import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
-import type { GameState, LivingBuildingId, Project, ProjectStage, Territory } from "../types";
+import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
 import { LivingMap } from "./LivingMap";
 
 const STAGE_LABEL: Record<ProjectStage, string> = {
@@ -109,10 +109,12 @@ export function Diorama({
             territory={territory}
             game={game}
             night={night}
-            onBuild={(plotId, building: LivingBuildingId) => onGame(buildLiving(game, territory, plotId, building))}
+            onBuild={(plotId, building: LivingBuildingId, force?: boolean) => onGame(buildLiving(game, territory, plotId, building, force))}
             onUpgrade={(plotId) => onGame(upgradeLiving(game, territory, plotId))}
             onHarvest={harvest}
             onRescue={(plotId) => onGame(rescueLiving(game, territory, plotId))}
+            onPaint={(plotId, zone: SoilClass) => onGame(paintZone(game, territory, plotId, zone))}
+            onFilePot={() => onGame(filePotReview(game, territory))}
           />
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>

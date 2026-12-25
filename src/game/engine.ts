@@ -33,7 +33,7 @@ import type { EntidadItem, SecretariaItem } from "./secretarias";
 import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "./utilities";
 import { answerDebate, maybeStartDebate } from "./debate";
 import { challengeCodeFor } from "./score";
-import { createLiving, ensureLiving, harvestLiving, tickLiving } from "./living";
+import { createLiving, ensureLiving, harvestLiving, settlePotVote, tickLiving } from "./living";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -176,6 +176,7 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     lastDebateYear: 0,
     challengeCode: (challengeCode && challengeCode.trim()) || challengeCodeFor(t.id),
     living: createLiving(t),
+    potReview: { status: "idle" },
   };
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
@@ -219,6 +220,7 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     lastDebateYear: state.lastDebateYear ?? 0,
     challengeCode: state.challengeCode ?? challengeCodeFor(t.id),
     living: state.living,
+    potReview: state.potReview ?? { status: "idle" },
   };
   ensureLiving(next, t);
   ensureDrama(next, t);
@@ -842,15 +844,23 @@ export function resolveVote(state: GameState, t: Territory): GameState {
   if (next.vote.passed) {
     next.mandateStats = next.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
     next.mandateStats.votesWon += 1;
-    judgeMedals(next, t);
   }
+  settlePotVote(next, t);
+  if (next.vote.passed) judgeMedals(next, t);
   reactToAction(next, t, "voto");
   return next;
 }
 
 export function afterVote(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
+  const potVote = next.potReview?.status === "aprobado" || next.potReview?.status === "rechazado";
+  const back = next.potReview?.returnPhase;
   next.vote = null;
+  if (potVote && back && back !== "voto") {
+    next.phase = back;
+    if (next.potReview) next.potReview = { status: next.potReview.status };
+    return next;
+  }
   openQuarter(next, t);
   return next;
 }

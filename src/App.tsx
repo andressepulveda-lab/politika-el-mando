@@ -20,7 +20,8 @@ import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
 import { answerDebate } from "./game/debate";
-import { buildLiving, harvestLiving, rescueLiving, upgradeLiving } from "./game/living";
+import { buildLiving, filePotReview, harvestLiving, paintZone, rescueLiving, upgradeLiving } from "./game/living";
+import { loadMuniMaps, loadPotRecords } from "./game/territorio";
 import { challengeCodeFor, mandateScore, parseChallengeCode } from "./game/score";
 import {
   afterNewspaper,
@@ -317,6 +318,10 @@ function Game({
   const [medalToast, setMedalToast] = useState<string | null>(null);
   const [audioOff, setAudioOff] = useState(() => isMuted());
   const [voteReady, setVoteReady] = useState(true);
+  useEffect(() => {
+    void loadMuniMaps();
+    void loadPotRecords();
+  }, []);
   const toastTimer = useRef<number | null>(null);
   const guideStep = guideAck ? guideStepFor(game) : 1;
   const previousPhase = useRef(game.phase);
@@ -451,7 +456,7 @@ function Game({
         <div className="command-meta">
           <span className="quarter-badge">T{game.quarter} · {year}</span>
           <span className="territory-pill">{territory.name}</span>
-          <span className="medal-count" data-testid="medal-count">🏆 {MEDALS.filter((medal) => (game.medals ?? []).includes(medal.id)).length}/10</span>
+          <span className="medal-count" data-testid="medal-count">🏆 {MEDALS.filter((medal) => (game.medals ?? []).includes(medal.id)).length}/{MEDALS.length}</span>
           <button
             className="ghost audio-toggle"
             aria-label={audioOff ? "Activar sonido" : "Silenciar sonido"}
@@ -571,13 +576,15 @@ function Game({
                 game={game}
                 night={false}
                 expanded
-                onBuild={(plotId, building) => commit(buildLiving(game, territory, plotId, building))}
+                onBuild={(plotId, building, force) => commit(buildLiving(game, territory, plotId, building, force))}
                 onUpgrade={(plotId) => commit(upgradeLiving(game, territory, plotId))}
                 onHarvest={(plotId) => {
                   const result = harvestLiving(game, territory, plotId);
                   if (result.note) commit(result.state);
                 }}
                 onRescue={(plotId) => commit(rescueLiving(game, territory, plotId))}
+                onPaint={(plotId, zone) => commit(paintZone(game, territory, plotId, zone))}
+                onFilePot={() => commit(filePotReview(game, territory))}
               />
             </section>
           </div>
@@ -742,7 +749,7 @@ function PhaseCard({
           <button className="primary" onClick={() => onGame(resolveVote(game, territory))}>Abrir votación</button>
         ) : (
           <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
-            {voteReady ? "Seguir al trimestre" : "Contando curules…"}
+            {voteReady ? (game.potReview?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
           </button>
         )}
       </article>
@@ -1298,7 +1305,7 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
   if (game.phase === "obra") return { label: "Decidir la obra en Obras y SECOP", tab: "obras" };
   if (game.phase === "medios") return { label: "Responder a los medios", tab: "politica", pane: "medios" };
   if (game.phase === "cierre") return { label: "Cerrar el trimestre", tab: "despacho" };
-  if (game.phase === "voto") return { label: game.vote?.done ? "Seguir al nuevo trimestre" : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
+  if (game.phase === "voto") return { label: game.vote?.done ? (game.potReview?.returnPhase ? "Volver al territorio" : "Seguir al nuevo trimestre") : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
   if (game.phase === "cabildo") return { label: "Elegir el presupuesto participativo", tab: "presupuesto" };
   if (game.phase === "periodico") return { label: "Leer la portada del año", tab: "despacho" };
   return { label: "Revisar la rendición de cuentas", tab: "despacho" };

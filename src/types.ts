@@ -324,10 +324,15 @@ export interface GameState {
   lastDebateYear?: number;
   challengeCode?: string | null;
   living?: LivingTown;
+  potReview?: {
+    status: "idle" | "pending" | "aprobado" | "rechazado";
+    returnPhase?: GameState["phase"];
+  } | null;
 }
 
 export type LivingBuildingId = "salud" | "colegio" | "agua" | "via" | "cai" | "mercado" | "solar" | "parque";
 export type LivingPlotRole = "build" | "plaza" | "sede" | "home" | "nature" | "river";
+export type SoilClass = "urbano" | "expansion" | "rural" | "proteccion";
 export type LivingHarvest = "caja" | "aprobacion" | "agua" | "orden" | "salud" | "educacion" | "vias" | "ambiente";
 
 export interface LivingPlot {
@@ -343,6 +348,7 @@ export interface LivingPlot {
   quartersLeft: number;
   harvestReady: boolean;
   growth: number;
+  zone: SoilClass;
 }
 
 export interface LivingTown {

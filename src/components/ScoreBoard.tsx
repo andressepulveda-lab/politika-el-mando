@@ -103,7 +103,7 @@ export function downloadScoreCard(game: GameState, territory: Territory) {
   score.pillars.forEach((pillar, index) => {
     ctx.fillText(`${pillar.label}: ${pillar.value}`, 80, 620 + index * 40);
   });
-  ctx.fillText(`Medallas ${(game.medals ?? []).length}/10`, 80, 860);
+  ctx.fillText(`Medallas ${(game.medals ?? []).length}/11`, 80, 860);
   ctx.fillText(game.challengeCode || challengeCodeFor(territory.id), 80, 910);
   ctx.fillText(`Aprobación ${Math.round(game.indicators.aprobacion)}% · T${game.quarter}`, 80, 960);
   const link = document.createElement("a");

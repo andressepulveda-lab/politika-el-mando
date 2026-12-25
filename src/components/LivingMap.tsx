@@ -1,27 +1,32 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cop } from "../format";
 import {
   LIVING_BUILDINGS,
+  allowedOn,
   buildingCost,
   harvestReadyCount,
-  seatLabel,
   specOf,
   townLevelLabel,
 } from "../game/living";
-import type { GameState, LivingBuildingId, LivingPlot, Territory } from "../types";
+import {
+  SOIL,
+  formatArea,
+  loadMuniMaps,
+  loadPotRecords,
+  makeProjector,
+  mapsForTerritory,
+  pointInMap,
+  potFicha,
+  potIsStale,
+  potTone,
+  ringPath,
+  unionBbox,
+  type MuniMap,
+  type PotRecord,
+} from "../game/territorio";
+import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
 
-const TILE_W = 92;
-const TILE_H = 46;
-
-const BIOME: Record<Territory["region"], { ground: string; edge: string; water: string; sky: string; hill: string }> = {
-  andino: { ground: "#3f8f55", edge: "#2f6b40", water: "#3b82a0", sky: "#8ec5e8", hill: "#2f5d3a" },
-  cafetero: { ground: "#4c9448", edge: "#356b34", water: "#2f7f8a", sky: "#9fd0ef", hill: "#3b6b38" },
-  ciudad: { ground: "#5b9156", edge: "#3f6d45", water: "#3d7ea6", sky: "#93c5e8", hill: "#3f6d45" },
-  caribe: { ground: "#d2b15c", edge: "#b0893d", water: "#1d9bb5", sky: "#7dd3fc", hill: "#c4a15a" },
-  pacifico: { ground: "#1f6b45", edge: "#145c3a", water: "#1f6f78", sky: "#86c5b0", hill: "#0f5132" },
-  llano: { ground: "#c4b15a", edge: "#a16207", water: "#4f8f78", sky: "#fde68a", hill: "#a8944a" },
-  amazonia: { ground: "#166534", edge: "#14532d", water: "#0f766e", sky: "#6ee7b7", hill: "#14532d" },
-};
+type MapMode = "obras" | "suelo";
 
 export function LivingMap({
   territory,
@@ -32,25 +37,71 @@ export function LivingMap({
   onUpgrade,
   onHarvest,
   onRescue,
+  onPaint,
+  onFilePot,
 }: {
   territory: Territory;
   game: GameState;
   night: boolean;
   expanded?: boolean;
-  onBuild: (plotId: string, building: LivingBuildingId) => void;
+  onBuild: (plotId: string, building: LivingBuildingId, force?: boolean) => void;
   onUpgrade: (plotId: string) => void;
   onHarvest: (plotId: string | "all") => void;
   onRescue: (plotId: string) => void;
+  onPaint: (plotId: string, zone: SoilClass) => void;
+  onFilePot: () => void;
 }) {
   const town = game.living;
   const [picked, setPicked] = useState<string | null>(null);
-  const biome = BIOME[territory.region] ?? BIOME.andino;
+  const [mode, setMode] = useState<MapMode>("obras");
+  const [brush, setBrush] = useState<SoilClass>("urbano");
+  const [warn, setWarn] = useState<{ plotId: string; building: LivingBuildingId } | null>(null);
+  const [maps, setMaps] = useState<Record<string, MuniMap> | null>(null);
+  const [pots, setPots] = useState<Record<string, PotRecord> | null>(null);
+  const [inspectId, setInspectId] = useState<string | null>(territory.kind === "municipio" ? territory.id : null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const plot = town?.plots.find((item) => item.id === picked) ?? null;
   const ready = harvestReadyCount(game);
-  const ordered = useMemo(
-    () => (town?.plots ?? []).slice().sort((a, b) => a.col + a.row - (b.col + b.row) || a.col - b.col),
-    [town],
-  );
+  const updated = game.potReview?.status === "aprobado";
+
+  useEffect(() => {
+    let cancel = false;
+    Promise.all([loadMuniMaps(), loadPotRecords()])
+      .then(([nextMaps, nextPots]) => {
+        if (cancel) return;
+        setMaps(nextMaps);
+        setPots(nextPots);
+      })
+      .catch((error: unknown) => {
+        if (!cancel) setLoadError(error instanceof Error ? error.message : "No cargaron los mapas oficiales");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    setPicked(null);
+    setWarn(null);
+    if (territory.kind === "municipio") {
+      setInspectId(territory.id);
+      return;
+    }
+    if (!maps) {
+      setInspectId(null);
+      return;
+    }
+    const scopedIds = mapsForTerritory(territory, maps).map(([id]) => id);
+    const capital = territory.kind === "nacion" ? "11001" : `${territory.id}001`;
+    setInspectId(scopedIds.includes(capital) ? capital : scopedIds[0] ?? null);
+  }, [territory.id, territory.kind, maps]);
+
+  const scoped = useMemo(() => (maps ? mapsForTerritory(territory, maps) : []), [maps, territory]);
+  const focusId = territory.kind === "municipio" ? territory.id : inspectId;
+  const focusMap = focusId && maps ? maps[focusId] : undefined;
+  const focusPot = focusId && pots ? pots[focusId] : undefined;
+  const stale = Boolean(focusPot) && !updated && potIsStale(focusPot);
+  const works = town?.plots.filter((item) => item.building).length ?? 0;
 
   if (!town) return null;
 
@@ -58,68 +109,162 @@ export function LivingMap({
     <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""}`} data-testid="living-map">
       <div className="living-toolbar">
         <strong data-testid="living-level">{townLevelLabel(territory.kind, town.level)}</strong>
+        <div className="chip-row">
+          <button className={mode === "obras" ? "chip on" : "chip"} data-testid="map-mode-obras" onClick={() => setMode("obras")}>
+            🏗️ Construir obras
+          </button>
+          <button className={mode === "suelo" ? "chip on" : "chip"} data-testid="map-mode-suelo" onClick={() => setMode("suelo")}>
+            🗺️ Ordenar suelo (POT)
+          </button>
+        </div>
         <button className="ghost" data-testid="living-harvest-all" disabled={!ready} onClick={() => onHarvest("all")}>
           Cosechar todo{ready ? ` · ${ready}` : ""}
         </button>
       </div>
-      <svg viewBox="150 8 480 340" className="living-svg" role="img" aria-label={`Territorio Vivo de ${territory.name}`}>
-        <defs>
-          <linearGradient id={`sky-${territory.id}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={night ? "#0b1b3a" : biome.sky} />
-            <stop offset="100%" stopColor={night ? "#13233f" : biome.ground} />
-          </linearGradient>
-        </defs>
-        <rect x="150" y="8" width="480" height="340" rx="16" fill={`url(#sky-${territory.id})`} />
-        <ellipse cx="230" cy="48" rx="70" ry="20" fill={biome.hill} opacity={night ? 0.45 : 0.8} />
-        <ellipse cx="560" cy="44" rx="78" ry="22" fill={biome.hill} opacity={night ? 0.4 : 0.75} />
-        {territory.region === "caribe" && <Palm x={86} y={118} night={night} />}
-        {territory.region === "caribe" && <Palm x={680} y={126} night={night} />}
-        {(territory.region === "pacifico" || territory.region === "amazonia") && (
-          <path d="M20 250 C 80 210, 90 300, 40 340" fill="none" stroke={biome.water} strokeWidth="18" opacity="0.85" />
+
+      {loadError && <p className="pot-alert">{loadError}</p>}
+      {!maps && !loadError && <p className="fine">Cargando mapa oficial DANE…</p>}
+
+      {maps && territory.kind !== "municipio" && (
+        <AdminMap
+          territory={territory}
+          maps={scoped}
+          pots={pots}
+          selected={inspectId}
+          works={works}
+          updated={updated}
+          onSelect={setInspectId}
+        />
+      )}
+
+      {maps && territory.kind === "municipio" && focusMap && (
+        <MuniCanvas
+          map={focusMap}
+          plots={town.plots}
+          night={night}
+          mode={mode}
+          picked={picked}
+          onPick={(item) => handlePick(item)}
+        />
+      )}
+
+      {maps && territory.kind !== "municipio" && focusMap && (
+        <MuniCanvas
+          map={focusMap}
+          plots={town.plots}
+          night={night}
+          mode={mode}
+          picked={picked}
+          compact
+          onPick={(item) => handlePick(item)}
+        />
+      )}
+
+      {focusMap && (
+        <p className="fine" data-testid="area-label">
+          {focusMap.nombre} · {formatArea(focusMap.area_km2)} · cabecera {focusMap.lat.toFixed(4)}, {focusMap.lng.toFixed(4)}
+        </p>
+      )}
+
+      <article className="pot-ficha" data-testid="pot-ficha">
+        <p className="kicker">Instrumento de ordenamiento · Ley 388</p>
+        <strong>{potFicha(focusPot, updated && territory.kind === "municipio")}</strong>
+        {focusPot?.fuente_estado === "oficial_igac" && focusPot.poblacion_dane_2026 ? (
+          <span>Población DANE 2026: {focusPot.poblacion_dane_2026.toLocaleString("es-CO")} · tipo legal {focusPot.tipo_legal_ley_388}</span>
+        ) : null}
+        {focusPot?.fuente_estado === "ley_388_poblacion" && (
+          <span>Sin ficha IGAC. El tipo sale solo de la población DANE 2026 y la Ley 388, sin año de adopción.</span>
         )}
-        {ordered.map((item) => (
-          <PlotTile
-            key={item.id}
-            plot={item}
-            biome={biome}
-            night={night}
-            selected={picked === item.id}
-            seat={seatLabel(territory.kind)}
-            onPick={() => {
-              if (item.harvestReady && item.stage === "lista") {
-                onHarvest(item.id);
-                return;
-              }
-              if (item.stage === "elefante") {
-                onRescue(item.id);
-                return;
-              }
-              if (item.role === "build") setPicked(item.id);
-            }}
-          />
-        ))}
-      </svg>
-      {plot && plot.role === "build" && (
+      </article>
+
+      {stale && territory.kind === "municipio" && (
+        <div className="pot-alert" data-testid="pot-stale">
+          <p>
+            El {focusPot?.tipo_instrumento ?? "instrumento"} está desactualizado
+            {focusPot?.fuente_estado === "ley_388_poblacion" || !focusPot?.anio_adopcion
+              ? ": no hay año oficial de adopción."
+              : ` (más de 12 años desde ${focusPot.anio_revision ?? focusPot.anio_adopcion}).`}
+            {" "}Baja un poco la eficiencia del predial y encarece la expansión urbana.
+          </p>
+          {game.potReview?.status !== "aprobado" && (
+            <button className="primary" data-testid="pot-file-review" onClick={onFilePot}>
+              Radicar Revisión del POT/PBOT/EOT al Concejo
+            </button>
+          )}
+        </div>
+      )}
+
+      {updated && territory.kind === "municipio" && (
+        <p className="pot-ok" data-testid="pot-updated">Actualizado en tu mandato. Mejora el recaudo predial y abarata la expansión ordenada.</p>
+      )}
+
+      {mode === "suelo" && (
+        <div className="soil-palette" data-testid="soil-palette">
+          {SOIL.map((item) => (
+            <button
+              key={item.id}
+              className={brush === item.id ? "soil-chip on" : "soil-chip"}
+              data-testid={`zone-${item.id}`}
+              style={{ borderColor: item.color }}
+              onClick={() => setBrush(item.id)}
+            >
+              <i style={{ background: item.color }} />
+              {item.label}
+            </button>
+          ))}
+          <p className="fine">Toque un sector dentro del mapa real para reclasificarlo. Urbano sube predial; expansión pide servicios; protección sube sostenibilidad.</p>
+        </div>
+      )}
+
+      {warn && (
+        <div className="pot-alert" data-testid="protect-warn">
+          <p>Advertencia legal Ley 388: no se construye infraestructura urbana sobre Suelo de Protección. Si insiste, la CAR y la Procuraduría aplican sanción ambiental.</p>
+          <div className="choice-row">
+            <button className="ghost" onClick={() => setWarn(null)}>Respetar la zonificación</button>
+            <button
+              className="primary"
+              data-testid="protect-insist"
+              onClick={() => {
+                onBuild(warn.plotId, warn.building, true);
+                setWarn(null);
+                setPicked(null);
+              }}
+            >
+              Insistir y asumir la sanción
+            </button>
+          </div>
+        </div>
+      )}
+
+      {plot && plot.role === "build" && mode === "obras" && (
         <div className="living-sheet" data-testid="living-sheet">
+          <p className="kicker">Sector {soilLabel(plot.zone)}</p>
           {plot.stage === "empty" && (
-            <>
-              <p className="kicker">Parcela libre</p>
-              <div className="living-builds">
-                {LIVING_BUILDINGS.map((spec) => (
+            <div className="living-builds">
+              {LIVING_BUILDINGS.map((spec) => {
+                const allowed = allowedOn(plot.zone, spec.id);
+                const blocked = plot.zone === "proteccion" || !allowed;
+                return (
                   <button
                     key={spec.id}
                     data-testid={`living-build-${spec.id}`}
+                    className={blocked ? "dim" : ""}
                     onClick={() => {
+                      if (plot.zone === "proteccion") {
+                        setWarn({ plotId: plot.id, building: spec.id });
+                        return;
+                      }
+                      if (!allowed) return;
                       onBuild(plot.id, spec.id);
                       setPicked(null);
                     }}
                   >
                     <span>{spec.icon} {spec.names[0]}</span>
-                    <small>{cop(buildingCost(game, spec.id, 1))}</small>
+                    <small>{blocked ? (plot.zone === "proteccion" ? "Suelo de protección" : "No cabe en este suelo") : cop(buildingCost(game, spec.id, 1))}</small>
                   </button>
-                ))}
-              </div>
-            </>
+                );
+              })}
+            </div>
           )}
           {plot.stage === "obra" && plot.building && (
             <p>{specOf(plot.building).names[Math.max(0, (plot.targetLevel || 1) - 1)]} en obra · {Math.round(plot.progress)}%</p>
@@ -141,120 +286,272 @@ export function LivingMap({
       )}
     </div>
   );
+
+  function handlePick(item: LivingPlot) {
+    if (item.harvestReady && item.stage === "lista" && mode === "obras") {
+      onHarvest(item.id);
+      return;
+    }
+    if (item.stage === "elefante") {
+      onRescue(item.id);
+      return;
+    }
+    if (mode === "suelo") {
+      onPaint(item.id, brush);
+      return;
+    }
+    if (item.role === "build") setPicked(item.id);
+  }
 }
 
-function PlotTile({
-  plot,
-  biome,
+function MuniCanvas({
+  map,
+  plots,
   night,
-  selected,
-  seat,
+  mode,
+  picked,
+  compact = false,
   onPick,
 }: {
-  plot: LivingPlot;
-  biome: { ground: string; edge: string; water: string };
+  map: MuniMap;
+  plots: LivingPlot[];
   night: boolean;
-  selected: boolean;
-  seat: string;
-  onPick: () => void;
+  mode: MapMode;
+  picked: string | null;
+  compact?: boolean;
+  onPick: (plot: LivingPlot) => void;
 }) {
-  const { x, y } = iso(plot.col, plot.row);
-  const fill = night
-    ? (plot.role === "river" ? "#164e63" : plot.role === "plaza" ? "#78716c" : plot.role === "sede" ? "#57534e" : "#1f3d2a")
-    : plot.role === "river" ? biome.water : plot.role === "plaza" ? "#d6c39a" : plot.role === "sede" ? "#c4b59a" : biome.ground;
-  const clickable = plot.role === "build" || plot.stage === "elefante" || plot.harvestReady;
+  const width = 720;
+  const height = compact ? 420 : 500;
+  const project = makeProjector(map.bbox, width, height, 36);
+  const clipId = `muni-clip-${map.nombre.replace(/\W+/g, "")}-${compact ? "c" : "f"}`;
+  const [hx, hy] = project.xy(map.lng, map.lat);
+  const cells = plots.map((plot) => sectorCell(plot, map, project.xy));
+  const scale = niceScale(project.kmPerPx);
+
   return (
-    <g
-      className={`living-plot ${selected ? "on" : ""}`}
-      data-testid={`living-plot-${plot.id}`}
-      data-role={plot.role}
-      data-stage={plot.stage}
-      transform={`translate(${x} ${y})`}
-      onClick={clickable ? onPick : undefined}
-      style={{ cursor: clickable ? "pointer" : "default" }}
-    >
-      <polygon className="living-hit" points={diamond()} fill={fill} stroke={selected ? "#fde68a" : biome.edge} strokeWidth={selected ? 2.4 : 1.2} />
-      {plot.role === "plaza" && <Plaza night={night} />}
-      {plot.role === "sede" && <Seat name={seat} night={night} />}
-      {plot.role === "home" && <Home growth={plot.growth} night={night} />}
-      {plot.role === "nature" && plot.stage !== "elefante" && <Tree growth={plot.growth} night={night} />}
-      {plot.role === "river" && <path d="M-18 0 C -6 -8, 8 8, 20 0" fill="none" stroke="#e0f2fe" strokeWidth="2" opacity="0.7" />}
-      {plot.role === "build" && plot.stage === "empty" && (
-        <text y="6" textAnchor="middle" fill="#f8fafc" fontSize="18" fontWeight="700">+</text>
-      )}
-      {plot.stage === "obra" && <Scaffold progress={plot.progress} />}
-      {plot.stage === "lista" && plot.building && <Building kind={plot.building} level={plot.level} night={night} />}
-      {plot.stage === "elefante" && <text y="4" textAnchor="middle" fontSize="18">🐘</text>}
-      {plot.harvestReady && plot.building && (
-        <g transform="translate(16 -28)">
-          <g className="living-bubble" data-testid={`living-harvest-${plot.id}`}>
-            <circle r="13" fill="#fde68a" stroke="#b45309" strokeWidth="1.4" />
-            <text y="5" textAnchor="middle" fontSize="13">{specOf(plot.building).harvestIcon}</text>
-          </g>
-        </g>
-      )}
-      {night && (plot.role === "sede" || plot.role === "plaza" || plot.role === "home" || plot.stage === "lista") && (
-        <g>
-          <rect x="18" y="-2" width="2" height="12" fill="#94a3b8" />
-          <circle cx="19" cy="-4" r="3.4" fill="#fde68a" opacity="0.95" />
-        </g>
-      )}
-    </g>
+    <svg viewBox={`0 0 ${width} ${height}`} className="living-svg" role="img" aria-label={`Mapa real de ${map.nombre}`} data-testid="muni-silhouette">
+      <defs>
+        <clipPath id={clipId}>
+          {map.rings.map((ring, index) => (
+            <path key={index} d={ringPath(ring, project.xy)} />
+          ))}
+        </clipPath>
+        <pattern id={`${clipId}-grid`} width="28" height="28" patternUnits="userSpaceOnUse">
+          <path d="M28 0H0V28" fill="none" stroke="rgba(148,163,184,0.16)" strokeWidth="1" />
+        </pattern>
+        <filter id={`${clipId}-glow`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <rect width={width} height={height} fill={night ? "#071018" : "#0b1220"} />
+      <rect width={width} height={height} fill={`url(#${clipId}-grid)`} />
+      <g clipPath={`url(#${clipId})`}>
+        <rect width={width} height={height} fill={night ? "#10261c" : "#143024"} />
+        {cells.map((cell) => (
+          <polygon
+            key={cell.plot.id}
+            points={cell.points}
+            fill={soilFill(cell.plot.zone, night)}
+            stroke="rgba(15,23,42,0.55)"
+            strokeWidth="1"
+            opacity={cell.inside ? 0.92 : 0.35}
+          />
+        ))}
+      </g>
+      {map.rings.map((ring, index) => (
+        <path
+          key={index}
+          d={ringPath(ring, project.xy)}
+          fill="none"
+          stroke="#7dd3fc"
+          strokeWidth="2.4"
+          filter={`url(#${clipId}-glow)`}
+        />
+      ))}
+      <g clipPath={`url(#${clipId})`}>
+        {cells.filter((cell) => cell.inside).map((cell) => {
+          const item = cell.plot;
+          const clickable = mode === "suelo" || item.role === "build" || item.stage === "elefante" || item.harvestReady;
+          return (
+            <g
+              key={`mark-${item.id}`}
+              className={`living-plot ${picked === item.id ? "on" : ""}`}
+              data-testid={`living-plot-${item.id}`}
+              data-role={item.role}
+              data-stage={item.stage}
+              data-zone={item.zone}
+              transform={`translate(${cell.cx} ${cell.cy}) scale(${cell.scale})`}
+              onClick={clickable ? () => onPick(item) : undefined}
+              style={{ cursor: clickable ? "pointer" : "default" }}
+            >
+              <circle r="16" fill="transparent" />
+              {picked === item.id && <circle r="18" fill="none" stroke="#fde68a" strokeWidth="2" />}
+              {item.role === "plaza" && <text y="4" textAnchor="middle" fill="#fde68a" fontSize="11">Plaza</text>}
+              {item.role === "sede" && <text y="4" textAnchor="middle" fill="#e0f2fe" fontSize="10">Sede</text>}
+              {item.role === "build" && item.stage === "empty" && mode === "obras" && (
+                <text y="6" textAnchor="middle" fill="#f8fafc" fontSize="18" fontWeight="700">+</text>
+              )}
+              {item.stage === "obra" && <Scaffold progress={item.progress} />}
+              {item.stage === "lista" && item.building && <Building kind={item.building} level={item.level} night={night} />}
+              {item.stage === "elefante" && <text y="4" textAnchor="middle" fontSize="18">🐘</text>}
+              {item.harvestReady && item.building && (
+                <g transform="translate(16 -22)">
+                  <g className="living-bubble" data-testid={`living-harvest-${item.id}`}>
+                    <circle r="12" fill="#fde68a" stroke="#b45309" strokeWidth="1.4" />
+                    <text y="4" textAnchor="middle" fontSize="12">{specOf(item.building).harvestIcon}</text>
+                  </g>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </g>
+      <g data-testid="cabecera-pin" transform={`translate(${hx} ${hy})`}>
+        <circle r="7" fill="#f97316" stroke="#fff7ed" strokeWidth="2" />
+        <circle r="2.4" fill="#fff7ed" />
+        <text x="10" y="-8" fill="#ffedd5" fontSize="12" fontWeight="700">Cabecera</text>
+      </g>
+      <text x="18" y={height - 18} fill="#e2e8f0" fontSize="13" fontWeight="700" data-testid="area-label-svg">
+        {formatArea(map.area_km2)}
+      </text>
+      <g transform={`translate(18 ${height - 42})`}>
+        <line x1="0" y1="0" x2={scale.px} y2="0" stroke="#e2e8f0" strokeWidth="2" />
+        <line x1="0" y1="-5" x2="0" y2="5" stroke="#e2e8f0" strokeWidth="2" />
+        <line x1={scale.px} y1="-5" x2={scale.px} y2="5" stroke="#e2e8f0" strokeWidth="2" />
+        <text x={scale.px / 2} y="-8" textAnchor="middle" fill="#cbd5e1" fontSize="11">{scale.label}</text>
+      </g>
+      <g transform={`translate(${width - 42} 42)`}>
+        <circle r="16" fill="rgba(15,23,42,0.7)" stroke="#94a3b8" />
+        <polygon points="0,-12 4,6 0,2 -4,6" fill="#f8fafc" />
+        <text y="28" textAnchor="middle" fill="#cbd5e1" fontSize="11">N</text>
+      </g>
+    </svg>
   );
 }
 
-function iso(col: number, row: number) {
+function AdminMap({
+  territory,
+  maps,
+  pots,
+  selected,
+  works,
+  updated,
+  onSelect,
+}: {
+  territory: Territory;
+  maps: [string, MuniMap][];
+  pots: Record<string, PotRecord> | null;
+  selected: string | null;
+  works: number;
+  updated: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const width = 720;
+  const height = territory.kind === "nacion" ? 760 : 560;
+  const bbox = unionBbox(maps.map(([, map]) => map));
+  const project = makeProjector(bbox, width, height, 28);
+  const staleCount = maps.filter(([id]) => potIsStale(pots?.[id])).length;
+  const current = maps.length - staleCount;
+  const scale = niceScale(project.kmPerPx);
+  const clipId = `admin-${territory.id}`;
+
+  return (
+    <div className="admin-map" data-testid={territory.kind === "nacion" ? "nation-map" : "dept-map"}>
+      <p className="fine">
+        {territory.kind === "nacion"
+          ? `Mapa real de Colombia · ${maps.length} municipios · POT al día o en plazo: ${current} · desactualizados: ${staleCount} · obras estratégicas del mandato: ${works}`
+          : `Mapa real de ${territory.name} · ${maps.length} municipios · toque uno para ver su ficha y las obras del mandato`}
+        {updated ? " · instrumento del mandato actualizado" : ""}
+      </p>
+      <svg viewBox={`0 0 ${width} ${height}`} className="living-svg" role="img" aria-label={`Mapa real de ${territory.name}`}>
+        <defs>
+          <pattern id={`${clipId}-grid`} width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M28 0H0V28" fill="none" stroke="rgba(148,163,184,0.14)" strokeWidth="1" />
+          </pattern>
+        </defs>
+        <rect width={width} height={height} fill="#0b1220" />
+        <rect width={width} height={height} fill={`url(#${clipId}-grid)`} />
+        {maps.map(([id, map]) => {
+          const tone = potTone(pots?.[id], updated && id === selected);
+          return map.rings.map((ring, index) => (
+            <path
+              key={`${id}-${index}`}
+              d={ringPath(ring, project.xy)}
+              fill={tone}
+              fillOpacity={selected === id ? 0.95 : 0.72}
+              stroke={selected === id ? "#fde68a" : "#0f172a"}
+              strokeWidth={selected === id ? 1.6 : territory.kind === "nacion" ? 0.35 : 0.7}
+              data-testid={`admin-muni-${id}`}
+              onClick={() => onSelect(id)}
+              style={{ cursor: "pointer" }}
+            >
+              <title>{map.nombre}</title>
+            </path>
+          ));
+        })}
+        <g transform={`translate(18 ${height - 28})`}>
+          <line x1="0" y1="0" x2={scale.px} y2="0" stroke="#e2e8f0" strokeWidth="2" />
+          <text x={scale.px / 2} y="-8" textAnchor="middle" fill="#cbd5e1" fontSize="11">{scale.label}</text>
+        </g>
+        <g transform={`translate(${width - 42} 42)`}>
+          <circle r="16" fill="rgba(15,23,42,0.7)" stroke="#94a3b8" />
+          <polygon points="0,-12 4,6 0,2 -4,6" fill="#f8fafc" />
+          <text y="28" textAnchor="middle" fill="#cbd5e1" fontSize="11">N</text>
+        </g>
+      </svg>
+      <div className="soil-palette">
+        <span className="fine"><i style={{ background: "#38bdf8" }} /> Largo plazo</span>
+        <span className="fine"><i style={{ background: "#f59e0b" }} /> Desactualizado o sin dato</span>
+        <span className="fine"><i style={{ background: "#22c55e" }} /> Actualizado en el mandato</span>
+      </div>
+    </div>
+  );
+}
+
+function sectorCell(
+  plot: LivingPlot,
+  map: MuniMap,
+  project: (lng: number, lat: number) => [number, number],
+) {
+  const [minLng, minLat, maxLng, maxLat] = map.bbox;
+  const lng0 = minLng + (plot.col / 6) * (maxLng - minLng);
+  const lng1 = minLng + ((plot.col + 1) / 6) * (maxLng - minLng);
+  const lat1 = maxLat - (plot.row / 5) * (maxLat - minLat);
+  const lat0 = maxLat - ((plot.row + 1) / 5) * (maxLat - minLat);
+  const clng = (lng0 + lng1) / 2;
+  const clat = (lat0 + lat1) / 2;
+  const corners = [project(lng0, lat1), project(lng1, lat1), project(lng1, lat0), project(lng0, lat0)];
+  const [cx, cy] = project(clng, clat);
+  const width = Math.hypot(corners[1][0] - corners[0][0], corners[1][1] - corners[0][1]);
   return {
-    x: 390 + (col - row) * (TILE_W / 2),
-    y: 62 + (col + row) * (TILE_H / 2),
+    plot,
+    inside: pointInMap(clng, clat, map),
+    cx,
+    cy,
+    scale: Math.max(0.42, Math.min(1.05, width / 78)),
+    points: corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
   };
 }
 
-function diamond() {
-  return `0 ${-TILE_H / 2} ${TILE_W / 2} 0 0 ${TILE_H / 2} ${-TILE_W / 2} 0`;
+function soilFill(zone: SoilClass, night: boolean) {
+  const found = SOIL.find((item) => item.id === zone)?.color ?? "#6b8f3c";
+  return night ? `${found}cc` : found;
 }
 
-function Plaza({ night }: { night: boolean }) {
-  return (
-    <g>
-      <ellipse cy="2" rx="20" ry="10" fill={night ? "#334155" : "#efe6cf"} />
-      <rect x="-3" y="-18" width="6" height="16" fill="#f8fafc" />
-      <circle cy="-20" r="5" fill="#eab308" />
-      <text y="16" textAnchor="middle" fill={night ? "#fde68a" : "#0f1724"} fontSize="8">Plaza</text>
-    </g>
-  );
+function soilLabel(zone: SoilClass) {
+  return SOIL.find((item) => item.id === zone)?.label ?? zone;
 }
 
-function Seat({ name, night }: { name: string; night: boolean }) {
-  return (
-    <g>
-      <polygon points="-20 2 0 -14 20 2 20 14 0 24 -20 14" fill={night ? "#1e3a5f" : "#f8fafc"} stroke="#eab308" strokeWidth="1.2" />
-      <rect x="-5" y="4" width="10" height="10" fill={night ? "#fde68a" : "#7dd3fc"} />
-      <text y="30" textAnchor="middle" fill={night ? "#fde68a" : "#422006"} fontSize="9" fontWeight="700">{name}</text>
-    </g>
-  );
-}
-
-function Home({ growth, night }: { growth: number; night: boolean }) {
-  const roof = growth >= 3 ? "#b45309" : growth >= 2 ? "#c2410c" : "#78716c";
-  return (
-    <g>
-      <polygon points="-12 4 0 -6 12 4 12 12 0 18 -12 12" fill={night ? "#334155" : "#f5f0e6"} />
-      <polygon points="-13 4 0 -10 13 4" fill={roof} />
-      {night && <rect x="-3" y="6" width="5" height="5" fill="#fde68a" />}
-      {growth >= 2 && <circle cx="14" cy="10" r="4" fill="#166534" />}
-      {growth >= 3 && <rect x="-18" y="8" width="6" height="8" fill={night ? "#1e293b" : "#fef3c7"} />}
-    </g>
-  );
-}
-
-function Tree({ growth, night }: { growth: number; night: boolean }) {
-  return (
-    <g>
-      <rect x="-1.5" y="2" width="3" height="10" fill="#7c4a1e" />
-      <circle cy="-2" r={growth >= 2 ? 9 : 7} fill={night ? "#14532d" : "#15803d"} />
-    </g>
-  );
+function niceScale(kmPerPx: number) {
+  const target = 88 * kmPerPx;
+  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
+  const km = steps.find((step) => step >= target) ?? 500;
+  return { px: km / kmPerPx, label: `${km} km` };
 }
 
 function Scaffold({ progress }: { progress: number }) {
@@ -270,40 +567,24 @@ function Scaffold({ progress }: { progress: number }) {
 
 function Building({ kind, level, night }: { kind: LivingBuildingId; level: number; night: boolean }) {
   const spec = specOf(kind);
-  const h = 14 + level * 6;
+  const h = 12 + level * 5;
   const wall = night ? "#1e293b" : "#f8fafc";
   const roof = kind === "salud" ? "#ef4444" : kind === "colegio" ? "#2563eb" : kind === "agua" ? "#0284c7" : kind === "cai" ? "#1d4ed8" : kind === "mercado" ? "#d97706" : kind === "solar" ? "#eab308" : kind === "parque" ? "#16a34a" : "#64748b";
   return (
     <g>
       {kind === "solar" ? (
-        <>
-          <polygon points="-16 8 0 -2 16 8 0 16" fill={night ? "#334155" : "#1d4ed8"} />
-          <path d="M-10 6h8M-2 8h8M6 6h8" stroke="#fde68a" strokeWidth="1.4" />
-        </>
+        <polygon points="-14 6 0 -2 14 6 0 14" fill={night ? "#334155" : "#1d4ed8"} />
       ) : kind === "parque" ? (
-        <>
-          <ellipse cy="6" rx="16" ry="8" fill={night ? "#14532d" : "#22c55e"} />
-          <circle cy="2" r="4" fill="#f8fafc" />
-        </>
+        <ellipse cy="4" rx="14" ry="7" fill={night ? "#14532d" : "#22c55e"} />
       ) : kind === "via" ? (
-        <polygon points="-18 8 0 -2 18 8 0 16" fill="#334155" stroke="#eab308" strokeWidth="1.2" />
+        <polygon points="-16 6 0 -2 16 6 0 14" fill="#334155" stroke="#eab308" strokeWidth="1.2" />
       ) : (
         <>
-          <polygon points={`-16 6 0 ${6 - h} 16 6 16 ${12} 0 ${20} -16 12`} fill={wall} stroke="#0f1724" strokeWidth="0.8" />
-          <polygon points={`-17 6 0 ${1 - h} 17 6`} fill={roof} />
+          <polygon points={`-14 5 0 ${5 - h} 14 5 14 ${11} 0 ${18} -14 11`} fill={wall} stroke="#0f1724" strokeWidth="0.8" />
+          <polygon points={`-15 5 0 ${1 - h} 15 5`} fill={roof} />
         </>
       )}
-      {night && kind !== "via" && <rect x="-3" y="5" width="6" height="5" fill="#fde68a" />}
       <text y={kind === "solar" || kind === "parque" || kind === "via" ? -8 : -h - 2} textAnchor="middle" fontSize="13">{spec.icon}</text>
-    </g>
-  );
-}
-
-function Palm({ x, y, night }: { x: number; y: number; night: boolean }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M0 28 C 2 12, -2 8, 0 0" stroke="#7c4a1e" strokeWidth="3" fill="none" />
-      <path d="M0 2 C -16 -6, -18 8, -4 6 C -10 -10, 8 -12, 6 2 C 16 -8, 18 6, 4 6" fill={night ? "#14532d" : "#16a34a"} />
     </g>
   );
 }

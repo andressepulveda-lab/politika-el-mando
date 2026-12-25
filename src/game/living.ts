@@ -1,5 +1,6 @@
 import { clamp, cop } from "../format";
-import type { GameState, LivingBuildingId, LivingHarvest, LivingPlot, LivingTown, Territory } from "../types";
+import type { GameState, LivingBuildingId, LivingHarvest, LivingPlot, LivingTown, SoilClass, Territory } from "../types";
+import { cachedPot, potIsStale } from "./territorio";
 
 export const LIVING_COLS = 6;
 export const LIVING_ROWS = 5;
@@ -75,6 +76,7 @@ export function createLiving(t: Territory): LivingTown {
         quartersLeft: 0,
         harvestReady: false,
         growth: role === "home" ? 1 : role === "nature" ? 1 : 0,
+        zone: defaultZone(col, row, role),
       });
     }
   }
@@ -84,19 +86,125 @@ export function createLiving(t: Territory): LivingTown {
 
 export function ensureLiving(state: GameState, t: Territory) {
   if (!state.living?.plots?.length) state.living = createLiving(t);
+  for (const plot of state.living.plots) {
+    plot.zone ??= defaultZone(plot.col, plot.row, plot.role);
+  }
+  state.potReview ??= { status: "idle" };
   state.living.level = computeTownLevel(state);
+}
+
+export function allowedOn(zone: SoilClass, building: LivingBuildingId) {
+  if (zone === "urbano") return ["salud", "colegio", "cai", "parque", "mercado", "agua"].includes(building);
+  if (zone === "expansion") return true;
+  if (zone === "rural") return ["via", "solar", "mercado", "agua", "cai"].includes(building);
+  return false;
+}
+
+export function paintZone(state: GameState, t: Territory, plotId: string, zone: SoilClass): GameState {
+  const next = structuredClone(state);
+  ensureLiving(next, t);
+  const plot = next.living!.plots.find((item) => item.id === plotId);
+  if (!plot || plot.role === "plaza" || plot.role === "sede" || plot.role === "river") return next;
+  if (plot.building && plot.stage !== "empty") {
+    next.log.unshift("No se reclasifica un sector con obra en marcha o terminada.");
+    return next;
+  }
+  if (zone === "expansion") {
+    const pot = cachedPot(t.id);
+    const stale = t.kind === "municipio" && next.potReview?.status !== "aprobado" && Boolean(pot) && potIsStale(pot);
+    const base = next.potReview?.status === "aprobado" ? 0.0006 : 0.0012;
+    const cost = Math.round(next.annualIncome * (stale ? base * 1.25 : base));
+    if (next.treasury < cost) {
+      next.log.unshift("La expansión urbana exige inversión previa en servicios públicos.");
+      return next;
+    }
+    next.treasury -= cost;
+    next.indicators.agua = Math.max(0, next.indicators.agua - 1);
+  }
+  if (zone === "proteccion") next.indicators.ambiente = Math.min(100, next.indicators.ambiente + 2);
+  if (zone === "urbano") next.indicators.finanzas = Math.min(100, next.indicators.finanzas + 1);
+  plot.zone = zone;
+  next.log.unshift(`Sector reclasificado como ${zone === "expansion" ? "expansión urbana" : zone} según Ley 388.`);
+  return next;
+}
+
+export function filePotReview(state: GameState, t: Territory): GameState {
+  const next = structuredClone(state);
+  ensureLiving(next, t);
+  if (next.potReview?.status === "aprobado") {
+    next.log.unshift("El instrumento de ordenamiento ya quedó actualizado en este mandato.");
+    return next;
+  }
+  if (next.phase === "voto" && next.vote && !next.vote.done) {
+    next.log.unshift("Hay una votación abierta en el hemiciclo. Ciérrela antes de radicar la revisión.");
+    return next;
+  }
+  next.potReview = { status: "pending", returnPhase: next.phase === "voto" ? "briefing" : next.phase };
+  const seats = t.kind === "nacion" ? 102 : t.seats;
+  next.vote = {
+    title: `Revisión del ${t.kind === "municipio" ? "POT / PBOT / EOT" : "ordenamiento territorial"}`,
+    seats,
+    results: Array.from({ length: seats }, () => "pend" as const),
+    done: false,
+    passed: null,
+  };
+  next.phase = "voto";
+  next.log.unshift(`Se radicó ante ${t.kind === "nacion" ? "el Congreso" : t.kind === "departamento" ? "la Asamblea" : "el Concejo"} la revisión del instrumento de ordenamiento.`);
+  return next;
+}
+
+export function settlePotVote(state: GameState, t: Territory) {
+  if (state.potReview?.status !== "pending" || !state.vote?.done) return false;
+  if (state.vote.passed) {
+    state.potReview = { status: "aprobado", returnPhase: state.potReview.returnPhase };
+    state.icld = Math.round(state.icld * 1.05);
+    state.indicators.finanzas = Math.min(100, state.indicators.finanzas + 4);
+    state.indicators.transparencia = Math.min(100, state.indicators.transparencia + 3);
+    state.log.unshift(`El ${t.kind === "nacion" ? "Congreso" : t.kind === "departamento" ? "Asamblea" : "Concejo"} aprobó la revisión. El instrumento queda actualizado en tu mandato y mejora el recaudo predial.`);
+  } else {
+    state.potReview = { status: "rechazado", returnPhase: state.potReview.returnPhase };
+    state.indicators.confianza = Math.max(0, state.indicators.confianza - 2);
+    state.log.unshift("La revisión del ordenamiento no alcanzó mayoría. El instrumento sigue desactualizado.");
+  }
+  return true;
+}
+
+function defaultZone(col: number, row: number, role: LivingPlot["role"]): SoilClass {
+  if (role === "river" || role === "nature" || row === 0) return "proteccion";
+  if (role === "plaza" || role === "sede" || ((col === 2 || col === 3) && row === 2)) return "urbano";
+  if (role === "home" || row === 1) return "expansion";
+  return "rural";
 }
 
 export function harvestReadyCount(state: GameState) {
   return state.living?.plots.filter((plot) => plot.harvestReady && plot.stage === "lista").length ?? 0;
 }
 
-export function buildLiving(state: GameState, t: Territory, plotId: string, building: LivingBuildingId): GameState {
+export function buildLiving(state: GameState, t: Territory, plotId: string, building: LivingBuildingId, force = false): GameState {
   const next = structuredClone(state);
   ensureLiving(next, t);
   const plot = next.living!.plots.find((item) => item.id === plotId);
   if (!plot || plot.role !== "build" || plot.stage !== "empty") return next;
-  const cost = buildingCost(next, building, 1);
+  if (!allowedOn(plot.zone, building)) {
+    if (plot.zone === "proteccion" && !force) {
+      next.log.unshift("Advertencia Ley 388: no se puede construir infraestructura urbana sobre suelo de protección. Si insiste, habrá sanción de la CAR y la Procuraduría.");
+      return next;
+    }
+    if (plot.zone === "proteccion" && force) {
+      const fine = Math.round(next.annualIncome * 0.003);
+      next.treasury -= fine;
+      next.indicators.ambiente = Math.max(0, next.indicators.ambiente - 6);
+      next.indicators.transparencia = Math.max(0, next.indicators.transparencia - 4);
+      next.log.unshift(`Sanción ambiental de la CAR y la Procuraduría por construir en suelo de protección. Multa ${cop(fine)}.`);
+    } else {
+      next.log.unshift(`Ese uso no cabe en suelo ${plot.zone} según la Ley 388.`);
+      return next;
+    }
+  }
+  let cost = buildingCost(next, building, 1);
+  const pot = cachedPot(t.id);
+  const stale = t.kind === "municipio" && next.potReview?.status !== "aprobado" && Boolean(pot) && potIsStale(pot);
+  if (plot.zone === "expansion") cost = Math.round(cost * (stale ? 1.22 : 1.12));
   if (next.treasury < cost) {
     next.log.unshift(`No hay caja para ${specOf(building).names[0]}. Cuesta ${cop(cost)}.`);
     return next;
@@ -191,6 +299,17 @@ export function tickLiving(state: GameState, t: Territory) {
   }
   growTown(state);
   maybeElephant(state);
+  const urban = town.plots.filter((plot) => plot.zone === "urbano").length;
+  const protectedCount = town.plots.filter((plot) => plot.zone === "proteccion").length;
+  const pot = cachedPot(t.id);
+  const stale = t.kind === "municipio" && state.potReview?.status !== "aprobado" && Boolean(pot) && potIsStale(pot);
+  const predial = stale ? 0.00008 : 0.00015;
+  state.treasury += Math.round(state.annualIncome * predial * urban);
+  if (stale) {
+    state.indicators.finanzas = Math.max(0, state.indicators.finanzas - 1);
+    state.log.unshift("El instrumento de ordenamiento está desactualizado: baja la eficiencia del predial y encarece la expansión.");
+  }
+  if (protectedCount) state.indicators.ambiente = Math.min(100, state.indicators.ambiente + 1);
   town.level = computeTownLevel(state);
 }
 

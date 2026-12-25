@@ -320,6 +320,7 @@ export function judgeMedals(state: GameState, t: Territory) {
   if (stats.votesWon >= 3) unlockMedal(state, "hemiciclo");
   if (state.quarter >= 5 && stats.calmTariff >= 4) unlockMedal(state, "tarifas");
   if (state.quarter >= 5 && finished >= 2 && !elephants) unlockMedal(state, "elefantes");
+  if (state.potReview?.status === "aprobado") unlockMedal(state, "arquitecto");
   if (state.quarter >= 16) {
     unlockMedal(state, "mandatario4x4");
     if (state.indicators.aprobacion >= 75) unlockMedal(state, "historico");

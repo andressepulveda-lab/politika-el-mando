@@ -51,6 +51,7 @@ export const MEDALS = [
   { id: "historico", name: "Cuatrienio Histórico", detail: "Cierre. Terminaste el mandato con aprobación de al menos 75%." },
   { id: "ley617oro", name: "Ley 617 de Oro", detail: "Cierre. Los 4 años quedaron dentro del tope de funcionamiento." },
   { id: "mandatario4x4", name: "Mandatario 4x4", detail: "Cierre. Completaste los 16 trimestres del cuatrienio." },
+  { id: "arquitecto", name: "Arquitecto del Territorio", detail: "El Concejo aprobó la revisión del POT, PBOT o EOT en tu mandato." },
 ] as const;
 
 export const PROJECTS: { kind: ProjectKind; name: string; share: number; unlock?: string; effect: Partial<Record<IndicatorId, number>> }[] = [

@@ -7,7 +7,7 @@ export function MedalCase({ medals }: { medals: string[] }) {
       <header className="panel-head">
         <div>
           <p className="kicker">Vitrina del mandato</p>
-          <h2>Medallas {earnedCount}/10</h2>
+          <h2>Medallas {earnedCount}/{MEDALS.length}</h2>
         </div>
       </header>
       <ul>
