@@ -112,6 +112,21 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .bad { color: var(--red); }
 .fine { font-size: 13px; line-height: 1.4; }
 .module-board { display: grid; gap: 10px; }
+.verify-badge, .estimate-badge {
+  margin: 0; width: fit-content; max-width: 100%;
+  padding: 4px 8px; border-radius: 999px; font-size: 12px;
+}
+.verify-badge { background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
+.estimate-badge { background: rgba(234, 179, 8, 0.14); color: var(--gold); }
+.verify-badge a, .estimate-badge a { color: var(--sky); }
+.cabinet-group { display: grid; gap: 8px; }
+.cabinet-list { display: grid; gap: 8px; }
+.cabinet-list button {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 8px 12px; justify-self: start; margin-top: 6px;
+}
+.cabinet-list button:disabled { opacity: 0.55; cursor: default; }
+.cabinet-list .fact strong { font-size: 16px; }
 .module-board .budget-grid { margin-top: 4px; }
 .alert-line {
   margin: 0; padding: 8px 10px; border-radius: 10px;

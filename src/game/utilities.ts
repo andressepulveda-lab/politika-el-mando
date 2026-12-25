@@ -1,5 +1,6 @@
 import { clamp } from "../format";
 import type { GameState, Territory, UtilitiesState, UtilityRegulation } from "../types";
+import { officialProviders, type SecretariasCatalog } from "./secretarias";
 
 export interface ProviderCard {
   name: string;
@@ -52,13 +53,15 @@ const DEPARTMENT_WATER: Record<string, string> = {
   "05": "Aguas de Antioquia",
 };
 
-export interface SecretariasCatalog {
-  municipios?: Record<string, { prestadores?: ProviderCard[] }>;
-}
-
 export function providersFor(t: Territory, catalog?: SecretariasCatalog | null): ProviderCard[] {
-  const remote = catalog?.municipios?.[t.id]?.prestadores;
-  if (remote?.length) return remote;
+  const official = officialProviders(t, catalog ?? null);
+  if (official.length) {
+    return official.map((item) => ({
+      name: item.nombre,
+      service: "Servicios públicos verificados en el portal .gov.co",
+      known: true,
+    }));
+  }
   if (t.kind === "nacion") {
     return [
       { name: "Prestadores vigilados por la SSPD", service: "Acueducto, alcantarillado, aseo, energía y gas", known: true },

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cop } from "../format";
 import { decideUtilityPolicy, decideUtilities } from "../game/engine";
+import { loadSecretarias, type SecretariasCatalog } from "../game/secretarias";
 import { providersFor, regulationLabel } from "../game/utilities";
 import type { GameState, Territory, UtilityRegulation } from "../types";
 import { Term } from "./Term";
@@ -17,9 +18,21 @@ export function UtilitiesBoard({
   onGame: (game: GameState) => void;
 }) {
   const [pane, setPane] = useState<Pane>(territory.kind === "municipio" ? "tarifas" : "prestadores");
+  const [catalog, setCatalog] = useState<SecretariasCatalog | null>(null);
   const utilities = game.utilities;
+  useEffect(() => {
+    let cancel = false;
+    loadSecretarias().then((data) => {
+      if (!cancel) setCatalog(data);
+    }).catch(() => {
+      if (!cancel) setCatalog(null);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, []);
   if (!utilities) return null;
-  const providers = providersFor(territory);
+  const providers = providersFor(territory, catalog);
   const deficit = utilities.fsriBalance < 0;
 
   return (
@@ -53,11 +66,11 @@ export function UtilitiesBoard({
               <article className="fact" key={provider.name}>
                 <span>{provider.service}</span>
                 <strong>{provider.name}</strong>
-                <small>{provider.known ? "Prestador conocido" : "Denominación de trabajo hasta conectar el catálogo de secretarías"}</small>
+                <small>{provider.known ? "Prestador verificado" : "Denominación de trabajo: este territorio no tiene E.S.P. verificada en el catálogo"}</small>
               </article>
             ))}
           </div>
-          <p className="fine">Cuando llegue el catálogo de secretarías municipales, estos nombres se reemplazan por los prestadores oficiales de cada territorio.</p>
+          <p className="fine">{catalog ? "Si el portal publicó una E.S.P., aquí aparece con su nombre verificado." : "Cargando prestadores del territorio…"}</p>
         </div>
       )}
 

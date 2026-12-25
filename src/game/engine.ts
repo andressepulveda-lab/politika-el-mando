@@ -12,7 +12,9 @@ import type {
   VoteState,
 } from "../types";
 import { CASES, CAPSULES, CHARACTERS, GROUPS, PROJECTS, REFORMS } from "./content";
+import { createCabinet, manageEntidad, mandateSecretaria, tickCabinet } from "./cabinet";
 import { accrueFonset, createSecurity, investSecurity, tickSecurity } from "./security";
+import type { EntidadItem, SecretariaItem } from "./secretarias";
 import { actUtilities, createUtilities, setUtilityPolicy, tickUtilities } from "./utilities";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
@@ -141,6 +143,7 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     politicalCapital: 4,
     security: createSecurity(t),
     utilities: createUtilities(t),
+    cabinet: createCabinet(),
   };
   openQuarter(state, t);
   return state;
@@ -152,6 +155,7 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     politicalCapital: state.politicalCapital ?? 4,
     security: state.security ?? createSecurity(t),
     utilities: state.utilities ?? createUtilities(t),
+    cabinet: state.cabinet ?? createCabinet(),
   };
 }
 
@@ -472,6 +476,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   tickProjects(next);
   tickSecurity(next, t);
   tickUtilities(next, t);
+  tickCabinet(next);
   next.treasury += Math.round(next.annualIncome / 4) - Math.round(next.operatingSpend / 4);
   if (next.treasury < 0) {
     next.indicators.finanzas = clamp(next.indicators.finanzas - 6);
@@ -656,6 +661,23 @@ export function decideUtilities(
   choice?: string,
 ): GameState {
   const next = actUtilities(hydrateGame(state, t), t, action, choice);
+  refreshApproval(next);
+  return next;
+}
+
+export function decideMandato(state: GameState, t: Territory, secretaria: SecretariaItem): GameState {
+  const next = mandateSecretaria(hydrateGame(state, t), t, secretaria);
+  refreshApproval(next);
+  return next;
+}
+
+export function decideEntidad(
+  state: GameState,
+  t: Territory,
+  entidad: EntidadItem,
+  action: "capital" | "auditoria" | "cobertura",
+): GameState {
+  const next = manageEntidad(hydrateGame(state, t), t, entidad, action);
   refreshApproval(next);
   return next;
 }

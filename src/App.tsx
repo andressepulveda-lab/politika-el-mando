@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CabinetBoard } from "./components/CabinetBoard";
 import { CausalBoard } from "./components/CausalBoard";
 import { Diorama } from "./components/Diorama";
 import { Hemicycle } from "./components/Hemicycle";
@@ -38,7 +39,7 @@ const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
 type Screen = "inicio" | "mando" | "juego" | "pasaporte";
-type Tab = "despacho" | "obras" | "presupuesto" | "seguridad" | "servicios" | "votacion" | "medios" | "reformas" | "pasaporte";
+type Tab = "despacho" | "obras" | "presupuesto" | "gabinete" | "seguridad" | "servicios" | "votacion" | "medios" | "reformas" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
 
 export function App() {
@@ -348,6 +349,7 @@ function Game({
               ["despacho", "1. Despacho y Crisis"],
               ["obras", "2. Obras y Contratos"],
               ["presupuesto", "3. Presupuesto"],
+              ...(territory.kind === "nacion" ? [] : [["gabinete", "Gabinete y Entidades"] as [Tab, string]]),
               ["seguridad", "Seguridad y Fuerza"],
               ["servicios", "Servicios y Tarifas"],
               ["votacion", "4. Votación"],
@@ -428,6 +430,7 @@ function Game({
           </div>
         )}
         {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
+        {tab === "gabinete" && territory.kind !== "nacion" && <CabinetBoard territory={territory} game={game} onGame={onGame} />}
         {tab === "seguridad" && <SecurityBoard territory={territory} game={game} onGame={onGame} />}
         {tab === "servicios" && <UtilitiesBoard territory={territory} game={game} onGame={onGame} />}
         {tab === "votacion" && (
@@ -637,6 +640,7 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
         <Fact label="Fondos atados" value={cop(game.tied)} note="Destinación específica de juego, anclada al ingreso oficial" status="estimado" />
         <article className="fact"><span><Term id="fonset" /></span><strong>{cop(game.security?.fonset)}</strong><small>Saldo del Fondo de Seguridad Territorial</small></article>
         <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Balance anual del fondo de subsidios. El déficit se cobra al cerrar el trimestre.</small></article>
+        <Fact label="Gabinete y entidades" value={cop(game.cabinet?.spent ?? 0)} note="Refuerzos de secretarías y gestión de entidades en este mandato" status="estimado" />
       </div>
       {territory.kind === "nacion" && territory.facts.pgn && (
         <p className="fine">

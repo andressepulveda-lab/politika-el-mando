@@ -216,6 +216,14 @@ export interface UtilitiesState {
   };
 }
 
+export interface CabinetState {
+  spent: number;
+  mandates: { name: string; area: string; cost: number; quarter: number }[];
+  actions: { entity: string; kind: string; action: "capital" | "auditoria" | "cobertura"; cost: number; quarter: number }[];
+  report: string[];
+  note: string | null;
+}
+
 export interface GameState {
   version: 1;
   mode: PlayMode;
@@ -256,4 +264,5 @@ export interface GameState {
   politicalCapital: number;
   security?: SecurityState;
   utilities?: UtilitiesState;
+  cabinet?: CabinetState;
 }
