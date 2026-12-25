@@ -26,11 +26,14 @@ import {
 } from "./game/engine";
 import type { Catalog, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
-const SAVE = "cuatrienio-save-v1";
-const PASS = "cuatrienio-passport-v1";
+const SAVE = "politika-save-v1";
+const PASS = "politika-passport-v1";
+const LEGACY_SAVE = "cuatrienio-save-v1";
+const LEGACY_PASS = "cuatrienio-passport-v1";
 
-type Screen = "inicio" | "territorio" | "juego";
-type Tab = "despacho" | "mapa" | "causal" | "presupuesto" | "medios" | "secop" | "gabinete" | "reformas" | "ficha";
+type Screen = "inicio" | "territorio" | "juego" | "pasaporte";
+type Tab = "mapa" | "politicas" | "presupuesto" | "hemiciclo" | "medios" | "reformas" | "pasaporte";
+type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
 
 export function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -40,19 +43,25 @@ export function App() {
   const [query, setQuery] = useState("");
   const [territory, setTerritory] = useState<Territory | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
-  const [tab, setTab] = useState<Tab>("despacho");
-  const [layer, setLayer] = useState<"poblacion" | "presupuesto" | "irca" | "mdm" | "alertas">("poblacion");
+  const [tab, setTab] = useState<Tab>("mapa");
+  const [layer, setLayer] = useState<Layer>("poblacion");
   const [method, setMethod] = useState<ContractMethod>("licitacion");
   const [challenge, setChallenge] = useState("");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [retoOpen, setRetoOpen] = useState(false);
+  const [hasSave, setHasSave] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
 
   useEffect(() => {
     loadCatalog().then(setCatalog).catch((err: Error) => setError(err.message));
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    setHasSave(Boolean(localStorage.getItem(SAVE) || localStorage.getItem(LEGACY_SAVE)));
+    document.documentElement.dataset.theme = "dark";
+  }, []);
 
   useEffect(() => {
-    if (game) localStorage.setItem(SAVE, JSON.stringify(game));
+    if (game) {
+      localStorage.setItem(SAVE, JSON.stringify(game));
+      setHasSave(true);
+    }
   }, [game]);
 
   const results = useMemo(() => {
@@ -64,86 +73,80 @@ export function App() {
   }, [catalog, query]);
 
   function start(t: Territory, playMode: PlayMode, seed?: number) {
-    const code = challenge.trim() || `${t.id}-${playMode}`;
-    const gameSeed = seed ?? (challenge.trim() ? seedFromCode(challenge.trim()) : (Date.now() % 1_000_000_000));
+    const gameSeed = seed ?? (challenge.trim() ? seedFromCode(challenge.trim()) : Date.now() % 1_000_000_000);
     setTerritory(t);
     setMode(playMode);
     setGame(createGame(t, playMode, gameSeed, false));
     setScreen("juego");
-    setTab("despacho");
+    setTab("mapa");
     stampPassport(t);
-    void code;
   }
 
   function resume() {
     if (!catalog) return;
-    const raw = localStorage.getItem(SAVE);
-    if (!raw) return;
-    const saved = JSON.parse(raw) as GameState;
+    const saved = readSave();
+    if (!saved) return;
     const t = findTerritory(catalog, saved.territoryId);
     if (!t) return;
     setGame(saved);
     setTerritory(t);
     setMode(saved.mode);
     setScreen("juego");
+    setTab("mapa");
+  }
+
+  function saveNow() {
+    if (!game) return;
+    localStorage.setItem(SAVE, JSON.stringify(game));
+    setSavedFlash(true);
+    window.setTimeout(() => setSavedFlash(false), 1400);
   }
 
   if (error) return <main className="boot">No cargaron los datos oficiales: {error}</main>;
   if (!catalog) return <main className="boot">Cargando DIVIPOLA, DANE y fichas territoriales…</main>;
 
+  if (screen === "inicio") {
+    return (
+      <TitleScreen
+        mode={mode}
+        challenge={challenge}
+        retoOpen={retoOpen}
+        hasSave={hasSave}
+        onMode={setMode}
+        onChallenge={setChallenge}
+        onReto={() => setRetoOpen(true)}
+        onStart={() => setScreen("territorio")}
+        onResume={resume}
+        onPassport={() => setScreen("pasaporte")}
+      />
+    );
+  }
+
   return (
     <div className="app">
-      <header className="top">
-        <button className="brand" onClick={() => setScreen("inicio")}>
-          <span>Cuatrienio</span>
-          <small>Gestión pública de Colombia</small>
-        </button>
-        <div className="top-actions">
-          <button className="ghost" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
-            {theme === "light" ? "Noche" : "Día"}
+      {screen !== "juego" && (
+        <header className="command">
+          <button className="brand" onClick={() => setScreen("inicio")}>
+            <Emblem />
+            <span>
+              <strong>POLÍTIKA: EL MANDO</strong>
+              <small>Sala de Situación Estratégica</small>
+            </span>
           </button>
-          {game && screen === "juego" && territory && (
-            <>
-              <span className="pill">
-                T{game.quarter} · Año {Math.ceil(game.quarter / 4)} · {territory.name}
-              </span>
-              <button className="ghost" onClick={() => setGame(fastForward(game, territory))}>Avance rápido</button>
-            </>
-          )}
-        </div>
-      </header>
-
-      {screen === "inicio" && (
-        <main className="hero">
-          <p className="kicker">Simulador cívico · es-CO</p>
-          <h1>Gobierne un cuatrienio con las reglas reales del Estado colombiano.</h1>
-          <p className="lede">
-            1.103 municipios, 32 departamentos, Bogotá D.C. y la Presidencia. Las cifras oficiales van con su fuente. Lo estimado se marca como estimado.
-          </p>
-          <div className="mode-grid">
-            <button className="mode" onClick={() => { setMode("ciudadano"); setScreen("territorio"); }}>
-              <strong>Modo Ciudadano</strong>
-              <span>Aprenda competencias, presupuesto, SECOP, tutela y el territorio.</span>
-            </button>
-            <button className="mode" onClick={() => { setMode("gobernante"); setScreen("territorio"); }}>
-              <strong>Modo Gobernante</strong>
-              <span>16 trimestres, caja en pesos, crisis y voto de la corporación.</span>
-            </button>
-          </div>
-          <div className="challenge">
-            <label>
-              Código de reto comparativo
-              <input value={challenge} onChange={(e) => setChallenge(e.target.value)} placeholder="Aula-Cartago-01" />
-            </label>
-            <button className="ghost" onClick={resume}>Continuar partida guardada</button>
-          </div>
-        </main>
+          <button className="ghost" onClick={() => setScreen("inicio")}>Inicio</button>
+        </header>
       )}
 
       {screen === "territorio" && (
         <main className="picker">
-          <h1>Elija el territorio</h1>
-          <p>Inicio rápido o búsqueda entre todos los municipios y departamentos.</p>
+          <p className="kicker">Elegir territorio</p>
+          <h1>¿Dónde empieza el cuatrienio?</h1>
+          <p>Inicio rápido o búsqueda entre los 1.103 municipios, los departamentos, Bogotá D.C. y la Presidencia.</p>
+          <div className="mode-toggle" role="group" aria-label="Modo de juego">
+            <button className={mode === "ciudadano" ? "on" : ""} onClick={() => setMode("ciudadano")}>Modo Ciudadano</button>
+            <button className={mode === "gobernante" ? "on" : ""} onClick={() => setMode("gobernante")}>Modo Gobernante</button>
+          </div>
+          {challenge.trim() && <ShareCard code={challenge.trim()} mode={mode} />}
           <div className="featured">
             {FEATURED.map((item) => {
               const t = findTerritory(catalog, item.id);
@@ -170,6 +173,13 @@ export function App() {
         </main>
       )}
 
+      {screen === "pasaporte" && (
+        <main className="picker passport-screen">
+          <Passport detailed />
+          <button className="primary" onClick={() => setScreen("inicio")}>Volver a la portada</button>
+        </main>
+      )}
+
       {screen === "juego" && game && territory && (
         <Game
           catalog={catalog}
@@ -178,16 +188,80 @@ export function App() {
           tab={tab}
           layer={layer}
           method={method}
+          challenge={challenge}
+          savedFlash={savedFlash}
           onTab={setTab}
           onLayer={setLayer}
           onMethod={setMethod}
           onGame={setGame}
+          onHome={() => setScreen("inicio")}
+          onSave={saveNow}
           onTerritory={() => {
             /* El mapa informa el territorio; cambiar de gobierno se hace desde el inicio. */
           }}
         />
       )}
     </div>
+  );
+}
+
+function TitleScreen({
+  mode,
+  challenge,
+  retoOpen,
+  hasSave,
+  onMode,
+  onChallenge,
+  onReto,
+  onStart,
+  onResume,
+  onPassport,
+}: {
+  mode: PlayMode;
+  challenge: string;
+  retoOpen: boolean;
+  hasSave: boolean;
+  onMode: (mode: PlayMode) => void;
+  onChallenge: (value: string) => void;
+  onReto: () => void;
+  onStart: () => void;
+  onResume: () => void;
+  onPassport: () => void;
+}) {
+  return (
+    <main className="title-screen">
+      <div className="title-stage">
+        <picture>
+          <source media="(max-width: 720px)" type="image/webp" srcSet="/images/politika-cover-vertical.webp" />
+          <source media="(max-width: 720px)" type="image/jpeg" srcSet="/images/politika-cover-vertical.jpg" />
+          <source type="image/webp" srcSet="/images/politika-cover-hero.webp" />
+          <img
+            className="title-art"
+            src="/images/politika-cover-hero.jpg"
+            alt="Polítika: El Mando. Presidenta, gobernador, alcaldesa y alcalde frente a la Casa de Nariño."
+          />
+        </picture>
+      </div>
+      <div className="title-dock">
+        <div className="mode-toggle" role="group" aria-label="Modo de juego">
+          <button className={mode === "ciudadano" ? "on" : ""} onClick={() => onMode("ciudadano")}>Modo Ciudadano</button>
+          <button className={mode === "gobernante" ? "on" : ""} onClick={() => onMode("gobernante")}>Modo Gobernante</button>
+        </div>
+        <div className="title-actions">
+          <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
+          {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
+          <button className="cta-ghost" onClick={onReto}>Reto comparativo</button>
+          <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
+        </div>
+        {retoOpen && (
+          <label className="reto-field">
+            Código de reto
+            <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="Aula-Cartago-01" />
+            <span>El mismo código y el mismo territorio repiten las mismas crisis. Luego elija el territorio.</span>
+          </label>
+        )}
+      </div>
+    </main>
   );
 }
 
@@ -198,89 +272,163 @@ function Game({
   tab,
   layer,
   method,
+  challenge,
+  savedFlash,
   onTab,
   onLayer,
   onMethod,
   onGame,
+  onHome,
+  onSave,
   onTerritory,
 }: {
   catalog: Catalog;
   territory: Territory;
   game: GameState;
   tab: Tab;
-  layer: "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
+  layer: Layer;
   method: ContractMethod;
+  challenge: string;
+  savedFlash: boolean;
   onTab: (tab: Tab) => void;
-  onLayer: (layer: "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas") => void;
+  onLayer: (layer: Layer) => void;
   onMethod: (method: ContractMethod) => void;
   onGame: (game: GameState) => void;
+  onHome: () => void;
+  onSave: () => void;
   onTerritory: (id: string) => void;
 }) {
   const civic = caseForTerritory(territory);
   const ratio = (game.operatingSpend / Math.max(1, game.icld)) * 100;
   const over = ratio > game.operatingCap;
+  const risks = (game.crisis ? 1 : 0) + game.projects.filter((p) => p.stage === "elefante").length + (over ? 1 : 0) + (game.mood === "paro" ? 1 : 0);
+  const seats = territory.kind === "nacion" ? 102 : territory.seats;
+  const chamber = territory.kind === "nacion" ? "Congreso" : territory.kind === "departamento" ? "Asamblea" : "Concejo municipal";
+  const year = 2026 + Math.ceil(game.quarter / 4) - 1;
 
   return (
-    <main className="game">
-      <nav className="tabs">
-        {(
-          [
-            ["despacho", "Despacho"],
-            ["mapa", "Mapa"],
-            ["causal", "Causal"],
-            ["presupuesto", "Presupuesto"],
-            ["medios", "Medios"],
-            ["secop", "SECOP"],
-            ["gabinete", "Gabinete"],
-            ["reformas", "Reformas"],
-            ["ficha", "Ficha"],
-          ] as [Tab, string][]
-        ).map(([id, label]) => (
-          <button key={id} className={tab === id ? "on" : ""} onClick={() => onTab(id)}>
-            {label}
-          </button>
-        ))}
-      </nav>
+    <div className="mando">
+      <header className="command">
+        <button className="brand" onClick={onHome}>
+          <Emblem />
+          <span>
+            <strong>POLÍTIKA: EL MANDO</strong>
+            <small>Sala de Situación Estratégica</small>
+          </span>
+        </button>
+        <nav className="command-nav" aria-label="Secciones">
+          {(
+            [
+              ["mapa", "Mapa táctico"],
+              ["politicas", "Políticas"],
+              ["presupuesto", "Presupuesto"],
+              ["hemiciclo", "Hemiciclo"],
+              ["medios", "Medios"],
+              ["reformas", "Reformas"],
+              ["pasaporte", "Pasaporte"],
+            ] as [Tab, string][]
+          ).map(([id, label]) => (
+            <button key={id} className={tab === id ? "on" : ""} onClick={() => onTab(id)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="command-meta">
+          <span className="quarter-badge">T{game.quarter} · {year}</span>
+          <span className="territory-pill">{territory.name}</span>
+          <button className="ghost" onClick={onSave}>{savedFlash ? "Guardado" : "Guardar"}</button>
+          <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
+          <button className="ghost" onClick={onHome}>Inicio</button>
+        </div>
+      </header>
 
-      <section className="scorestrip">
-        <div><span>Caja</span><strong>{cop(game.treasury)}</strong></div>
-        <div><span>Aprobación</span><strong>{Math.round(game.indicators.aprobacion)}</strong></div>
-        <div><span>Ley 617</span><strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}% / {game.operatingCap}%</strong></div>
-        <div><span>Puntaje</span><strong>{Math.round(game.score)}</strong></div>
-      </section>
-
-      {tab === "despacho" && (
-        <div className="desk">
-          <Diorama territory={territory} game={game} />
-          <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+      {game.crisis && (
+        <div className="breaking" role="status">
+          <strong>NOTICIA DE ÚLTIMA HORA</strong>
+          <span>{game.crisis}</span>
         </div>
       )}
-      {tab === "mapa" && (
-        <MapView
-          territories={catalog.territories}
-          departments={catalog.departments}
-          active={territory}
-          layer={layer}
-          onLayer={onLayer}
-          onSelect={onTerritory}
-        />
-      )}
-      {tab === "causal" && <CausalBoard game={game} />}
-      {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
-      {tab === "medios" && <Media game={game} onGame={onGame} />}
-      {tab === "secop" && <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={onGame} />}
-      {tab === "gabinete" && <Cabinet game={game} />}
-      {tab === "reformas" && <Reforms game={game} onGame={onGame} />}
-      {tab === "ficha" && <FactSheet territory={territory} civic={civic} learned={game.learned} />}
 
-      {game.capsules[0] && (
-        <aside className="capsule">
-          <p className="kicker">¿Por qué pasó esto?</p>
-          <strong>{game.capsules[0].title}</strong>
-          <p>{game.capsules[0].body}</p>
-        </aside>
-      )}
-    </main>
+      <main className="game">
+        {tab === "mapa" && (
+          <div className="sala">
+            <MapView
+              territories={catalog.territories}
+              departments={catalog.departments}
+              active={territory}
+              layer={layer}
+              game={game}
+              onLayer={onLayer}
+              onSelect={onTerritory}
+            />
+            <div className="sala-center">
+              <Diorama territory={territory} game={game} />
+              <CausalBoard game={game} />
+            </div>
+            <div className="sala-side">
+              <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+              {game.headlines[0] && (
+                <article className="news-card">
+                  <p className="kicker">{game.headlines[0].outlet}</p>
+                  <strong>{game.headlines[0].text}</strong>
+                </article>
+              )}
+            </div>
+          </div>
+        )}
+        {tab === "politicas" && (
+          <div className="stack">
+            <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+            <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={onGame} />
+            <Cabinet game={game} />
+          </div>
+        )}
+        {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
+        {tab === "hemiciclo" && (
+          <div className="stack">
+            <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
+            {game.phase === "voto" && game.vote && (
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+            )}
+          </div>
+        )}
+        {tab === "medios" && <Media game={game} onGame={onGame} />}
+        {tab === "reformas" && <Reforms game={game} onGame={onGame} />}
+        {tab === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} />}
+
+        {game.capsules[0] && (
+          <aside className="capsule">
+            <p className="kicker">¿Por qué pasó esto?</p>
+            <strong>{game.capsules[0].title}</strong>
+            <p>{game.capsules[0].body}</p>
+          </aside>
+        )}
+      </main>
+
+      <footer className="status-strip">
+        <div>
+          <span>Estado del cuatrienio</span>
+          <strong>{game.phase === "fin" ? "Rendición de cuentas" : "En ejecución"}</strong>
+        </div>
+        <div>
+          <span>Aprobación</span>
+          <strong>{Math.round(game.indicators.aprobacion)}%</strong>
+        </div>
+        <div>
+          <span>Ley 617</span>
+          <strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}% / {game.operatingCap}%</strong>
+        </div>
+        <div>
+          <span>Riesgos activos</span>
+          <strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong>
+        </div>
+        <div>
+          <span>Caja</span>
+          <strong>{cop(game.treasury)}</strong>
+        </div>
+      </footer>
+    </div>
   );
 }
 
@@ -312,7 +460,8 @@ function PhaseCard({
   if (game.phase === "voto" && game.vote) {
     return (
       <article className="decision">
-        <Hemicycle vote={game.vote} />
+        <p className="kicker">Votación</p>
+        <h2>{game.vote.title}</h2>
         {!game.vote.done ? (
           <button className="primary" onClick={() => onGame(resolveVote(game))}>Abrir votación</button>
         ) : (
@@ -575,7 +724,19 @@ function Reforms({ game, onGame }: { game: GameState; onGame: (g: GameState) => 
   );
 }
 
-function FactSheet({ territory, civic, learned }: { territory: Territory; civic: { title: string; fact: string; competence: string }; learned: string[] }) {
+function FactSheet({
+  territory,
+  civic,
+  learned,
+  challenge,
+  mode,
+}: {
+  territory: Territory;
+  civic: { title: string; fact: string; competence: string };
+  learned: string[];
+  challenge: string;
+  mode: PlayMode;
+}) {
   const f = territory.facts;
   return (
     <section className="panel">
@@ -594,7 +755,8 @@ function FactSheet({ territory, civic, learned }: { territory: Territory; civic:
         <p>{civic.competence}</p>
       </div>
       <p className="fine">Cápsulas aprendidas: {learned.length ? learned.join(", ") : "ninguna todavía"}.</p>
-      <Passport />
+      {challenge.trim() && <ShareCard code={challenge.trim()} mode={mode} territory={territory.name} />}
+      <Passport detailed />
     </section>
   );
 }
@@ -618,26 +780,29 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
     canvas.height = 1200;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#f4efe4";
+    ctx.fillStyle = "#0F1724";
     ctx.fillRect(0, 0, 900, 1200);
-    ctx.fillStyle = "#1a1814";
-    ctx.font = "28px serif";
-    ctx.fillText("EL CUATRIENIO", 48, 70);
+    ctx.fillStyle = "#EAB308";
+    ctx.font = "28px Cinzel, serif";
+    ctx.fillText("POLÍTIKA: EL MANDO", 48, 78);
+    ctx.fillStyle = "#CBD5E1";
     ctx.font = "18px sans-serif";
-    ctx.fillText(`${territory.name} · Año ${paper.year}`, 48, 104);
+    ctx.fillText(`${territory.name} · Año ${paper.year}`, 48, 112);
+    ctx.fillStyle = "#F8FAFC";
     ctx.font = "42px serif";
-    wrap(ctx, paper.headline, 48, 180, 800, 50);
+    wrap(ctx, paper.headline, 48, 190, 800, 50);
     ctx.font = "22px sans-serif";
-    wrap(ctx, paper.deck, 48, 340, 800, 32);
-    ctx.fillText(`Puntaje ${paper.score}`, 48, 520);
+    wrap(ctx, paper.deck, 48, 360, 800, 32);
+    ctx.fillStyle = "#EAB308";
+    ctx.fillText(`Puntaje ${paper.score}`, 48, 540);
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = `portada-${territory.id}-ano-${paper.year}.png`;
+    a.download = `politika-${territory.id}-ano-${paper.year}.png`;
     a.click();
   }
   return (
     <article className="decision paper">
-      <p className="kicker">Portada anual</p>
+      <p className="kicker">Portada anual · Polítika: El Mando</p>
       <h2>{paper.headline}</h2>
       <p>{paper.deck}</p>
       <div className="choice-row">
@@ -663,20 +828,72 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(lineText, x, yy);
 }
 
-function stampPassport(t: Territory) {
-  const raw = localStorage.getItem(PASS);
-  const data = raw ? (JSON.parse(raw) as { stamps: string[] }) : { stamps: [] };
-  if (!data.stamps.includes(t.id)) data.stamps.push(t.id);
-  localStorage.setItem(PASS, JSON.stringify(data));
+function readSave(): GameState | null {
+  const raw = localStorage.getItem(SAVE) ?? localStorage.getItem(LEGACY_SAVE);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as GameState;
+  } catch {
+    return null;
+  }
 }
 
-function Passport() {
-  const raw = localStorage.getItem(PASS);
-  const stamps = raw ? (JSON.parse(raw) as { stamps: string[] }).stamps : [];
+function readPassport(): string[] {
+  const raw = localStorage.getItem(PASS) ?? localStorage.getItem(LEGACY_PASS);
+  if (!raw) return [];
+  try {
+    return (JSON.parse(raw) as { stamps: string[] }).stamps ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function stampPassport(t: Territory) {
+  const stamps = readPassport();
+  if (!stamps.includes(t.id)) stamps.push(t.id);
+  localStorage.setItem(PASS, JSON.stringify({ stamps }));
+}
+
+function Passport({ detailed }: { detailed?: boolean }) {
+  const stamps = readPassport();
   return (
     <div className="passport">
+      {detailed && (
+        <picture>
+          <source type="image/webp" srcSet="/images/politika-cover-vertical.webp" />
+          <img className="passport-cover" src="/images/politika-cover-vertical.jpg" alt="Portada de Polítika: El Mando" />
+        </picture>
+      )}
       <p className="kicker">Pasaporte de Colombia</p>
+      <div className="passport-badge">POLÍTIKA · EL MANDO</div>
       <p>{stamps.length} territorios sellados en este navegador.</p>
+      {detailed && <p className="fine">Cada territorio gobernado deja un sello. Las cifras oficiales de la ficha conservan su fuente.</p>}
     </div>
+  );
+}
+
+function ShareCard({ code, mode, territory }: { code: string; mode: PlayMode; territory?: string }) {
+  return (
+    <article className="share-card">
+      <picture>
+        <source type="image/webp" srcSet="/images/politika-cover-vertical.webp" />
+        <img src="/images/politika-cover-vertical.jpg" alt="" />
+      </picture>
+      <div>
+        <p className="kicker">Reto comparativo</p>
+        <strong>Polítika: El Mando</strong>
+        <p>Código {code} · {mode === "ciudadano" ? "Modo Ciudadano" : "Modo Gobernante"}{territory ? ` · ${territory}` : ""}</p>
+        <p className="fine">Comparta el código y el territorio para que otra sala gobierne las mismas crisis.</p>
+      </div>
+    </article>
+  );
+}
+
+function Emblem() {
+  return (
+    <svg className="emblem" viewBox="0 0 64 64" aria-hidden>
+      <path d="M32 4 L56 15 V32 C56 47 45 57 32 61 C19 57 8 47 8 32 V15 Z" fill="none" stroke="#EAB308" strokeWidth="3" />
+      <path d="M32 16 L43 22 V33 C43 41 38 46 32 49 C26 46 21 41 21 33 V22 Z" fill="#EAB308" />
+    </svg>
   );
 }

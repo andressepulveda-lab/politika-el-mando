@@ -1,6 +1,6 @@
-# Cuatrienio
+# Polítika: El Mando
 
-Simulador de gestión pública de Colombia. Incluye modo ciudadano y modo gobernante para los 1.103 municipios DIVIPOLA, los departamentos, Bogotá D.C. y la Presidencia.
+Simulador de gestión pública de Colombia. Sala de situación estratégica con modo ciudadano y modo gobernante para los 1.103 municipios DIVIPOLA, los departamentos, Bogotá D.C. y la Presidencia.
 
 ## Datos
 

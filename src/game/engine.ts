@@ -552,7 +552,7 @@ export function resolveVote(state: GameState): GameState {
   });
   next.vote.done = true;
   next.vote.passed = yes > next.vote.seats / 2;
-  next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "hundido"} (${yes} de ${next.vote.seats}).`);
+  next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "rechazado"} (${yes} de ${next.vote.seats}).`);
   if (!next.vote.passed) next.indicators.confianza = clamp(next.indicators.confianza - 4);
   return next;
 }

@@ -1,6 +1,6 @@
 import { geoMercator, geoPath } from "d3-geo";
 import { useEffect, useMemo, useState } from "react";
-import type { Territory } from "../types";
+import type { GameState, Territory } from "../types";
 
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
 
@@ -15,6 +15,7 @@ export function MapView({
   departments,
   active,
   layer,
+  game,
   onLayer,
   onSelect,
 }: {
@@ -22,6 +23,7 @@ export function MapView({
   departments: Territory[];
   active: Territory;
   layer: Layer;
+  game?: GameState;
   onLayer: (layer: Layer) => void;
   onSelect: (id: string) => void;
 }) {
@@ -54,8 +56,8 @@ export function MapView({
     if (features.length) {
       projection.fitExtent(
         [
-          [16, 16],
-          [520, 560],
+          [18, 18],
+          [522, 548],
         ],
         collection as never,
       );
@@ -74,14 +76,16 @@ export function MapView({
     return (t.pdet ? 40 : 0) + ((t.facts.irca?.value ?? 0) > 35 ? 40 : 0) + (t.border ? 10 : 0);
   }
 
-  const values = features.map((f) => valueOf(f.properties.id ?? (zoomDept ? undefined : f.properties.id)));
+  const values = features.map((f) => valueOf(f.properties.id));
   const max = Math.max(1, ...values);
+  const crisis = Boolean(game?.crisis) || active.pdet;
+  const works = game?.projects.some((p) => p.stage === "obra" || p.stage === "terminada") ?? false;
 
   return (
     <section className="panel map-panel">
       <header className="panel-head">
         <div>
-          <p className="kicker">Mapa</p>
+          <p className="kicker">Mapa táctico</p>
           <h2>{zoomDept ? active.departmentName : "Colombia"}</h2>
         </div>
         <div className="chip-row">
@@ -92,35 +96,45 @@ export function MapView({
             </button>
           )}
         </div>
-        <div className="chip-row">
-          {(
-            [
-              ["poblacion", "Población"],
-              ["presupuesto", "Presupuesto"],
-              ["irca", "IRCA"],
-              ["mdm", "Desempeño"],
-              ["alertas", "Alertas"],
-            ] as [Layer, string][]
-          ).map(([id, label]) => (
-            <button key={id} className={layer === id ? "chip on" : "chip"} onClick={() => onLayer(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
       </header>
-      <svg viewBox="0 0 540 580" className="map-svg" role="img" aria-label="Mapa de Colombia">
+      <div className="chip-row layer-row">
+        {(
+          [
+            ["poblacion", "Población"],
+            ["presupuesto", "Presupuesto"],
+            ["irca", "IRCA"],
+            ["mdm", "Desempeño"],
+            ["alertas", "Alertas"],
+          ] as [Layer, string][]
+        ).map(([id, label]) => (
+          <button key={id} className={layer === id ? "chip on" : "chip"} onClick={() => onLayer(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <svg viewBox="0 0 540 566" className="map-svg" role="img" aria-label="Mapa táctico de Colombia">
+        <defs>
+          <filter id="mapGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <rect width="540" height="566" fill="#0b1422" />
         {features.map((feature, index) => {
           const id = feature.properties.id;
           const v = valueOf(id) / max;
-          const fill = colorFor(layer, v);
-          const selected = id === active.id || (active.kind === "municipio" && id === active.id);
+          const selected = id === active.id || (active.kind === "departamento" && id === active.id);
           return (
             <path
               key={`${feature.properties.name}-${index}`}
               d={path(feature as never) ?? ""}
-              fill={fill}
-              stroke={selected ? "#f4efe4" : "#1a1814"}
-              strokeWidth={selected ? 1.6 : 0.4}
+              fill={colorFor(layer, v)}
+              stroke={selected ? "#EAB308" : "rgba(56, 189, 248, 0.72)"}
+              strokeWidth={selected ? 1.8 : 0.55}
+              filter={selected ? "url(#mapGlow)" : undefined}
               className="map-shape"
               onClick={() => {
                 if (!id) return;
@@ -133,25 +147,44 @@ export function MapView({
           );
         })}
         {active.kind !== "nacion" && (
-          <Pin path={path} lon={active.lon} lat={active.lat} crisis={Boolean(active.pdet)} />
+          <Pin path={path} lon={active.lon} lat={active.lat} crisis={crisis} works={works} />
         )}
       </svg>
+      <ul className="map-legend">
+        <li><i className="lg-crisis" /> Alerta en curso</li>
+        <li><i className="lg-work" /> Obra pública</li>
+        <li><i className="lg-plan" /> Inversión planificada</li>
+      </ul>
       <p className="fine">
         {picked ? `Seleccionado: ${byId.get(picked)?.name ?? picked}. ` : ""}
-        Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial del territorio; si falta, el valor estimado queda marcado en la ficha.
+        Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial; si falta, la ficha lo marca como estimado.
       </p>
     </section>
   );
 }
 
-function Pin({ path, lon, lat, crisis }: { path: ReturnType<typeof geoPath>; lon: number; lat: number; crisis: boolean }) {
+function Pin({
+  path,
+  lon,
+  lat,
+  crisis,
+  works,
+}: {
+  path: ReturnType<typeof geoPath>;
+  lon: number;
+  lat: number;
+  crisis: boolean;
+  works: boolean;
+}) {
   const projection = path.projection();
   const point = typeof projection === "function" ? projection([lon, lat]) : null;
   if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
+  const color = crisis ? "#EF4444" : works ? "#22C55E" : "#EAB308";
   return (
     <g className="pin" transform={`translate(${point[0]} ${point[1]})`}>
-      <circle r="7" fill={crisis ? "#b42318" : "#c4a35a"} />
-      <circle r="12" fill="none" stroke={crisis ? "#b42318" : "#c4a35a"} className="pin-ring" />
+      <circle r="5.5" fill={color} />
+      <circle r="11" fill="none" stroke={color} className="pin-ring" />
+      {crisis && <circle r="16" fill="none" stroke="#EF4444" className="pin-ring delay" />}
     </g>
   );
 }
@@ -159,12 +192,19 @@ function Pin({ path, lon, lat, crisis }: { path: ReturnType<typeof geoPath>; lon
 function colorFor(layer: Layer, t: number): string {
   const x = Math.max(0, Math.min(1, t));
   if (layer === "irca" || layer === "alertas") {
-    const r = Math.round(40 + x * 160);
-    const g = Math.round(120 - x * 70);
-    return `rgb(${r},${g},70)`;
+    const r = Math.round(48 + x * 170);
+    const g = Math.round(90 - x * 40);
+    const b = Math.round(70 - x * 20);
+    return `rgb(${r},${g},${b})`;
   }
-  const r = Math.round(232 - x * 140);
-  const g = Math.round(214 - x * 70);
-  const b = Math.round(170 - x * 90);
+  if (layer === "mdm") {
+    const r = Math.round(20 + (1 - x) * 40);
+    const g = Math.round(70 + x * 110);
+    const b = Math.round(90 + x * 40);
+    return `rgb(${r},${g},${b})`;
+  }
+  const r = Math.round(18 + x * 28);
+  const g = Math.round(42 + x * 90);
+  const b = Math.round(78 + x * 120);
   return `rgb(${r},${g},${b})`;
 }
