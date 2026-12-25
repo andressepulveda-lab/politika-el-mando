@@ -58,6 +58,27 @@ export interface EstructuraJuego {
   entidades: EntidadItem[];
 }
 
+export const NATIONAL_MINISTRIES: SecretariaItem[] = [
+  { nombre: "Ministerio del Interior", area: "gobierno_seguridad" },
+  { nombre: "Ministerio de Relaciones Exteriores", area: "juridica_general" },
+  { nombre: "Ministerio de Hacienda y Crédito Público", area: "hacienda_finanzas" },
+  { nombre: "Ministerio de Justicia y del Derecho", area: "juridica_general" },
+  { nombre: "Ministerio de Defensa Nacional", area: "gobierno_seguridad" },
+  { nombre: "Ministerio de Agricultura y Desarrollo Rural", area: "ambiente_agro" },
+  { nombre: "Ministerio de Salud y Protección Social", area: "salud" },
+  { nombre: "Ministerio del Trabajo", area: "desarrollo_economico" },
+  { nombre: "Ministerio de Minas y Energía", area: "desarrollo_economico" },
+  { nombre: "Ministerio de Comercio, Industria y Turismo", area: "desarrollo_economico" },
+  { nombre: "Ministerio de Educación Nacional", area: "educacion" },
+  { nombre: "Ministerio de Ambiente y Desarrollo Sostenible", area: "ambiente_agro" },
+  { nombre: "Ministerio de Vivienda, Ciudad y Territorio", area: "planeacion_territorio" },
+  { nombre: "Ministerio de Tecnologías de la Información y las Comunicaciones", area: "tic_innovacion" },
+  { nombre: "Ministerio de Transporte", area: "movilidad_transito" },
+  { nombre: "Ministerio de las Culturas, las Artes y los Saberes", area: "cultura_deporte_turismo" },
+  { nombre: "Ministerio del Deporte", area: "cultura_deporte_turismo" },
+  { nombre: "Ministerio de Ciencia, Tecnología e Innovación", area: "tic_innovacion" },
+];
+
 export const AREA_LABEL: Record<string, string> = {
   juridica_general: "Jurídica y gestión",
   hacienda_finanzas: "Hacienda",

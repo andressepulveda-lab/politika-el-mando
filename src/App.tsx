@@ -21,6 +21,7 @@ import {
   chooseCabildo,
   closeQuarter,
   continueBriefing,
+  decideExterior,
   fastForward,
   createGame,
   hydrateGame,
@@ -39,7 +40,8 @@ const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
 type Screen = "inicio" | "mando" | "juego" | "pasaporte";
-type Tab = "despacho" | "obras" | "presupuesto" | "gabinete" | "seguridad" | "servicios" | "votacion" | "medios" | "reformas" | "pasaporte";
+type Tab = "despacho" | "gabinete" | "presupuesto" | "obras" | "seguridad" | "servicios" | "politica";
+type PoliticaPane = "votacion" | "reformas" | "medios" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
 
 export function App() {
@@ -297,22 +299,71 @@ function Game({
   const chamber = territory.kind === "nacion" ? "Congreso" : territory.kind === "departamento" ? "Asamblea" : "Concejo municipal";
   const year = 2026 + Math.ceil(game.quarter / 4) - 1;
   const stability = Math.round((game.indicators.seguridad + game.indicators.confianza) / 2);
-  const pending = pendingTabs(game.phase, over);
+  const pending = pendingTabs(game, over);
   const [guideOn, setGuideOn] = useState(() => game.quarter === 1 && localStorage.getItem("politika-guide-v1") !== "done");
   const [guideAck, setGuideAck] = useState(false);
+  const [politica, setPolitica] = useState<PoliticaPane>("votacion");
+  const [toast, setToast] = useState<ImpactToast | null>(null);
+  const toastTimer = useRef<number | null>(null);
   const guideStep = guideAck ? guideStepFor(game) : 1;
   const previousPhase = useRef(game.phase);
+  const nextStep = nextStepFor(game);
+
+  function commit(next: GameState) {
+    const message = impactToast(game, next);
+    onGame(next);
+    if (!message) return;
+    setToast(message);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3000);
+  }
+
+  function goNext() {
+    onTab(nextStep.tab);
+    if (nextStep.pane) setPolitica(nextStep.pane);
+    window.setTimeout(() => {
+      document.querySelector(".decision, .module-board, .panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
+  }
+
+  function closeTurn() {
+    if (game.phase === "cierre") {
+      commit(closeQuarter(game, territory));
+      return;
+    }
+    if (game.phase === "voto" && game.vote?.done) {
+      commit(afterVote(game, territory));
+      onTab("despacho");
+      return;
+    }
+    if (game.phase === "periodico") {
+      commit(afterNewspaper(game, territory));
+      return;
+    }
+    goNext();
+  }
 
   useEffect(() => {
     if (previousPhase.current === "voto" && game.phase === "briefing") {
       onTab("despacho");
       window.scrollTo({ top: 0 });
     }
+    if (game.phase === "briefing" && previousPhase.current !== "briefing") onTab("despacho");
+    if (game.phase === "voto") {
+      onTab("politica");
+      setPolitica("votacion");
+    }
+    if (game.phase === "obra") onTab("obras");
+    if (game.phase === "medios") {
+      onTab("politica");
+      setPolitica("medios");
+    }
+    if (game.phase === "cabildo" || game.phase === "periodico") onTab(game.phase === "cabildo" ? "presupuesto" : "despacho");
     previousPhase.current = game.phase;
   }, [game.phase, onTab]);
 
   useEffect(() => {
-    if (tab !== "votacion" || game.phase !== "voto") {
+    if (tab !== "politica" || politica !== "votacion" || game.phase !== "voto") {
       window.scrollTo({ top: 0 });
       return;
     }
@@ -320,7 +371,7 @@ function Game({
       document.querySelector(".vote-decision .decision .primary")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [tab, game.phase, game.vote?.done]);
+  }, [tab, politica, game.phase, game.vote?.done]);
 
   function closeHowTo() {
     localStorage.setItem("politika-howto-v1", "seen");
@@ -346,21 +397,19 @@ function Game({
         <nav className="command-nav" aria-label="Secciones">
           {(
             [
-              ["despacho", "1. Despacho y Crisis"],
-              ["obras", "2. Obras y Contratos"],
-              ["presupuesto", "3. Presupuesto"],
-              ...(territory.kind === "nacion" ? [] : [["gabinete", "Gabinete y Entidades"] as [Tab, string]]),
-              ["seguridad", "Seguridad y Fuerza"],
-              ["servicios", "Servicios y Tarifas"],
-              ["votacion", "4. Votación"],
-              ["medios", "5. Medios y Mapa"],
-              ["reformas", "Reformas"],
-              ["pasaporte", "Pasaporte"],
+              ["despacho", "Despacho"],
+              ["gabinete", "Gabinete"],
+              ["presupuesto", "Presupuesto"],
+              ["obras", "Obras y SECOP"],
+              ["seguridad", "Seguridad"],
+              ["servicios", "Servicios"],
+              ["politica", "Política"],
             ] as [Tab, string][]
           ).map(([id, label]) => (
             <button key={id} className={`${tab === id ? "on" : ""} ${pending.includes(id) ? "pending" : ""}`} onClick={() => onTab(id)}>
+              <NavIcon id={id} />
               {label}
-              {pending.includes(id) && <i className="pending-dot" aria-label="Decisión pendiente" />}
+              {pending.includes(id) && <i className={`pending-dot ${pendingTone(game, id)}`} aria-label="Decisión pendiente" />}
             </button>
           ))}
         </nav>
@@ -369,7 +418,7 @@ function Game({
           <span className="territory-pill">{territory.name}</span>
           <button className="ghost" onClick={() => onHowTo(true)}>? Cómo jugar</button>
           <button className="ghost" onClick={onSave}>{savedFlash ? "Guardado" : "Guardar"}</button>
-          <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
+          <button className="ghost" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
           <button className="ghost" onClick={onHome}>Inicio</button>
         </div>
       </header>
@@ -382,10 +431,12 @@ function Game({
       )}
 
       <section className={`key-bars ${guideOn && game.quarter === 1 && guideStep === 1 ? "guide-target" : ""}`} aria-label="Indicadores clave">
-        <div><span>Aprobación ciudadana</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
-        <div><span>Finanzas / Presupuesto</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
-        <div><span>Estabilidad / Orden</span><strong>{stability}%</strong></div>
-        <div><span><Term id="capital" /></span><strong>{game.politicalCapital ?? 4} puntos</strong></div>
+        <div><span>Aprobación</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
+        <div><span>Caja</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
+        <div><span>Orden</span><strong>{stability}%</strong></div>
+        <div><span><Term id="capital" /></span><strong>{game.politicalCapital ?? 4}</strong></div>
+        <div><span><Term id="ley617" /></span><strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}%</strong></div>
+        <div><span>Riesgos</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
       </section>
 
       {guideOn && game.quarter === 1 && !howTo && (
@@ -399,6 +450,7 @@ function Game({
               onClick={() => {
                 if (guideStep === 1) setGuideAck(true);
                 onTab(guideCopy(guideStep, game.phase).tab);
+                if (guideCopy(guideStep, game.phase).pane) setPolitica(guideCopy(guideStep, game.phase).pane!);
                 window.setTimeout(() => {
                   const target = guideStep === 1 ? document.querySelector(".key-bars") : document.querySelector(".decision");
                   target?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -413,51 +465,93 @@ function Game({
       )}
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
-        <p className="now-hint">Ahora: {phaseHint(game)}</p>
+        <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>
         {tab === "despacho" && (
           <div className="stack">
-            <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+            {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+            )}
+            {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
+              <article className="decision">
+                <p className="kicker">Decisión pendiente</p>
+                <h2>{nextStep.label}</h2>
+                <button className="primary" onClick={goNext}>Ir a la decisión</button>
+              </article>
+            )}
+            <Diorama territory={territory} game={game} />
             <Cabinet game={game} />
           </div>
         )}
         {tab === "obras" && (
           <div className="stack">
-            <Diorama territory={territory} game={game} />
             {game.phase === "obra" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
             )}
-            <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={onGame} />
+            <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />
           </div>
         )}
-        {tab === "presupuesto" && <Budget territory={territory} game={game} onGame={onGame} />}
-        {tab === "gabinete" && territory.kind !== "nacion" && <CabinetBoard territory={territory} game={game} onGame={onGame} />}
-        {tab === "seguridad" && <SecurityBoard territory={territory} game={game} onGame={onGame} />}
-        {tab === "servicios" && <UtilitiesBoard territory={territory} game={game} onGame={onGame} />}
-        {tab === "votacion" && (
-          <div className="stack vote-decision">
-            <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
-            {game.phase === "voto" && game.vote && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={onGame} />
-            )}
-          </div>
-        )}
-        {tab === "medios" && (
+        {tab === "presupuesto" && (
           <div className="stack">
-            <Media game={game} onGame={onGame} />
-            <MapView
-              territories={catalog.territories}
-              departments={catalog.departments}
-              active={territory}
-              layer={layer}
-              game={game}
-              onLayer={onLayer}
-              onSelect={onTerritory}
-            />
-            <CausalBoard game={game} />
+            {game.phase === "cabildo" && (
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+            )}
+            <Budget territory={territory} game={game} onGame={commit} />
           </div>
         )}
-        {tab === "reformas" && <Reforms game={game} onGame={onGame} />}
-        {tab === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} />}
+        {tab === "gabinete" && <CabinetBoard territory={territory} game={game} onGame={commit} />}
+        {tab === "seguridad" && <SecurityBoard territory={territory} game={game} onGame={commit} />}
+        {tab === "servicios" && <UtilitiesBoard territory={territory} game={game} onGame={commit} />}
+        {tab === "politica" && (
+          <div className="stack">
+            <div className="chip-row" role="tablist" aria-label="Política">
+              {([
+                ["votacion", "Votación"],
+                ["reformas", "Reformas"],
+                ["medios", "Medios y Mapa"],
+                ["pasaporte", "Pasaporte"],
+              ] as [PoliticaPane, string][]).map(([id, label]) => (
+                <button key={id} className={politica === id ? "chip on" : "chip"} onClick={() => setPolitica(id)}>{label}</button>
+              ))}
+            </div>
+            {politica === "votacion" && (
+              <div className="stack vote-decision">
+                <Hemicycle vote={game.vote} seats={seats} chamber={chamber} />
+                {game.phase === "voto" && game.vote && (
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} onMethod={onMethod} onGame={commit} />
+                )}
+                {territory.kind === "nacion" && (
+                  <article className="decision">
+                    <p className="kicker">Política exterior · art. 189</p>
+                    <h2>Cancillería y frontera</h2>
+                    <p>Dirigir las relaciones internacionales es competencia del Presidente. Cada decisión gasta 1 de Capital Político.</p>
+                    <div className="choice-row wrap">
+                      <button onClick={() => commit(decideExterior(game, "comercio"))}>Abrir ronda comercial</button>
+                      <button onClick={() => commit(decideExterior(game, "frontera"))}>Coordinar la frontera</button>
+                      <button onClick={() => commit(decideExterior(game, "cooperacion"))}>Firmar cooperación</button>
+                    </div>
+                  </article>
+                )}
+              </div>
+            )}
+            {politica === "reformas" && <Reforms game={game} onGame={commit} />}
+            {politica === "medios" && (
+              <div className="stack">
+                <Media game={game} onGame={commit} />
+                <MapView
+                  territories={catalog.territories}
+                  departments={catalog.departments}
+                  active={territory}
+                  layer={layer}
+                  game={game}
+                  onLayer={onLayer}
+                  onSelect={onTerritory}
+                />
+                <CausalBoard game={game} />
+              </div>
+            )}
+            {politica === "pasaporte" && <FactSheet territory={territory} civic={civic} learned={game.learned} challenge={challenge} mode={game.mode} />}
+          </div>
+        )}
 
         {game.capsules[0] && (
           <aside className="capsule">
@@ -468,27 +562,28 @@ function Game({
         )}
       </main>
 
-      <footer className="status-strip">
-        <div>
-          <span>Estado del cuatrienio</span>
-          <strong>{game.phase === "fin" ? "Rendición de cuentas" : `Trimestre ${game.quarter} de 16`}</strong>
+      {toast && (
+        <div className="toast" role="status">
+          <strong>{toast.lead}</strong>
+          <span>
+            {toast.bits.map((bit) => (
+              <em key={bit.text} className={bit.tone}>{bit.text}</em>
+            ))}
+          </span>
         </div>
+      )}
+
+      <footer className="status-strip turn-strip">
         <div>
-          <span>Aprobación</span>
-          <strong>{Math.round(game.indicators.aprobacion)}%</strong>
+          <span>Turno</span>
+          <strong>{game.phase === "fin" ? "Rendición de cuentas" : `Trimestre ${game.quarter} de 16 · ${year}`}</strong>
         </div>
-        <div>
-          <span><Term id="ley617" /></span>
-          <strong className={over ? "bad" : "good"}>{ratio.toFixed(1)}% / {game.operatingCap}%</strong>
-        </div>
-        <div>
-          <span>Riesgos activos</span>
-          <strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong>
-        </div>
-        <div>
-          <span><Term id="capital" /></span>
-          <strong>{game.politicalCapital ?? 4}</strong>
-        </div>
+        <ul className="turn-check">
+          {quarterChecks(game).map((item) => (
+            <li key={item.label} className={item.done ? "done" : ""}>{item.done ? "✓" : "○"} {item.label}</li>
+          ))}
+        </ul>
+        <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>
       </footer>
     </div>
   );
@@ -611,7 +706,7 @@ function PhaseCard({
       <p className="kicker">Cierre</p>
       <h2>Ejecutar el trimestre</h2>
       <p>La simulación mueve obras, caja, grupos e indicadores. El tope de la Ley 617 se verifica aquí.</p>
-      <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Avanzar trimestre</button>
+      <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Cerrar Trimestre →</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
     </article>
   );
@@ -957,11 +1052,11 @@ function ShareCard({ code, mode, territory }: { code: string; mode: PlayMode; te
   );
 }
 
-const GUIDE: { title: string; body: string; action: string; tab: Tab }[] = [
-  { title: "Mira tus tres indicadores", body: "Arriba están Aprobación, Finanzas y Estabilidad. También ves la caja y el Capital Político con el que arrancas.", action: "Ya vi los indicadores", tab: "despacho" },
-  { title: "Atiende la primera audiencia o crisis", body: "En Despacho y Crisis lee lo que pasa y elige una respuesta. Esa decisión gasta Capital Político.", action: "Ir al despacho", tab: "despacho" },
-  { title: "Lanza tu primera obra", body: "En Obras y Contratos elige un proyecto. Verás la licitación arrancar en el diorama.", action: "Ir a obras", tab: "obras" },
-  { title: "Avanza el trimestre", body: "Cuando no queden decisiones pendientes, pulsa Avanzar trimestre y mira el efecto en el territorio y los medios.", action: "Ir a avanzar", tab: "despacho" },
+const GUIDE: { title: string; body: string; action: string; tab: Tab; pane?: PoliticaPane }[] = [
+  { title: "Mira tus indicadores", body: "Arriba están Aprobación, Caja, Orden, Capital Político, Ley 617 y Riesgos.", action: "Ya vi los indicadores", tab: "despacho" },
+  { title: "Atiende la crisis o la audiencia", body: "En Despacho lee lo que pasa y elige una respuesta. Esa decisión gasta Capital Político.", action: "Ir al despacho", tab: "despacho" },
+  { title: "Lanza tu primera obra", body: "En Obras y SECOP elige un proyecto. El diorama del Despacho muestra la obra en el territorio.", action: "Ir a obras", tab: "obras" },
+  { title: "Cierra el trimestre", body: "Cuando el checklist esté listo, pulsa Cerrar Trimestre y mira el efecto en el territorio y los medios.", action: "Ir a cerrar", tab: "despacho" },
 ];
 
 function guideStepFor(game: GameState): number {
@@ -970,39 +1065,122 @@ function guideStepFor(game: GameState): number {
   return 4;
 }
 
-function pendingTabs(phase: GameState["phase"], over: boolean): Tab[] {
+function pendingTabs(game: GameState, over: boolean): Tab[] {
   const tabs: Tab[] = [];
-  if (over) tabs.push("presupuesto");
-  if (phase === "obra") tabs.push("obras");
-  else if (phase === "voto") tabs.push("votacion");
-  else if (phase === "medios") tabs.push("medios");
-  else if (phase !== "fin") tabs.push("despacho");
+  if (over || game.phase === "cabildo") tabs.push("presupuesto");
+  if (game.phase === "obra") tabs.push("obras");
+  if (game.phase === "voto" || game.phase === "medios") tabs.push("politica");
+  if (game.security?.alert) tabs.push("seguridad");
+  if (game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable")) tabs.push("servicios");
+  if (game.phase === "briefing" || game.phase === "audience" || game.phase === "cierre" || game.phase === "periodico") tabs.push("despacho");
   return tabs;
 }
 
-function guideCopy(step: number, phase: GameState["phase"]): { title: string; body: string; action: string; tab: Tab } {
+function pendingTone(game: GameState, tab: Tab) {
+  if (tab === "seguridad" && game.security?.alert) return "alert";
+  if (tab === "servicios" && (game.utilities?.protest || game.utilities?.sspd !== "estable")) return "alert";
+  return "";
+}
+
+function guideCopy(step: number, phase: GameState["phase"]): { title: string; body: string; action: string; tab: Tab; pane?: PoliticaPane } {
   if (step === 4 && phase === "medios") {
     return {
       title: "Mira la reacción de los medios",
-      body: "Responde a los titulares. Después pulsa Avanzar trimestre para ver el efecto real de tus decisiones.",
+      body: "Responde a los titulares. Después pulsa Cerrar Trimestre para ver el efecto real de tus decisiones.",
       action: "Ir a medios",
-      tab: "medios",
+      tab: "politica",
+      pane: "medios",
     };
   }
   return GUIDE[step - 1];
 }
 
-function phaseHint(game: GameState): string {
-  const phase = game.phase;
-  if (phase === "briefing") return "lee la crisis y recibe las audiencias.";
-  if (phase === "audience") return "elige una respuesta en la audiencia.";
-  if (phase === "obra") return "lanza una obra o decide esperar.";
-  if (phase === "medios") return "responde a los titulares y las redes.";
-  if (phase === "cierre") return "pulsa Avanzar trimestre.";
-  if (phase === "voto") return game.vote?.done ? "sigue al nuevo trimestre." : "abre la votación del hemiciclo.";
-  if (phase === "cabildo") return "elige la prioridad del cabildo abierto.";
-  if (phase === "periodico") return "lee la portada del año.";
-  return "revisa la rendición de cuentas.";
+function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: PoliticaPane } {
+  if (game.phase === "briefing") return { label: "Atender crisis en Despacho", tab: "despacho" };
+  if (game.phase === "audience") return { label: "Responder la audiencia", tab: "despacho" };
+  if (game.phase === "obra") return { label: "Decidir la obra en Obras y SECOP", tab: "obras" };
+  if (game.phase === "medios") return { label: "Responder a los medios", tab: "politica", pane: "medios" };
+  if (game.phase === "cierre") return { label: "Cerrar el trimestre", tab: "despacho" };
+  if (game.phase === "voto") return { label: game.vote?.done ? "Seguir al nuevo trimestre" : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
+  if (game.phase === "cabildo") return { label: "Elegir el presupuesto participativo", tab: "presupuesto" };
+  if (game.phase === "periodico") return { label: "Leer la portada del año", tab: "despacho" };
+  return { label: "Revisar la rendición de cuentas", tab: "despacho" };
+}
+
+function quarterChecks(game: GameState) {
+  if (game.phase === "voto") {
+    return [
+      { label: "Crisis", done: false },
+      { label: "Gabinete/Obras", done: false },
+      { label: "Votación", done: Boolean(game.vote?.done) },
+    ];
+  }
+  const crisisDone = game.phase !== "briefing" && game.phase !== "audience";
+  const worksDone = game.phase === "medios" || game.phase === "cierre" || game.phase === "cabildo" || game.phase === "periodico" || game.phase === "fin";
+  return [
+    { label: "Crisis", done: crisisDone },
+    { label: "Gabinete/Obras", done: worksDone },
+    { label: "Votación", done: true },
+  ];
+}
+
+type ImpactToast = { lead: string; bits: { text: string; tone: "good" | "bad" | "" }[] };
+
+function impactToast(prev: GameState, next: GameState): ImpactToast | null {
+  if (prev === next) return null;
+  const bits: ImpactToast["bits"] = [];
+  const cash = next.treasury - prev.treasury;
+  if (Math.abs(cash) >= 1) bits.push({ text: `${cash > 0 ? "+" : "-"}${cop(Math.abs(cash))} Caja`, tone: cash > 0 ? "good" : "bad" });
+  const capital = (next.politicalCapital ?? 4) - (prev.politicalCapital ?? 4);
+  if (capital) bits.push({ text: `${capital > 0 ? "+" : ""}${capital} Capital`, tone: capital > 0 ? "good" : "bad" });
+  const officers = (next.security?.extraOfficers ?? 0) - (prev.security?.extraOfficers ?? 0);
+  if (officers) bits.push({ text: `${officers > 0 ? "+" : ""}${officers} Policías`, tone: officers > 0 ? "good" : "bad" });
+  const control = Math.round((next.security?.control ?? 0) - (prev.security?.control ?? 0));
+  if (control) bits.push({ text: `${control > 0 ? "+" : ""}${control}% Control`, tone: control > 0 ? "good" : "bad" });
+  const labels: [keyof GameState["indicators"], string][] = [
+    ["vias", "Vías"],
+    ["salud", "Salud"],
+    ["educacion", "Educación"],
+    ["seguridad", "Seguridad"],
+    ["agua", "Agua"],
+    ["transparencia", "Transparencia"],
+    ["aprobacion", "Aprobación"],
+    ["confianza", "Confianza"],
+    ["empleo", "Empleo"],
+    ["equidad", "Equidad"],
+    ["finanzas", "Finanzas"],
+    ["ambiente", "Ambiente"],
+  ];
+  for (const [key, label] of labels) {
+    const delta = Math.round(next.indicators[key] - prev.indicators[key]);
+    if (delta) bits.push({ text: `${delta > 0 ? "+" : ""}${delta}% ${label}`, tone: delta > 0 ? "good" : "bad" });
+  }
+  if (!bits.length && prev.phase === next.phase && prev.quarter === next.quarter) return null;
+  const lead = next.cabinet?.note && next.cabinet.note !== prev.cabinet?.note
+    ? next.cabinet.note
+    : next.security?.note && next.security.note !== prev.security?.note
+      ? next.security.note
+      : next.utilities?.note && next.utilities.note !== prev.utilities?.note
+        ? next.utilities.note
+        : next.log[0] !== prev.log[0]
+          ? next.log[0]
+          : "Decisión registrada";
+  return { lead, bits: bits.slice(0, 4) };
+}
+
+function NavIcon({ id }: { id: Tab }) {
+  const path = id === "despacho" ? "M4 18V8l8-4 8 4v10H4zm4-2h8"
+    : id === "gabinete" ? "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 19c0-3 2.5-5 6-5m4 0c3.5 0 6 2 6 5"
+    : id === "presupuesto" ? "M4 7h16v10H4zm3 3h4m-4 4h10"
+    : id === "obras" ? "M4 18h16M7 18V9l5-4 5 4v9"
+    : id === "seguridad" ? "M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6z"
+    : id === "servicios" ? "M12 3c3 4 6 6.5 6 10a6 6 0 1 1-12 0c0-3.5 3-6 6-10z"
+    : "M5 19V9l7-5 7 5v10H5zm4-2h6";
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden>
+      <path d={path} fill="none" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
 }
 
 function Emblem() {

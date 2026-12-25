@@ -2,6 +2,22 @@ import { clamp } from "../format";
 import type { CabinetState, GameState, IndicatorId, Territory } from "../types";
 import type { EntidadItem, SecretariaItem } from "./secretarias";
 
+export const AREA_IMPACT: Record<string, string> = {
+  salud: "+4% Salud",
+  educacion: "+4% Educación",
+  infraestructura_obras: "+4% Vías",
+  movilidad_transito: "+3% Vías",
+  hacienda_finanzas: "+4% Finanzas",
+  gobierno_seguridad: "+4% Seguridad",
+  ambiente_agro: "+4% Ambiente",
+  planeacion_territorio: "+3% Equidad",
+  desarrollo_social_mujer: "+3% Equidad",
+  cultura_deporte_turismo: "+3% Confianza",
+  desarrollo_economico: "+4% Empleo",
+  juridica_general: "+3% Transparencia",
+  tic_innovacion: "+3% Transparencia",
+};
+
 const AREA_EFFECT: Record<string, Partial<Record<IndicatorId, number>>> = {
   salud: { salud: 4 },
   educacion: { educacion: 4 },

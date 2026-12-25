@@ -3,7 +3,7 @@ import { useState } from "react";
 const STEPS = [
   {
     title: "Tu mandato: 4 años, 16 trimestres",
-    body: "Cuida tres barras. Si llegan fuertes a la rendición de cuentas, el mandato se sostiene. Si se caen, cierras el cuatrienio débil.",
+    body: "Cuida Aprobación, Caja, Orden, Capital Político, Ley 617 y Riesgos. Si llegan fuertes a la rendición de cuentas, el mandato se sostiene.",
   },
   {
     title: "Qué haces en cada trimestre",
@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Avanza el trimestre y mira el impacto",
-    body: "Cuando termines las decisiones, pulsa Avanzar trimestre. El territorio, los medios y, cada año, la portada del periódico muestran el efecto.",
+    body: "Cuando termines las decisiones, pulsa Cerrar Trimestre. El territorio, los medios y, cada año, la portada del periódico muestran el efecto.",
   },
 ];
 
@@ -27,17 +27,17 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
         <p>{current.body}</p>
         {step === 0 && (
           <div className="howto-visual">
-            <div className="howto-bar"><strong>Aprobación ciudadana</strong><span>Qué tan contenta está la gente con tu gobierno.</span></div>
-            <div className="howto-bar"><strong>Finanzas / Presupuesto</strong><span>La caja y el tope legal de gasto. Sin plata, no hay obras.</span></div>
-            <div className="howto-bar"><strong>Estabilidad / Orden</strong><span>Seguridad y confianza. Si cae, llegan paros y crisis.</span></div>
+            <div className="howto-bar"><strong>Aprobación</strong><span>Qué tan contenta está la gente con tu gobierno.</span></div>
+            <div className="howto-bar"><strong>Caja</strong><span>La plata disponible. Sin caja, no hay obras ni refuerzos.</span></div>
+            <div className="howto-bar"><strong>Orden, Capital, Ley 617 y Riesgos</strong><span>El resto de la barra superior. El pie de página ya no repite estos números.</span></div>
           </div>
         )}
         {step === 1 && (
           <div className="howto-visual">
-            <div className="howto-step"><strong>1. Despacho y Crisis</strong><span>Responde audiencias y emergencias.</span></div>
-            <div className="howto-step"><strong>2. Obras y Contratos</strong><span>Lanza un proyecto y míralo construirse en el territorio.</span></div>
-            <div className="howto-step"><strong>3. Votación</strong><span>Lleva reformas al concejo, la asamblea o el Congreso.</span></div>
-            <div className="howto-step"><strong>Seguridad y servicios</strong><span>En esas pestañas mueves el pie de fuerza, el FONSET, las tarifas y los subsidios.</span></div>
+            <div className="howto-step"><strong>Despacho</strong><span>Mira el territorio, la crisis y las audiencias.</span></div>
+            <div className="howto-step"><strong>Obras y SECOP</strong><span>Lanza un proyecto y revisa la contratación.</span></div>
+            <div className="howto-step"><strong>Política</strong><span>Ahí están la votación, las reformas, los medios y el pasaporte.</span></div>
+            <div className="howto-step"><strong>Cerrar Trimestre</strong><span>El botón dorado de abajo cierra el turno cuando el checklist está listo.</span></div>
           </div>
         )}
         {step === 2 && (

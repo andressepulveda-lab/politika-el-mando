@@ -77,10 +77,12 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .brand strong { display: block; color: var(--gold); font-size: 15px; letter-spacing: 0.04em; }
 .brand small, .kicker, .fine, .fact small, .person span, .status-strip span { color: var(--muted); }
 .emblem { width: 34px; height: 34px; }
-.command-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.command-nav { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
 .command-nav button {
-  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 8px; white-space: nowrap;
 }
+.nav-icon { width: 16px; height: 16px; flex: none; }
 .command-nav button.on { color: var(--gold); border-bottom-color: var(--gold); background: none; }
 .command-meta { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .quarter-badge, .territory-pill, .pill {
@@ -94,7 +96,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 .breaking strong { letter-spacing: 0.08em; }
 
-.game { padding: 12px; display: grid; gap: 12px; padding-bottom: 92px; }
+.game { padding: 12px; display: grid; gap: 12px; padding-bottom: 112px; }
 .sala { display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(320px, 1.25fr) minmax(260px, 0.9fr); gap: 10px; align-items: start; }
 .sala-center, .sala-side, .stack { display: grid; gap: 10px; }
 .panel, .decision, .capsule, .fact, .news-card, .person {
@@ -143,7 +145,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .vote-decision .decision .primary { scroll-margin-bottom: 112px; scroll-margin-top: 16px; }
 .plaza-scene {
   position: relative; margin: 0; overflow: hidden; border-radius: 12px;
-  width: 100%; height: min(58vh, 520px); background: #0b1220; isolation: isolate;
+  width: 100%; height: min(42vh, 420px); background: #0b1220; isolation: isolate;
 }
 .plaza-scene img {
   width: 100%; height: 100%; object-fit: cover; display: block;
@@ -326,11 +328,49 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .passport-screen { display: grid; gap: 16px; justify-items: start; }
 
 .key-bars {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  padding: 10px 14px; background: #0b1220; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  padding: 8px 14px; background: #0b1220; border-bottom: 1px solid var(--line);
 }
 .key-bars span { display: block; color: var(--muted); font-size: 12px; }
-.key-bars strong { display: block; font-size: 20px; }
+.key-bars strong { display: block; font-size: 18px; }
+.next-step {
+  justify-self: start; border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1);
+  color: var(--sky); border-radius: 999px; padding: 8px 12px; font-weight: 700;
+}
+.toast {
+  position: fixed; right: 16px; bottom: 84px; z-index: 18;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px 12px; border-radius: 12px;
+  background: #0b1220; color: var(--ink); border: 1px solid rgba(234, 179, 8, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  animation: toast-in 180ms ease;
+  display: grid; gap: 6px;
+  pointer-events: none;
+}
+.toast strong { font-size: 13px; line-height: 1.35; }
+.toast span { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.toast em { font-style: normal; font-weight: 700; font-size: 13px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cabinet-tools { display: grid; gap: 8px; }
+.cabinet-tools input {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0f1724; color: var(--ink);
+}
+.cabinet-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.cabinet-card { display: grid; gap: 6px; align-content: start; }
+.cabinet-card.prioritized { border-color: rgba(34, 197, 94, 0.55); }
+.area-tag {
+  width: fit-content; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+  background: rgba(148, 163, 184, 0.16); color: var(--muted);
+}
+.area-salud, .tipo-ese_salud { background: rgba(239, 68, 68, 0.16); color: #fecaca; }
+.area-infraestructura_obras, .area-movilidad_transito, .tipo-transporte_movilidad { background: rgba(56, 189, 248, 0.16); color: #bae6fd; }
+.area-educacion, .tipo-instituto_deporte_cultura { background: rgba(234, 179, 8, 0.16); color: #fde68a; }
+.area-gobierno_seguridad { background: rgba(248, 113, 113, 0.16); color: #fecaca; }
+.area-hacienda_finanzas { background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
+.tipo-esp_servicios { background: rgba(56, 189, 248, 0.16); color: #bae6fd; }
+.tipo-vivienda_desarrollo { background: rgba(167, 139, 250, 0.18); color: #ddd6fe; }
+@media (min-width: 768px) { .cabinet-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .cabinet-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .key-bars.guide-target, .guiding .decision {
   outline: 2px solid var(--gold); outline-offset: 2px;
 }
@@ -342,9 +382,10 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .now-hint { margin: 0; color: var(--sky); font-weight: 600; }
 .command-nav button.pending { color: var(--gold); }
 .pending-dot {
-  display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%;
+  display: inline-block; width: 7px; height: 7px; margin-left: 2px; border-radius: 50%;
   background: var(--gold); box-shadow: 0 0 8px var(--gold);
 }
+.pending-dot.alert { background: var(--red); box-shadow: 0 0 8px var(--red); }
 .term { position: relative; display: inline-flex; align-items: center; gap: 4px; }
 .info {
   width: 18px; height: 18px; border-radius: 50%; padding: 0; border: 1px solid var(--sky);
@@ -378,9 +419,12 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 
 .status-strip {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 7;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  display: grid; grid-template-columns: minmax(160px, 0.8fr) minmax(220px, 1.4fr) auto; gap: 10px; align-items: center;
   padding: 10px 14px; background: #0b1220; border-top: 1px solid var(--line);
 }
+.turn-check { display: flex; flex-wrap: wrap; gap: 8px 12px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: 13px; }
+.turn-check .done { color: var(--green); }
+.turn-strip .primary { white-space: nowrap; }
 .status-strip strong { display: block; font-size: 16px; }
 .status-strip .tip { top: auto; bottom: calc(100% + 6px); }
 .causal-inspect { background: var(--card); border-radius: 10px; padding: 8px 10px; }
@@ -401,11 +445,12 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 
 @media (max-width: 1100px) {
-  .sala, .budget-grid, .cast, .featured, .status-strip, .role-grid, .territory-tools { grid-template-columns: 1fr; }
-  .key-bars { grid-template-columns: 1fr 1fr; }
+  .sala, .budget-grid, .cast, .featured, .role-grid, .territory-tools { grid-template-columns: 1fr; }
+  .key-bars { grid-template-columns: repeat(3, 1fr); }
   .command-meta { margin-left: 0; }
-  .status-strip { position: static; }
-  .game { padding-bottom: 16px; }
+  .status-strip, .turn-strip { grid-template-columns: 1fr; }
+  .game { padding-bottom: 188px; }
+  .turn-strip { padding-bottom: 12px; }
 }
 @media (max-width: 720px) {
   .title-screen { height: auto; min-height: 100dvh; overflow: auto; grid-template-rows: auto auto; align-content: start; }
@@ -420,7 +465,12 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .command { padding: 6px 10px; }
   .brand small { display: none; }
   .command-nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .command-nav button { padding: 6px 8px; font-size: 13px; white-space: nowrap; }
+  .command-nav button { padding: 8px 10px; font-size: 13px; white-space: nowrap; min-height: 42px; }
+  .key-bars { grid-template-columns: repeat(3, 1fr); }
+  .toast { bottom: 148px; right: 10px; }
+  .turn-strip { gap: 6px; padding: 8px 10px 10px; }
+  .turn-strip .primary { width: 100%; }
+  .game { padding-bottom: 168px; }
   .causal text { font-size: 12px; }
   .plaza-pin { width: 40px; min-height: 40px; }
   .plaza-scene { height: auto; aspect-ratio: 16 / 9; }

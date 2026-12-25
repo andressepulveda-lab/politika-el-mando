@@ -539,6 +539,7 @@ export function chooseCabildo(state: GameState, pickId: string): GameState {
   if (pickId === "agua") next.indicators.agua = clamp(next.indicators.agua + 3);
   if (pickId === "vias") next.indicators.vias = clamp(next.indicators.vias + 3);
   if (pickId === "jovenes") next.groups.jovenes = clamp(next.groups.jovenes + 5);
+  next.log.unshift(pickId === "agua" ? "Cabildo abierto: prioridad agua veredal." : pickId === "vias" ? "Cabildo abierto: prioridad vías terciarias." : "Cabildo abierto: prioridad jóvenes y educación.");
   next.phase = "periodico";
   return next;
 }
@@ -678,6 +679,28 @@ export function decideEntidad(
   action: "capital" | "auditoria" | "cobertura",
 ): GameState {
   const next = manageEntidad(hydrateGame(state, t), t, entidad, action);
+  refreshApproval(next);
+  return next;
+}
+
+export function decideExterior(state: GameState, choice: "comercio" | "frontera" | "cooperacion"): GameState {
+  const next = structuredClone(state);
+  if (next.kind !== "nacion") return next;
+  spendCapital(next);
+  learn(next, "exterior");
+  if (choice === "comercio") {
+    next.indicators.empleo = clamp(next.indicators.empleo + 3);
+    next.indicators.finanzas = clamp(next.indicators.finanzas + 2);
+    next.log.unshift("Cancillería abre una ronda comercial. El empleo y la caja nacional se mueven.");
+  } else if (choice === "frontera") {
+    next.indicators.seguridad = clamp(next.indicators.seguridad + 3);
+    next.indicators.confianza = clamp(next.indicators.confianza + 1);
+    next.log.unshift("La Presidencia coordina la frontera. Baja la tensión y sube el orden.");
+  } else {
+    next.indicators.confianza = clamp(next.indicators.confianza + 3);
+    next.treasury -= Math.round(next.annualIncome * 0.001);
+    next.log.unshift("Colombia firma cooperación internacional. Sube la confianza y se usa caja del PGN.");
+  }
   refreshApproval(next);
   return next;
 }

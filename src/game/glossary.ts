@@ -21,7 +21,7 @@ export const GLOSSARY = {
   },
   capital: {
     label: "Capital Político",
-    text: "Son tus puntos de acción del trimestre. Cada audiencia, obra o respuesta a medios gasta 1. Si se acaban, igual puedes avanzar el trimestre.",
+    text: "Son tus puntos de acción del trimestre. Cada audiencia, obra o respuesta a medios gasta 1. Si se acaban, igual puedes cerrar el trimestre.",
   },
   hemiciclo: {
     label: "Hemiciclo",
