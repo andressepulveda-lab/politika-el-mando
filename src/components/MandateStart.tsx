@@ -80,6 +80,7 @@ function RoleStep({
     <>
       <h1>Elige el cargo</h1>
       <p>Primero el mando. Después, el territorio que vas a gobernar.</p>
+      <p className="fine">Ejemplo: si el río crece junto a un puente, decides por dónde pasan las ambulancias y qué colegio abre como albergue. Luego vienen las siglas del cargo.</p>
       <div className="role-grid">
         {ROLES.map((role) => (
           <button key={role.id} className="role-card" onClick={() => onRole(role.id)}>

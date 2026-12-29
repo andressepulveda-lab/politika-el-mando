@@ -16,6 +16,8 @@ import { MapView } from "./components/MapView";
 import { SecurityBoard } from "./components/SecurityBoard";
 import { Term } from "./components/Term";
 import { UtilitiesBoard } from "./components/UtilitiesBoard";
+import { EmergencyPilot } from "./components/EmergencyPilot";
+import { openEmergency } from "./game/emergency";
 import { findTerritory, loadCatalog } from "./data";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
@@ -247,16 +249,20 @@ function TitleScreen({
         </picture>
       </div>
       <div className="title-dock">
+        <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
           <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
         </div>
-        <label className="reto-field" data-testid="start-challenge-code">
-          Código de reto (opcional)
-          <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
-          <span>Pegue un código como RET-76147-2026 para jugar el mismo escenario y comparar puntajes. También sirve un código de aula.</span>
-        </label>
+        <details className="reto-fold">
+          <summary>Jugar con código</summary>
+          <label className="reto-field" data-testid="start-challenge-code">
+            Código de reto (opcional)
+            <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
+            <span>Pegue un código como RET-76147-2026 para jugar el mismo escenario y comparar puntajes. También sirve un código de aula.</span>
+          </label>
+        </details>
       </div>
     </main>
   );
@@ -610,6 +616,16 @@ function Game({
                 )}
               </div>
               <div className="despacho-plaza">
+                {territory.kind === "municipio" && (
+                  <button
+                    type="button"
+                    className="cta-gold emergency-launch"
+                    data-testid="emergency-launch"
+                    onClick={() => onGame(openEmergency(game, territory))}
+                  >
+                    Emergencia en tu municipio
+                  </button>
+                )}
                 <Diorama territory={territory} game={game} onGame={commit} />
               </div>
               <div className="despacho-reto">
@@ -789,6 +805,10 @@ function Game({
         ))}
         <button className={moreOpen || tab === "gabinete" || tab === "seguridad" || tab === "servicios" ? "on" : ""} data-testid="thumb-more" onClick={() => setMoreOpen((open) => !open)}>Más</button>
       </nav>
+      {game.emergency?.open && territory.kind === "municipio" && (
+        <EmergencyPilot territory={territory} game={game} onGame={onGame} />
+      )}
+
       {moreOpen && (
         <div className="more-sheet" data-testid="more-sheet" role="dialog" aria-label="Más secciones">
           <button onClick={() => { setMoreOpen(false); onTab("gabinete"); }}>Gabinete</button>

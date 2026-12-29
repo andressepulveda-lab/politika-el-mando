@@ -232,6 +232,7 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     potAssisted: state.potAssisted ?? [],
     pacts: state.pacts ?? [],
     reformVote: state.reformVote ?? null,
+    emergency: state.emergency ?? null,
   };
   ensureLiving(next, t);
   ensureDrama(next, t);

@@ -337,6 +337,194 @@ export interface GameState {
     status: "pending" | "aprobado" | "rechazado";
     returnPhase?: GameState["phase"];
   } | null;
+  emergency?: EmergencyState | null;
+}
+
+export type EmergencyStep = "detectar" | "disenar" | "revisar" | "impacto" | "responder" | "informe";
+export type CrisisKind =
+  | "inundacion"
+  | "deslizamiento"
+  | "paro"
+  | "agua"
+  | "apagon"
+  | "dengue"
+  | "inseguridad"
+  | "desplazamiento"
+  | "basuras"
+  | "huecos"
+  | "mineria"
+  | "fiscal"
+  | "vendaval"
+  | "incendio";
+export type DivertSide = "norte" | "sur" | "oriente" | "occidente" | "alterna";
+
+export interface SituationAction {
+  id: string;
+  label: string;
+}
+
+export interface EmergencyMark {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  role: string;
+}
+
+export interface EmergencyPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface EmergencyPlan {
+  closeRisk: boolean;
+  shelterId: string | null;
+  shelterName: string | null;
+  route: EmergencyPoint[];
+  divert: DivertSide | null;
+  vehiclesNegotiated: boolean;
+  source: "mapa" | "orden" | "mixto";
+  actions: string[];
+  marks: EmergencyMark[];
+}
+
+export interface EmergencyEstimate {
+  cost: number;
+  extraMin: number;
+  travelMin: number;
+  baseMin: number;
+}
+
+export interface EmergencyReport {
+  families: number;
+  travelMin: number;
+  extraMin: number;
+  cost: number;
+  classDaysLost: number;
+  ending: "a_tiempo" | "aplazado";
+  approval: number;
+  summary: string;
+}
+
+export interface RouteStep {
+  id: string;
+  label: string;
+  norm: string;
+  help: string;
+  skipConsequence: string;
+}
+
+export interface DecisionOption {
+  id: "institucional" | "operativo" | "minimo";
+  title: string;
+  sacrifice: string;
+  costMin: number;
+  costMax: number;
+  cost: number;
+  timeMin: number;
+  timeMax: number;
+  peopleMin: number;
+  peopleMax: number;
+  legalRisk: "bajo" | "medio" | "alto";
+  trustMin: number;
+  trustMax: number;
+}
+
+export interface AttemptSnapshot {
+  attempt: number;
+  kind: CrisisKind;
+  strategy: string;
+  actions: string[];
+  routeDone: string[];
+  skipped: string[];
+  cost: number;
+  families: number;
+  travelMin: number;
+  approval: number;
+  legalFinding: string | null;
+  summary: string;
+}
+
+export interface DecisionNote {
+  day: number;
+  minute: number;
+  text: string;
+}
+
+export interface EmergencyCrisis {
+  kind: CrisisKind;
+  title: string;
+  riskName: string;
+  riskLat: number;
+  riskLng: number;
+  waterName: string | null;
+  roadName: string | null;
+  schoolName: string | null;
+  hospitalName: string | null;
+  coordinatorLine: string;
+  fictionalNote: string;
+  character: string;
+  characterRole: string;
+  designHint: string;
+  pressQuestion: string;
+  promiseAsker: string;
+  promiseText: string;
+  impactTimely: string;
+  impactDelayed: string;
+  required: string[];
+  actions: SituationAction[];
+  adaptNote: string | null;
+  peopleLabel: string;
+  timeLabel: string;
+  daysLabel: string;
+}
+
+export interface EmergencyState {
+  rulesVersion: string;
+  challengeCode: string;
+  territoryId: string;
+  seed: number;
+  rng: number;
+  budgetStart: number;
+  budget: number;
+  population: number;
+  approval: number;
+  day: number;
+  minute: number;
+  paused: boolean;
+  speed: 1 | 2 | 4;
+  step: EmergencyStep;
+  mapSource: "osm" | "aproximado" | "cargando";
+  mapNote: string;
+  fetchedAt: string | null;
+  crisis: EmergencyCrisis | null;
+  pendingKind: CrisisKind | null;
+  situationChoice: "semilla" | "jugador";
+  eligible: CrisisKind[];
+  plan: EmergencyPlan;
+  estimate: EmergencyEstimate | null;
+  routeDone: string[];
+  options: DecisionOption[];
+  chosenOption: DecisionOption["id"] | null;
+  legalFinding: string | null;
+  attempts: AttemptSnapshot[];
+  decisionLog: DecisionNote[];
+  charged: boolean;
+  delayed: boolean;
+  routeCut: boolean;
+  familiesArrived: number;
+  promise: { text: string; dueDay: number; kept: boolean | null; answer: string | null } | null;
+  pressAsked: boolean;
+  pressAnswer: string | null;
+  rectorAsked: boolean;
+  report: EmergencyReport | null;
+  orders: string[];
+  log: string[];
+  eventSeq: string[];
+  fired: string[];
+  open: boolean;
+  completed: boolean;
+  lastOrderHint: string | null;
 }
 
 export type LivingBuildingId = "salud" | "colegio" | "agua" | "via" | "cai" | "mercado" | "solar" | "parque";
