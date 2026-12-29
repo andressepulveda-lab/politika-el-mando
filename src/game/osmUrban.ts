@@ -122,6 +122,10 @@ function openDb(): Promise<IDBDatabase | null> {
   });
 }
 
+function mapReady(map: UrbanMap | null | undefined) {
+  return Boolean(map && map.source === "osm" && map.roads.length > 0 && !map.buildingsApprox && map.buildings.length >= 36);
+}
+
 async function readCache(divipola: string): Promise<UrbanMap | null> {
   const key = cacheKey(divipola);
   const hit = memory.get(key);
@@ -541,14 +545,19 @@ async function fetchOsm(territory: Territory, center: { lat: number; lng: number
       window.clearTimeout(timer);
       if (!data.elements?.length) throw new Error("Overpass vacío");
       const map = parseOverpass(territory.id, center, radiusM, data);
-      try {
+      const detailUrls = [url, ...ENDPOINTS.filter((item) => item !== url)];
+      for (const detailUrl of detailUrls) {
         const detailCtrl = new AbortController();
-        const detailTimer = window.setTimeout(() => detailCtrl.abort(), 16000);
-        const detail = await postOverpass(url, cityDetailQuery(center.lat, center.lng, radiusM), detailCtrl.signal);
-        window.clearTimeout(detailTimer);
-        attachCityDetail(map, detail);
-      } catch {
-        map.buildingsApprox = true;
+        const detailTimer = window.setTimeout(() => detailCtrl.abort(), 22000);
+        try {
+          const detail = await postOverpass(detailUrl, cityDetailQuery(center.lat, center.lng, radiusM), detailCtrl.signal);
+          window.clearTimeout(detailTimer);
+          attachCityDetail(map, detail);
+          if (!map.buildingsApprox) break;
+        } catch {
+          window.clearTimeout(detailTimer);
+          map.buildingsApprox = true;
+        }
       }
       return map;
     } catch (err) {
@@ -561,19 +570,22 @@ async function fetchOsm(territory: Territory, center: { lat: number; lng: number
 
 export async function loadUrbanMap(territory: Territory, muni: MuniMap | undefined, seed: number): Promise<UrbanMap> {
   const cached = await readCache(territory.id);
-  if (cached && cached.roads.length > 0 && Array.isArray(cached.buildings)) return cached;
+  if (cached && mapReady(cached)) return cached;
   const center = { lat: muni?.lat ?? territory.lat, lng: muni?.lng ?? territory.lon };
   const radiusM = radiusFor(territory);
   try {
     const osm = await fetchOsm(territory, center, radiusM);
     if (osm.sparse) {
+      if (cached && cached.roads.length > 0) return cached;
       const approx = buildApproxMap(territory, muni, seed);
       await writeCache(approx);
       return approx;
     }
+    if (osm.buildingsApprox && cached && cached.roads.length > 0 && !cached.buildingsApprox) return cached;
     await writeCache(osm);
     return osm;
   } catch {
+    if (cached && cached.roads.length > 0) return cached;
     const approx = buildApproxMap(territory, muni, seed);
     await writeCache(approx);
     return approx;

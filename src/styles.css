@@ -841,10 +841,54 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .emergency-stage { position: relative; min-height: 0; }
 .urban-iso { width: 100%; height: 100%; display: block; touch-action: none; background: #102033; }
 .city-desk { display: grid; gap: 8px; margin: 8px 0 12px; }
+.city-board {
+  position: fixed; inset: 0; z-index: 32; margin: 0;
+  display: grid; grid-template-rows: auto 1fr; background: #1a120c;
+}
+.city-board-bar {
+  display: flex; flex-wrap: nowrap; gap: 6px; align-items: center;
+  padding: 6px 8px; background: rgba(15, 23, 36, 0.92); border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.city-board-bar strong { margin-right: auto; white-space: nowrap; }
+@media (max-width: 520px) {
+  .city-board-bar { gap: 4px; padding: 4px 6px; }
+  .city-board-bar .chip { min-height: 32px; padding: 4px 7px; font-size: 12px; }
+}
+.city-board .city-stage { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.city-float-tools, .city-float-note, .city-float-sector, .city-tray, .city-dock {
+  position: absolute; z-index: 3;
+}
+.city-float-tools {
+  top: 46px; left: 8px; right: 8px;
+  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px;
+}
+.city-float-note { top: 92px; left: 8px; max-width: min(420px, calc(100% - 16px)); background: rgba(15, 23, 36, 0.82); padding: 6px 8px; border-radius: 10px; }
+.city-tray {
+  left: 8px; right: 8px; bottom: 58px; display: none;
+  max-height: 38dvh; overflow: auto; padding: 8px;
+  background: rgba(15, 23, 36, 0.94); border: 1px solid var(--line); border-radius: 14px;
+}
+.city-tray.open { display: grid; gap: 6px; }
+.city-float-sector { left: 8px; right: 8px; bottom: 58px; max-height: 28dvh; overflow: auto; }
+.city-dock {
+  left: 8px; right: 8px; bottom: 8px; display: flex; gap: 8px; justify-content: flex-end;
+}
+.city-board .city-canvas { background: #c4a574; }
+.city-dock button {
+  min-height: 40px; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(15, 23, 36, 0.92); color: var(--ink); padding: 6px 12px;
+}
+@media (min-width: 900px) {
+  .city-tray, .city-float-sector { left: auto; width: min(360px, 34vw); right: 8px; bottom: 58px; }
+}
 .city-toolbar, .city-works .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.city-works .chip { touch-action: none; user-select: none; }
 .city-stage { position: relative; height: min(68vh, 620px); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #8fbc6a; }
 .city-stage .city-canvas { width: 100%; height: 100%; }
 .city-preview, .city-sector { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.emergency-pilot .honesty-legend { padding: 3px 8px; font-size: 11px; }
+.emergency-top { padding: 4px 8px; }
 .living-lots { margin-top: 8px; }
 .living-lots summary { cursor: pointer; color: var(--gold); }
 .emergency-stage .city-canvas { width: 100%; height: 100%; }

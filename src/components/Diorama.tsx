@@ -120,6 +120,8 @@ export function Diorama({
             onAssistPot={(muniId, name) => onGame(assistPotMunicipality(game, territory, muniId, name))}
             onPact={(muniId, name, department) => onGame(pactGovernor(game, territory, muniId, name, department))}
             onGame={onGame}
+            onNight={setNight}
+            onExit={() => setVivo(false)}
           />
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>

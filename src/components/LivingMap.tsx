@@ -45,6 +45,8 @@ export function LivingMap({
   onAssistPot,
   onPact,
   onGame,
+  onNight,
+  onExit,
 }: {
   territory: Territory;
   game: GameState;
@@ -60,6 +62,8 @@ export function LivingMap({
   onAssistPot?: (muniId: string, name: string) => void;
   onPact?: (muniId: string, name: string, department: string) => void;
   onGame?: (game: GameState) => void;
+  onNight?: (night: boolean) => void;
+  onExit?: () => void;
 }) {
   const town = game.living;
   const [picked, setPicked] = useState<string | null>(null);
@@ -181,7 +185,7 @@ export function LivingMap({
       )}
 
       {territory.kind === "municipio" && (
-        <CityDesk territory={territory} game={game} night={night} onGame={onGame} />
+        <CityDesk territory={territory} game={game} night={night} onGame={onGame} onNight={onNight} onExit={onExit} />
       )}
       {territory.kind !== "municipio" && focusId && focusMap && (
         <CityDesk
@@ -190,6 +194,8 @@ export function LivingMap({
           night={night}
           readOnly
           cofinanced={(game.cofinanced ?? []).some((item) => item.id === focusId)}
+          onNight={onNight}
+          onExit={onExit}
         />
       )}
 

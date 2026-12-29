@@ -39,6 +39,8 @@ export function CityDesk({
   readOnly = false,
   cofinanced = false,
   onGame,
+  onNight,
+  onExit,
 }: {
   territory: Territory;
   game: GameState;
@@ -46,6 +48,8 @@ export function CityDesk({
   readOnly?: boolean;
   cofinanced?: boolean;
   onGame?: (game: GameState) => void;
+  onNight?: (night: boolean) => void;
+  onExit?: () => void;
 }) {
   const [map, setMap] = useState<UrbanMap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,8 +58,16 @@ export function CityDesk({
   const [sectorId, setSectorId] = useState<string | null>(null);
   const [workKind, setWorkKind] = useState<CityWorkKind | null>(null);
   const [lot, setLot] = useState<{ lat: number; lng: number } | null>(null);
+  const [panel, setPanel] = useState(false);
+  const [trayOpen, setTrayOpen] = useState(false);
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+  const [boardNight, setBoardNight] = useState(night);
+  const [board, setBoard] = useState(true);
   const canvasRef = useRef<CityHandle | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef(game);
+  const dragRef = useRef<{ kind: CityWorkKind; pointerId: number } | null>(null);
+  const droppedRef = useRef(false);
   gameRef.current = game;
 
   useEffect(() => {
@@ -76,6 +88,56 @@ export function CityDesk({
   }, [territory]);
 
   useEffect(() => {
+    const move = (event: PointerEvent) => {
+      if (!dragRef.current && !workKind) return;
+      setGhost({ x: event.clientX, y: event.clientY });
+    };
+    const touchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || (!dragRef.current && !workKind)) return;
+      setGhost({ x: touch.clientX, y: touch.clientY });
+    };
+    const finishAt = (clientX: number, clientY: number, pointerId?: number) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      if (pointerId != null && drag.pointerId !== pointerId) return;
+      dragRef.current = null;
+      setGhost(null);
+      const tray = document.querySelector<HTMLElement>("[data-testid='city-works']")?.getBoundingClientRect();
+      if (tray && clientX >= tray.left && clientX <= tray.right && clientY >= tray.top && clientY <= tray.bottom) return;
+      const stage = stageRef.current?.getBoundingClientRect();
+      if (!stage) return;
+      if (clientX < stage.left || clientX > stage.right || clientY < stage.top || clientY > stage.bottom) return;
+      const point = canvasRef.current?.dropAt(clientX, clientY);
+      if (!point) return;
+      droppedRef.current = true;
+      setWorkKind(drag.kind);
+      setLot(point);
+      setTrayOpen(true);
+    };
+    const finish = (event: PointerEvent) => finishAt(event.clientX, event.clientY, event.pointerId);
+    const touchEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      finishAt(touch.clientX, touch.clientY);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    window.addEventListener("touchmove", touchMove, { passive: true });
+    window.addEventListener("touchend", touchEnd);
+    window.addEventListener("touchcancel", touchEnd);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("touchmove", touchMove);
+      window.removeEventListener("touchend", touchEnd);
+      window.removeEventListener("touchcancel", touchEnd);
+    };
+  }, [workKind]);
+
+  useEffect(() => {
     if (!map || !onGame || readOnly) return;
     if (game.city?.divipola === map.divipola && game.city.sectors.length > 0) return;
     onGame(ensureCity(game, map));
@@ -85,20 +147,42 @@ export function CityDesk({
   const sector = city?.sectors.find((item) => item.id === sectorId) ?? null;
   const preview = map && workKind && lot ? previewWork(game, map, workKind, lot.lat, lot.lng) : null;
   const rainy = game.climate === "nina" || game.mood === "tension";
+  const nightOn = onNight ? night : boardNight;
+
+  if (!board) {
+    return <button type="button" className="primary" data-testid="city-reopen" onClick={() => setBoard(true)}>Abrir ciudad</button>;
+  }
 
   return (
-    <section className="city-desk" data-testid="city-desk">
-      <div className="city-toolbar">
-        {LAYERS.map((item) => (
-          <button key={item.id} type="button" className={layer === item.id ? "chip on" : "chip"} data-testid={`city-layer-${item.id}`} onClick={() => setLayer(item.id)}>
-            {item.label}
-          </button>
-        ))}
-        <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
-      </div>
-      {sourceOpen && map && <p className="fine" data-testid="city-source-note">{layerNote(layer, map)}</p>}
-      {map?.buildingsApprox && <p className="fine" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
-      <div className="city-stage">
+    <section className="city-desk city-board" data-testid="city-desk">
+      <header className="city-board-bar">
+        <strong>{territory.name}</strong>
+        <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
+        <button type="button" className={nightOn ? "chip on" : "chip"} data-testid="city-night" onClick={() => { setBoardNight(true); onNight?.(true); }}>Noche</button>
+        <button type="button" className="chip" data-testid="city-zoom-out" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
+        <button type="button" className="chip" data-testid="city-zoom-in" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
+        <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => setPanel((value) => !value)}>{panel ? "Plegar" : "Capas"}</button>
+        <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
+      </header>
+      {panel && (
+        <div className="city-toolbar city-float-tools">
+          {LAYERS.map((item) => (
+            <button key={item.id} type="button" className={layer === item.id ? "chip on" : "chip"} data-testid={`city-layer-${item.id}`} onClick={() => setLayer(item.id)}>
+              {item.label}
+            </button>
+          ))}
+          <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
+        </div>
+      )}
+      {sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
+      {map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
+      <div
+        className="city-stage"
+        ref={stageRef}
+        onPointerMove={(event) => {
+          if (workKind) setGhost({ x: event.clientX, y: event.clientY });
+        }}
+      >
         {!map && !error && <div className="emergency-loading">Cargando la cabecera…</div>}
         {error && <div className="emergency-loading">{error}</div>}
         {map && (
@@ -107,11 +191,14 @@ export function CityDesk({
             map={map}
             game={game}
             city={city}
-            night={night}
+            night={nightOn}
             rain={rainy}
             layer={layer}
             readOnly={readOnly}
             cofinanced={cofinanced}
+            placing={Boolean(workKind) && !readOnly}
+            ghost={ghost}
+            ghostKind={workKind}
             onTap={(point) => {
               if (!city) return;
               if (workKind && !readOnly) {
@@ -125,24 +212,39 @@ export function CityDesk({
         )}
       </div>
       {!readOnly && (
-        <div className="city-works" data-testid="city-works">
+        <div className={`city-works city-tray ${trayOpen || workKind ? "open" : ""}`} data-testid="city-works">
           <p className="kicker">Obras del mapa · mismo sistema que SECOP</p>
           <div className="chip-row">
             {CITY_WORKS.map((item) => (
               <button
                 key={item.kind}
                 type="button"
-                draggable
                 className={workKind === item.kind ? "chip on" : "chip"}
                 data-testid={`city-work-${item.kind}`}
-                onClick={() => { setWorkKind(item.kind); setLot(null); }}
-                onDragStart={() => setWorkKind(item.kind)}
+                onClick={() => {
+                  if (droppedRef.current) {
+                    droppedRef.current = false;
+                    return;
+                  }
+                  setWorkKind(item.kind);
+                  setLot(null);
+                  setTrayOpen(true);
+                }}
+                onPointerDown={(event) => {
+                  droppedRef.current = false;
+                  dragRef.current = { kind: item.kind, pointerId: event.pointerId };
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  setWorkKind(item.kind);
+                  setLot(null);
+                  setTrayOpen(true);
+                  setGhost({ x: event.clientX, y: event.clientY });
+                }}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <p className="fine">Elija una obra y toque un lote. Arrastrar también sirve en escritorio.</p>
+          <p className="fine">Arrastre la obra hasta un lote marcado, o tóquela y luego toque el lote.</p>
           {preview && workKind && lot && map && (
             <article className="city-preview" data-testid="city-work-preview">
               <strong>Antes de aprobar</strong>
@@ -171,8 +273,13 @@ export function CityDesk({
         </div>
       )}
       {readOnly && cofinanced && <p className="pot-ok" data-testid="city-cofinanced">Esta ciudad muestra la obra cofinanciada. Vista de solo lectura.</p>}
+      <div className="city-dock">
+        <button type="button" onClick={() => { setBoard(false); onExit?.(); document.querySelectorAll<HTMLButtonElement>("[data-testid='thumb-nav'] button").forEach((button) => { if (button.textContent === "Gabinete") button.click(); }); }}>Gabinete</button>
+        <button type="button" data-testid="city-dock-obras" onClick={() => setTrayOpen((value) => !value)}>Obras</button>
+        <button type="button" onClick={() => { setBoard(false); onExit?.(); document.querySelectorAll<HTMLButtonElement>("[data-testid='thumb-nav'] button").forEach((button) => { if (button.textContent === "Política") button.click(); }); }}>Prensa</button>
+      </div>
       {sector && city && (
-        <article className="city-sector" data-testid="city-sector">
+        <article className="city-sector city-float-sector" data-testid="city-sector">
           <strong>{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
           <span>Necesidad: {sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
