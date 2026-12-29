@@ -34,7 +34,7 @@ import { BANK, SITUATION_LABEL } from "../game/situations";
 import { routeFor, skippedSteps } from "../game/ruta";
 import { downloadDecisionReport, printDecisionReport } from "../game/decisionReport";
 import type { CrisisKind, GameState, Territory } from "../types";
-import { UrbanIsoMap } from "./UrbanIsoMap";
+import { CityCanvas, type CityHandle } from "./CityCanvas";
 
 type Tray = "orden" | "gabinete" | "obras" | "prensa" | null;
 
@@ -62,6 +62,7 @@ export function EmergencyPilot({
   const [help, setHelp] = useState<string | null>(null);
   const gameRef = useRef(game);
   const mapRef = useRef(map);
+  const cityRef = useRef<CityHandle | null>(null);
   gameRef.current = game;
   mapRef.current = map;
 
@@ -98,6 +99,18 @@ export function EmergencyPilot({
   const night = Boolean(em && (em.minute >= 18 * 60 || em.minute < 6 * 60));
   const rain = Boolean(em?.crisis && (em.crisis.kind === "inundacion" || em.crisis.kind === "deslizamiento" || em.crisis.kind === "vendaval"));
   const schools = useMemo(() => map?.pois.filter((poi) => poi.kind === "school") ?? [], [map]);
+  useEffect(() => {
+    if (!map || !em?.crisis) return;
+    const timer = window.setTimeout(() => {
+      const shot = cityRef.current?.capture();
+      if (!shot) return;
+      const current = gameRef.current.emergency;
+      if (!current) return;
+      if (!current.mapBefore) onGame({ ...gameRef.current, emergency: { ...current, mapBefore: shot } });
+      else if (current.step === "informe" && !current.mapAfter) onGame({ ...gameRef.current, emergency: { ...current, mapAfter: shot } });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [map, em?.crisis, em?.step, onGame]);
   const nightForce = Boolean(em?.crisis?.kind === "apagon") || night;
   const speechOk = typeof window !== "undefined" && Boolean((window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as Window & { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
 
@@ -158,16 +171,17 @@ export function EmergencyPilot({
         {!map && <div className="emergency-loading" data-testid="emergency-loading">Cargando cabecera y ficha OSM…</div>}
         {loadError && <div className="emergency-loading">{loadError}</div>}
         {map && em.crisis && (
-          <UrbanIsoMap
+          <CityCanvas
+            ref={cityRef}
             map={map}
+            game={game}
+            city={game.city}
             crisis={em.crisis}
             plan={em.plan}
             night={nightForce}
             rain={rain}
             paused={em.paused}
-            speed={em.speed}
             routeCut={em.routeCut}
-            families={em.familiesArrived}
             focusRisk={em.step === "detectar"}
             onRoad={(point) => {
               if (em.step === "detectar" || em.step === "disenar" || em.step === "revisar") commit(traceClick(game, map, point));
@@ -314,6 +328,8 @@ export function EmergencyPilot({
         {em.step === "informe" && em.report && (
           <article className="emergency-card" data-testid="step-informe">
             <h2>Informe de la emergencia</h2>
+            {em.mapBefore && <img alt="Ciudad antes" src={em.mapBefore} data-testid="map-before" style={{ width: "100%", borderRadius: 8 }} />}
+            {em.mapAfter && <img alt="Ciudad después" src={em.mapAfter} data-testid="map-after" style={{ width: "100%", borderRadius: 8 }} />}
             {em.attempts.length >= 2 && (
               <div className="attempt-compare" data-testid="attempt-compare">
                 <strong>Comparación de ensayos</strong>

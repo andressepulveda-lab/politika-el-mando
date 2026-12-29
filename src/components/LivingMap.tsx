@@ -26,6 +26,7 @@ import {
   type PotRecord,
 } from "../game/territorio";
 import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
+import { CityDesk, cityTerritory } from "./CityDesk";
 
 type MapMode = "obras" | "suelo";
 
@@ -43,6 +44,7 @@ export function LivingMap({
   onCofinance,
   onAssistPot,
   onPact,
+  onGame,
 }: {
   territory: Territory;
   game: GameState;
@@ -57,6 +59,7 @@ export function LivingMap({
   onCofinance?: (muniId: string, name: string, kind: "via" | "hospital" | "acueducto") => void;
   onAssistPot?: (muniId: string, name: string) => void;
   onPact?: (muniId: string, name: string, department: string) => void;
+  onGame?: (game: GameState) => void;
 }) {
   const town = game.living;
   const [picked, setPicked] = useState<string | null>(null);
@@ -177,6 +180,21 @@ export function LivingMap({
         />
       )}
 
+      {territory.kind === "municipio" && (
+        <CityDesk territory={territory} game={game} night={night} onGame={onGame} />
+      )}
+      {territory.kind !== "municipio" && focusId && focusMap && (
+        <CityDesk
+          territory={cityTerritory(territory, focusId, focusMap.nombre, focusMap.lat, focusMap.lng)}
+          game={game}
+          night={night}
+          readOnly
+          cofinanced={(game.cofinanced ?? []).some((item) => item.id === focusId)}
+        />
+      )}
+
+      <details className="living-lots">
+        <summary>Lotes del Territorio Vivo</summary>
       <div className="living-board">
         <div className="living-canvas">
           {maps && territory.kind === "municipio" && focusMap && (
@@ -297,6 +315,7 @@ export function LivingMap({
           )}
         </div>
       </div>
+      </details>
 
       <article className={`pot-ficha ${!pots ? "pot-skeleton" : ""}`} data-testid="pot-ficha">
         <p className="kicker">Instrumento de ordenamiento · Ley 388</p>

@@ -117,7 +117,10 @@ export type ProjectKind =
   | "colegio"
   | "solar"
   | "camaras"
-  | "ptar";
+  | "ptar"
+  | "parque"
+  | "cai"
+  | "mercado";
 
 export type ProjectStage = "licitacion" | "obra" | "terminada" | "elefante";
 export type ContractMethod = "licitacion" | "abreviada" | "directa";
@@ -338,6 +341,7 @@ export interface GameState {
     returnPhase?: GameState["phase"];
   } | null;
   emergency?: EmergencyState | null;
+  city?: import("./game/citySim").CityState | null;
 }
 
 export type EmergencyStep = "detectar" | "disenar" | "revisar" | "impacto" | "responder" | "informe";
@@ -525,6 +529,8 @@ export interface EmergencyState {
   open: boolean;
   completed: boolean;
   lastOrderHint: string | null;
+  mapBefore?: string | null;
+  mapAfter?: string | null;
 }
 
 export type LivingBuildingId = "salud" | "colegio" | "agua" | "via" | "cai" | "mercado" | "solar" | "parque";

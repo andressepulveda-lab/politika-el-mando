@@ -668,6 +668,7 @@ function Game({
                 onCofinance={(muniId, name, kind) => commit(cofinanceMunicipality(game, territory, muniId, name, kind))}
                 onAssistPot={(muniId, name) => commit(assistPotMunicipality(game, territory, muniId, name))}
                 onPact={(muniId, name, department) => commit(pactGovernor(game, territory, muniId, name, department))}
+                onGame={commit}
               />
             </section>
           </div>

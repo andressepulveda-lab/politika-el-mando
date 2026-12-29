@@ -62,6 +62,9 @@ export const PROJECTS: { kind: ProjectKind; name: string; share: number; unlock?
   { kind: "solar", name: "Paneles solares comunitarios", share: 0.05, effect: { ambiente: 6, empleo: 2 } },
   { kind: "camaras", name: "Cámaras y alumbrado", share: 0.04, effect: { seguridad: 6 } },
   { kind: "ptar", name: "Planta de tratamiento", share: 0.1, unlock: "pot", effect: { agua: 6, ambiente: 7 } },
+  { kind: "parque", name: "Parque de barrio", share: 0.03, effect: { ambiente: 4, aprobacion: 2 } },
+  { kind: "cai", name: "CAI de barrio", share: 0.04, effect: { seguridad: 5 } },
+  { kind: "mercado", name: "Plaza de mercado", share: 0.05, effect: { empleo: 4, equidad: 2 } },
 ];
 
 export const REFORMS = [

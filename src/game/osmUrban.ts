@@ -1,7 +1,7 @@
 import type { Territory } from "../types";
 import type { MuniMap } from "./territorio";
 
-export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "townhall";
+export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "townhall" | "church";
 
 export interface UrbanRoad {
   id: string;
@@ -35,6 +35,27 @@ export interface UrbanBlock {
   tone: number;
 }
 
+export interface UrbanBuilding {
+  id: string;
+  coords: [number, number][];
+  levels: number;
+  use: "residential" | "commercial" | "industrial" | "civic" | "church";
+  name: string | null;
+}
+
+export interface UrbanLanduse {
+  id: string;
+  kind: "residential" | "commercial" | "industrial" | "farmland" | "park";
+  coords: [number, number][];
+}
+
+export interface UrbanPlace {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 export interface UrbanMap {
   divipola: string;
   source: "osm" | "aproximado";
@@ -48,11 +69,15 @@ export interface UrbanMap {
   pois: UrbanPoi[];
   blocks: UrbanBlock[];
   sparse: boolean;
+  buildings: UrbanBuilding[];
+  landuses: UrbanLanduse[];
+  places: UrbanPlace[];
+  buildingsApprox: boolean;
 }
 
 const CACHE_DB = "politika-osm-urban";
 const CACHE_STORE = "cabeceras";
-const CACHE_VER = "v3";
+const CACHE_VER = "v4";
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
@@ -221,6 +246,7 @@ function poiKind(tags: Record<string, string>): PoiKind | null {
   if (tags.amenity === "police") return "police";
   if (tags.amenity === "townhall") return "townhall";
   if (tags.place === "square" || tags.leisure === "park" || tags.amenity === "marketplace") return "square";
+  if (tags.amenity === "place_of_worship" || tags.building === "church" || tags.building === "cathedral") return "church";
   return null;
 }
 
@@ -231,6 +257,7 @@ function fallbackName(kind: PoiKind) {
   if (kind === "fire") return "Estación de bomberos";
   if (kind === "police") return "Estación de policía";
   if (kind === "townhall") return "Alcaldía";
+  if (kind === "church") return "Iglesia";
   return "Plaza";
 }
 
@@ -318,9 +345,96 @@ function parseOverpass(divipola: string, center: { lat: number; lng: number }, r
     pois,
     blocks: [],
     sparse,
+    buildings: [],
+    landuses: [],
+    places: [],
+    buildingsApprox: true,
   };
   map.blocks = makeBlocks(map, hash32(divipola));
   return map;
+}
+
+function buildingUse(tags: Record<string, string>): UrbanBuilding["use"] {
+  const b = tags.building ?? "";
+  if (b === "church" || b === "cathedral" || tags.amenity === "place_of_worship") return "church";
+  if (b === "commercial" || b === "retail" || b === "office" || tags.shop) return "commercial";
+  if (b === "industrial" || b === "warehouse") return "industrial";
+  if (b === "school" || b === "hospital" || b === "civic" || b === "public") return "civic";
+  return "residential";
+}
+
+function landKind(tags: Record<string, string>): UrbanLanduse["kind"] | null {
+  if (tags.leisure === "park") return "park";
+  if (tags.landuse === "residential") return "residential";
+  if (tags.landuse === "commercial" || tags.landuse === "retail") return "commercial";
+  if (tags.landuse === "industrial") return "industrial";
+  if (tags.landuse === "farmland" || tags.landuse === "farm") return "farmland";
+  return null;
+}
+
+function attachCityDetail(map: UrbanMap, data: OverpassResponse) {
+  const buildings: UrbanBuilding[] = [];
+  const landuses: UrbanLanduse[] = [];
+  const places: UrbanPlace[] = [];
+  for (const el of data.elements ?? []) {
+    const tags = el.tags ?? {};
+    if (el.type === "way" && tags.building && el.geometry && el.geometry.length >= 3) {
+      const levels = Math.max(1, Math.min(8, Number(tags["building:levels"] ?? (buildingUse(tags) === "commercial" ? 3 : 2)) || 2));
+      buildings.push({
+        id: `b${el.id}`,
+        coords: wayCoords(el),
+        levels,
+        use: buildingUse(tags),
+        name: tags.name ?? null,
+      });
+    }
+    const kind = landKind(tags);
+    if (el.type === "way" && kind && el.geometry && el.geometry.length >= 3) {
+      landuses.push({ id: `l${el.id}`, kind, coords: wayCoords(el) });
+    }
+    if ((tags.place === "neighbourhood" || tags.place === "suburb") && tags.name) {
+      if (el.type === "node" && el.lat != null && el.lon != null) {
+        places.push({ id: `p${el.id}`, name: tags.name, lat: el.lat, lng: el.lon });
+      } else if (el.geometry?.length) {
+        const c = centroid(wayCoords(el));
+        places.push({ id: `p${el.id}`, name: tags.name, lat: c.lat, lng: c.lng });
+      }
+    }
+    if (poiKind(tags) === "church") {
+      const already = map.pois.some((poi) => poi.id === `n${el.id}` || poi.id === `w${el.id}`);
+      if (!already && el.type === "node" && el.lat != null && el.lon != null) {
+        map.pois.push({ id: `n${el.id}`, kind: "church", name: tags.name ?? "Iglesia", lat: el.lat, lng: el.lon });
+      } else if (!already && el.geometry?.length) {
+        const c = centroid(wayCoords(el));
+        map.pois.push({ id: `w${el.id}`, kind: "church", name: tags.name ?? "Iglesia", lat: c.lat, lng: c.lng });
+      }
+    }
+  }
+  buildings.sort((a, b) => {
+    const ca = centroid(a.coords);
+    const cb = centroid(b.coords);
+    return metersBetween(map.center, ca) - metersBetween(map.center, cb);
+  });
+  map.buildings = buildings.slice(0, 1400);
+  map.landuses = landuses.slice(0, 180);
+  map.places = places.slice(0, 24);
+  map.buildingsApprox = map.buildings.length < 36;
+}
+
+function cityDetailQuery(lat: number, lng: number, radius: number) {
+  const r = Math.min(radius, 2600);
+  return `[out:json][timeout:28];
+(
+  way["building"](around:${r},${lat},${lng});
+  way["landuse"~"residential|commercial|industrial|farmland|retail"](around:${r},${lat},${lng});
+  way["leisure"="park"](around:${r},${lat},${lng});
+  node["place"~"neighbourhood|suburb"](around:${radius},${lat},${lng});
+  way["place"~"neighbourhood|suburb"](around:${radius},${lat},${lng});
+  node["amenity"="place_of_worship"](around:${radius},${lat},${lng});
+  way["amenity"="place_of_worship"](around:${radius},${lat},${lng});
+  way["building"~"church|cathedral"](around:${radius},${lat},${lng});
+);
+out geom;`;
 }
 
 function pointInRing(lng: number, lat: number, ring: [number, number][]) {
@@ -406,8 +520,13 @@ export function buildApproxMap(territory: Territory, muni: MuniMap | undefined, 
     pois,
     blocks: [],
     sparse: true,
+    buildings: [],
+    landuses: [],
+    places: [],
+    buildingsApprox: true,
   };
   map.blocks = makeBlocks(map, seed || Math.floor(next() * 1e9));
+  map.pois.push({ id: "church", kind: "church", name: "Iglesia de la plaza (aproximada)", lat: center.lat + 0.00035, lng: center.lng + 0.0002 });
   return map;
 }
 
@@ -421,7 +540,17 @@ async function fetchOsm(territory: Territory, center: { lat: number; lng: number
       const data = await postOverpass(url, query, ctrl.signal);
       window.clearTimeout(timer);
       if (!data.elements?.length) throw new Error("Overpass vacío");
-      return parseOverpass(territory.id, center, radiusM, data);
+      const map = parseOverpass(territory.id, center, radiusM, data);
+      try {
+        const detailCtrl = new AbortController();
+        const detailTimer = window.setTimeout(() => detailCtrl.abort(), 16000);
+        const detail = await postOverpass(url, cityDetailQuery(center.lat, center.lng, radiusM), detailCtrl.signal);
+        window.clearTimeout(detailTimer);
+        attachCityDetail(map, detail);
+      } catch {
+        map.buildingsApprox = true;
+      }
+      return map;
     } catch (err) {
       window.clearTimeout(timer);
       lastError = err;
@@ -432,7 +561,7 @@ async function fetchOsm(territory: Territory, center: { lat: number; lng: number
 
 export async function loadUrbanMap(territory: Territory, muni: MuniMap | undefined, seed: number): Promise<UrbanMap> {
   const cached = await readCache(territory.id);
-  if (cached && cached.roads.length > 0) return cached;
+  if (cached && cached.roads.length > 0 && Array.isArray(cached.buildings)) return cached;
   const center = { lat: muni?.lat ?? territory.lat, lng: muni?.lng ?? territory.lon };
   const radiusM = radiusFor(territory);
   try {

@@ -1,3 +1,4 @@
+import { tickCity } from "./citySim";
 import { clamp, cop } from "../format";
 import type {
   Audience,
@@ -233,6 +234,7 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     pacts: state.pacts ?? [],
     reformVote: state.reformVote ?? null,
     emergency: state.emergency ?? null,
+    city: state.city ?? null,
   };
   ensureLiving(next, t);
   ensureDrama(next, t);
@@ -953,6 +955,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   const finishedBefore = new Set(next.projects.filter((project) => project.stage === "terminada").map((project) => project.id));
   tickProjects(next);
   tickLiving(next, t);
+  tickCity(next);
   const inaugurated = next.projects.find((project) => project.stage === "terminada" && !finishedBefore.has(project.id));
   if (inaugurated) {
     next.inauguration = inaugurated.name;

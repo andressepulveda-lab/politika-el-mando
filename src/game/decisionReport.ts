@@ -54,6 +54,9 @@ export function buildDecisionHtml(em: EmergencyState, t: Territory) {
     <li>Mapa: ${esc(em.mapNote)} · consulta ${esc(em.fetchedAt ?? "sin fecha")}</li>
     <li>Lugar de la situación: ${esc(crisis?.riskName ?? "sin lugar")} · ${esc(crisis?.waterName ?? crisis?.roadName ?? "")}</li>
   </ul>
+  <h2>Antes y después en el mapa</h2>
+  ${em.mapBefore ? `<p>Antes</p><img alt="Mapa antes" src="${em.mapBefore}" style="max-width:100%"/>` : "<p>Sin captura del antes.</p>"}
+  ${em.mapAfter ? `<p>Después</p><img alt="Mapa después" src="${em.mapAfter}" style="max-width:100%"/>` : "<p>Sin captura del después.</p>"}
   <h2>Situación ensayada</h2>
   <p>${esc(crisis ? SITUATION_LABEL[crisis.kind] : "Situación")} · ${esc(crisis?.title ?? "")}</p>
   <p>${esc(crisis?.coordinatorLine ?? "")}</p>

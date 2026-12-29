@@ -119,6 +119,7 @@ export function Diorama({
             onCofinance={(muniId, name, kind) => onGame(cofinanceMunicipality(game, territory, muniId, name, kind))}
             onAssistPot={(muniId, name) => onGame(assistPotMunicipality(game, territory, muniId, name))}
             onPact={(muniId, name, department) => onGame(pactGovernor(game, territory, muniId, name, department))}
+            onGame={onGame}
           />
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>

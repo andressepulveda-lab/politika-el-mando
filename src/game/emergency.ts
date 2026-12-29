@@ -133,6 +133,8 @@ export function createEmergency(game: GameState, t: Territory): EmergencyState {
     open: true,
     completed: false,
     lastOrderHint: null,
+    mapBefore: null,
+    mapAfter: null,
   };
 }
 
