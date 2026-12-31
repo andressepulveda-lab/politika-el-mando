@@ -342,6 +342,16 @@ export interface GameState {
   } | null;
   emergency?: EmergencyState | null;
   city?: import("./game/citySim").CityState | null;
+  cards?: { id: string; title: string; detail: string }[];
+  cardPick?: string | null;
+  forecast?: "neutro" | "nina" | "nino" | null;
+  forecastNote?: string | null;
+  forecastReady?: boolean;
+  rescueOffer?: "findeter" | "cofinanciacion" | null;
+  rescueUsed?: boolean;
+  rescueDebt?: number;
+  synergyOn?: boolean;
+  scoreTrail?: number[];
 }
 
 export type EmergencyStep = "detectar" | "disenar" | "revisar" | "impacto" | "responder" | "informe";

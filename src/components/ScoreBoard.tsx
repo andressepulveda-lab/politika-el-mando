@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { rankGapText } from "../game/agenda";
 import { challengeCodeFor, mandateScore, readRuns, rememberRun, type RunRecord } from "../game/score";
 import type { GameState, Territory } from "../types";
 
@@ -11,7 +12,27 @@ export function ScoreBoard({ game, territory }: { game: GameState; territory: Te
   useEffect(() => {
     rememberRun(game, territory, `${territory.name}: ${score.rank}`);
     setRuns(readRuns());
+    const key = `politika-ghost-${territory.id}-${game.challengeCode || challengeCodeFor(territory.id)}`;
+    const trail = game.scoreTrail ?? [];
+    if (trail.length) {
+      try {
+        const previous = JSON.parse(localStorage.getItem(key) || "null") as number[] | null;
+        const previousBest = previous?.[previous.length - 1] ?? -1;
+        if (!previous || trail[trail.length - 1] >= previousBest) localStorage.setItem(key, JSON.stringify(trail));
+      } catch {
+        /* el fantasma es local */
+      }
+    }
   }, [game, territory, score.rank, score.total]);
+
+  const ghost = (() => {
+    try {
+      const key = `politika-ghost-${territory.id}-${game.challengeCode || challengeCodeFor(territory.id)}`;
+      return JSON.parse(localStorage.getItem(key) || "null") as number[] | null;
+    } catch {
+      return null;
+    }
+  })();
 
   function copyCode() {
     void navigator.clipboard?.writeText(code).then(() => {
@@ -26,8 +47,10 @@ export function ScoreBoard({ game, territory }: { game: GameState; territory: Te
         <div>
           <p className="kicker">Puntaje de mandato</p>
           <h2>{score.total} / 1.000 · {score.rank}</h2>
+          <p className="fine" data-testid="rank-gap">{rankGapText(score.total)}</p>
         </div>
       </header>
+      <GhostTrail current={game.scoreTrail ?? []} ghost={ghost} />
       <ul className="pillar-list">
         {score.pillars.map((pillar) => (
           <li key={pillar.id}>
@@ -53,6 +76,22 @@ export function ScoreBoard({ game, territory }: { game: GameState; territory: Te
       </div>
       <button className="primary" onClick={() => downloadScoreCard(game, territory)}>Descargar tarjeta de puntaje</button>
     </section>
+  );
+}
+
+function GhostTrail({ current, ghost }: { current: number[]; ghost: number[] | null }) {
+  if (!current.length && !ghost?.length) return null;
+  const points = (trail: number[]) => trail.map((value, index) => `${8 + index * 18},${72 - value / 16}`).join(" ");
+  const gap = ghost?.length && current.length ? current[current.length - 1] - ghost[Math.min(current.length, ghost.length) - 1] : null;
+  return (
+    <div className="ghost-trail" data-testid="ghost-trail">
+      <p className="kicker">Contra tu mejor partida</p>
+      <svg viewBox="0 0 300 80" role="img" aria-label="Puntaje actual frente a la mejor partida">
+        {ghost && ghost.length > 1 && <polyline fill="none" stroke="#94a3b8" strokeWidth="2" points={points(ghost)} />}
+        {current.length > 1 && <polyline fill="none" stroke="#EAB308" strokeWidth="2.5" points={points(current)} />}
+      </svg>
+      <p className="fine">{gap == null ? "La línea gris es tu mejor partida anterior." : gap >= 0 ? `Vas ${gap} puntos por delante de tu fantasma.` : `Vas ${Math.abs(gap)} puntos detrás de tu fantasma.`}</p>
+    </div>
   );
 }
 

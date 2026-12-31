@@ -36,6 +36,8 @@ import { answerDebate, maybeStartDebate } from "./debate";
 import { challengeCodeFor } from "./score";
 import { createLiving, ensureLiving, harvestLiving, settlePotVote, tickLiving } from "./living";
 import { REGLA_META, REGLA_START, deficitOf, fiscalOver, fiscalRatio } from "./fiscal";
+import { applySynergy, chooseCard, dealCards, offerRescue, payRescueDebt, projectShare, projectSpeed, setForecast, takeForecast } from "./agenda";
+import { mandateScore } from "./score";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -238,6 +240,8 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
   };
   ensureLiving(next, t);
   ensureDrama(next, t);
+  if (!next.cards?.length && next.phase === "briefing") dealCards(next);
+  if (next.forecast == null && next.phase === "briefing") setForecast(next);
   if ((next.feed ?? []).length === 0) seedFeed(next, t);
   refreshChallenge(next);
   return next;
@@ -251,8 +255,9 @@ function learn(state: GameState, key: string) {
 }
 
 function openQuarter(state: GameState, t: Territory) {
-  const roll = nextRng(state);
-  state.climate = roll > 0.82 ? "nina" : roll < 0.16 ? "nino" : "neutro";
+  const announced = takeForecast(state);
+  const roll = announced ? 0.5 : nextRng(state);
+  state.climate = announced ?? (roll > 0.82 ? "nina" : roll < 0.16 ? "nino" : "neutro");
   state.crisis = null;
   if (state.climate === "nina") {
     state.crisis = "La Niña: lluvias, crecientes y vías terciarias en riesgo.";
@@ -303,6 +308,9 @@ function openQuarter(state: GameState, t: Territory) {
   state.headlines = buildHeadlines(state, t);
   state.mediaAnswered = false;
   state.phase = "briefing";
+  dealCards(state);
+  setForecast(state);
+  offerRescue(state);
   state.politicalCapital = 4;
   state.mood = state.indicators.aprobacion < 38 ? "paro" : state.indicators.aprobacion < 48 ? "tension" : "calma";
   if (state.debate && !state.debate.active) state.debate = null;
@@ -663,7 +671,10 @@ export function answerAudience(state: GameState, t: Territory, side: "left" | "r
   const next = structuredClone(state);
   ensureDrama(next, t);
   const card = next.audiences[next.audienceIndex];
-  if (!card) return next;
+  if (!card) {
+    next.phase = "obra";
+    return next;
+  }
   const good = side === "left";
   next.relations[card.character] = clamp((next.relations[card.character] ?? 50) + (good ? 8 : -6));
   if (card.id === "hacienda") {
@@ -755,14 +766,14 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
     next.log.unshift(`Aún no está desbloqueado: ${REFORMS.find((r) => r.id === spec.unlock)?.name}.`);
     return next;
   }
-  const cost = Math.round(next.annualIncome * spec.share);
+  const cost = Math.round(next.annualIncome * projectShare(next, kind, spec.share));
   if (next.treasury < cost) {
     next.log.unshift("No hay caja suficiente para comprometer esa obra.");
     return next;
   }
   next.treasury -= cost;
   const risk = method === "directa" ? 0.42 : method === "abreviada" ? 0.22 : 0.1;
-  const speed = method === "directa" ? 2 : method === "abreviada" ? 3 : 4;
+  const speed = projectSpeed(next, method, method === "directa" ? 2 : method === "abreviada" ? 3 : 4);
   const project: Project = {
     id: `${kind}-${next.quarter}-${Math.floor(nextRng(next) * 999)}`,
     kind,
@@ -963,6 +974,8 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   tickSecurity(next, t);
   tickUtilities(next, t);
   tickCabinet(next);
+  applySynergy(next);
+  payRescueDebt(next);
   settleQuarter(next, t);
 
   for (const g of GROUPS) {
@@ -973,6 +986,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   next.score = Math.round(
     INDICATOR_SCORE(next),
   );
+  next.scoreTrail = [...(next.scoreTrail ?? []), mandateScore(next).total].slice(-16);
 
   claimChallenge(next);
   refreshChallenge(next);
@@ -1103,6 +1117,7 @@ export function afterNewspaper(state: GameState, t: Territory): GameState {
 export function fastForward(state: GameState, t: Territory): GameState {
   let next = structuredClone(state);
   next.fast = true;
+  if (next.phase === "briefing" && next.cards?.length && !next.cardPick) next = chooseCardSafe(next);
   if (next.phase === "briefing") next = continueBriefing(next);
   while (next.phase === "audience") next = answerAudience(next, t, "left");
   if (next.phase === "obra") next = skipProject(next, t);
@@ -1166,6 +1181,7 @@ export function afterVote(state: GameState, t: Territory): GameState {
     next.phase = back;
     if (potVote && next.potReview) next.potReview = { status: next.potReview.status };
     if (reformVote && next.reformVote) next.reformVote = { id: next.reformVote.id, status: next.reformVote.status };
+    if (back === "briefing" && next.audienceIndex >= next.audiences.length) openQuarter(next, t);
     return next;
   }
   openQuarter(next, t);
@@ -1174,6 +1190,7 @@ export function afterVote(state: GameState, t: Territory): GameState {
 
 export function continueBriefing(state: GameState): GameState {
   const next = structuredClone(state);
+  if (next.cards?.length && !next.cardPick) return next;
   next.phase = next.mode === "ciudadano" ? "audience" : "audience";
   return next;
 }
@@ -1353,6 +1370,11 @@ export function decideExterior(state: GameState, choice: "comercio" | "frontera"
 
 function harvestReadySafe(state: GameState) {
   return Boolean(state.living?.plots.some((plot) => plot.harvestReady));
+}
+
+function chooseCardSafe(state: GameState): GameState {
+  const id = state.cards?.[0]?.id;
+  return id ? chooseCard(state, id) : state;
 }
 
 function answerDebateSafe(state: GameState, t: Territory): GameState {

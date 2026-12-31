@@ -49,6 +49,7 @@ import {
   startProject,
   unlockReform,
 } from "./game/engine";
+import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
@@ -869,9 +870,12 @@ function PhaseCard({
         {!game.vote.done ? (
           <button className="primary" onClick={() => onGame(resolveVote(game, territory))}>Abrir votación</button>
         ) : (
-          <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
-            {voteReady ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
-          </button>
+          <>
+            {nearMissText(game) && <p className="alert-line" data-testid="near-miss">{nearMissText(game)}</p>}
+            <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
+              {voteReady ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
+            </button>
+          </>
         )}
       </article>
     );
@@ -897,6 +901,25 @@ function PhaseCard({
       <article className="decision">
         <p className="kicker">Trimestre {game.quarter}</p>
         <h2>{game.crisis ?? "El despacho abre sin crisis mayor"}</h2>
+        {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.forecastNote}</p>}
+        {game.rescueOffer && (
+          <div className="factcard" data-testid="rescue-offer">
+            <strong>{game.rescueOffer === "findeter" ? "Crédito Findeter de rescate" : "Cofinanciación de rescate"}</strong>
+            <p>{game.rescueOffer === "findeter" ? "Entra caja ahora y se paga cada trimestre. No asegura el mandato." : "Alcanza para una obra chica. No gana el mandato por sí sola."}</p>
+            <button className="primary" onClick={() => onGame(acceptRescue(game, territory))}>Aceptar el rescate</button>
+          </div>
+        )}
+        {!game.cardPick && (game.cards?.length ?? 0) > 0 && (
+          <div className="policy-cards" data-testid="policy-cards">
+            {game.cards!.map((card) => (
+              <button key={card.id} onClick={() => onGame(chooseCard(game, card.id))}>
+                <strong>{card.title}</strong>
+                <small>{card.detail}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {game.cardPick && <p className="fine">Programa elegido: {game.cards?.find((card) => card.id === game.cardPick)?.title}.</p>}
         {game.mode === "ciudadano" && (
           <div className="factcard">
             <strong>Pasó en Colombia · {civic.title}</strong>
@@ -904,7 +927,7 @@ function PhaseCard({
             <p><em>Qué competencia aplica.</em> {civic.competence}</p>
           </div>
         )}
-        <button className="primary" onClick={() => onGame(continueBriefing(game))}>Recibir audiencias</button>
+        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>Recibir audiencias</button>
       </article>
     );
   }
@@ -1006,7 +1029,7 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
         <Fact label="Regalías" value={cop(oec?.regalias)} note="DNP OEC 2024, destinación SGR" status={oec?.regalias != null ? "oficial" : "faltante"} />
         <Fact label="Fondos atados" value={cop(game.tied)} note="Destinación específica de juego, anclada al ingreso oficial" status="estimado" />
         <article className="fact"><span><Term id="fonset" /></span><strong>{cop(game.security?.fonset)}</strong><small>Saldo del Fondo de Seguridad Territorial</small></article>
-        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Balance anual del fondo de subsidios. El déficit se cobra al cerrar el trimestre.</small></article>
+        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Saldo frente a la política legal de partida. Si subes subsidios sin fondearlos, el hueco se cobra al cierre.</small></article>
         <Fact label="Gabinete y entidades" value={cop(game.cabinet?.spent ?? 0)} note="Refuerzos de secretarías y gestión de entidades en este mandato" status="estimado" />
       </div>
       {territory.kind === "nacion" && territory.facts.pgn && (
@@ -1172,13 +1195,19 @@ function SecopContract({
           );
         })}
       </div>
+      {chosen && (
+        <p className="fine" data-testid="secop-preview">
+          Costo {cop(Math.round(game.annualIncome * chosen.share))} · plazo {method === "directa" ? "2" : method === "abreviada" ? "3" : "4"} trimestres · riesgo de elefante {method === "directa" ? "42%" : method === "abreviada" ? "22%" : "10%"} antes de SECOP.
+          {method === "directa" ? " La directa es más rápida y el riesgo queda visible antes de firmar." : " La licitación es más lenta y más segura."}
+        </p>
+      )}
       <button
         className="primary"
         data-testid="secop-hire"
         disabled={!chosen}
         onClick={() => chosen && onGame(startProject(game, territory, chosen.kind, method))}
       >
-        {chosen ? `Contratar ${chosen.name} con este método` : "Elija la obra que va a contratar"}
+        {chosen ? `Confirmar ${chosen.name}` : "Elija la obra que va a contratar"}
       </button>
     </div>
   );
@@ -1383,6 +1412,7 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
         {chronicle.length === 0 && <p>El año cerró sin un parte extraordinario en la bitácora del despacho.</p>}
         {chronicle.map((line) => <p key={line}>{line}</p>)}
       </div>
+      <p className="fine" data-testid="rank-gap">{rankGapText(mandateScore(game).total)}</p>
       <ScoreBoard game={game} territory={territory} />
       <div className="choice-row">
         <button onClick={download}>Descargar portada</button>

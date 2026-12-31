@@ -86,9 +86,17 @@ export function rankFor(total: number) {
   return "En apuros";
 }
 
+function runStore(): Storage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function readRuns(): RunRecord[] {
   try {
-    const raw = localStorage.getItem(RUNS);
+    const raw = runStore()?.getItem(RUNS);
     return raw ? JSON.parse(raw) as RunRecord[] : [];
   } catch {
     return [];
@@ -112,7 +120,7 @@ export function rememberRun(state: GameState, territory: Territory, headline: st
   };
   const runs = readRuns().filter((item) => item.id !== record.id);
   runs.unshift(record);
-  localStorage.setItem(RUNS, JSON.stringify(runs.slice(0, 12)));
+  runStore()?.setItem(RUNS, JSON.stringify(runs.slice(0, 12)));
   return record;
 }
 

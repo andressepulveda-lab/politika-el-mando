@@ -85,6 +85,8 @@ function households(t: Territory) {
   return Math.max(800, Math.round(pop / 3.4));
 }
 
+const FSRI_BASE = { subsidy1: 50, subsidy2: 30, subsidy3: 10, contribution: 15 };
+
 export function fsriOf(t: Territory, policy: Pick<UtilitiesState, "subsidy1" | "subsidy2" | "subsidy3" | "contribution">) {
   const homes = households(t);
   const bill = 52_000;
@@ -95,6 +97,10 @@ export function fsriOf(t: Territory, policy: Pick<UtilitiesState, "subsidy1" | "
   );
   const contribution = homes * 12 * bill * (0.12 + 0.1) * policy.contribution / 100;
   return Math.round(contribution - subsidy);
+}
+
+export function fsriPlayBalance(t: Territory, policy: Pick<UtilitiesState, "subsidy1" | "subsidy2" | "subsidy3" | "contribution">) {
+  return fsriOf(t, policy) - fsriOf(t, FSRI_BASE);
 }
 
 function baseHealth(t: Territory) {
@@ -109,7 +115,7 @@ export function createUtilities(t: Territory): UtilitiesState {
     tariffPct: 0,
     ...policy,
     espHealth: baseHealth(t),
-    fsriBalance: fsriOf(t, policy),
+    fsriBalance: fsriPlayBalance(t, policy),
     irca,
     continuity: clamp(94 - irca * 0.25 - (t.ruralShare ?? 0.2) * 8),
     deficitQuarters: 0,
@@ -154,7 +160,7 @@ function applyPolicyDelta(game: GameState, utilities: UtilitiesState) {
 }
 
 function refreshUtilityFlags(game: GameState, t: Territory, utilities: UtilitiesState) {
-  utilities.fsriBalance = fsriOf(t, utilities);
+  utilities.fsriBalance = fsriPlayBalance(t, utilities);
   utilities.espHealth = clamp(
     baseHealth(t)
     + utilities.tariffPct * 0.7
@@ -167,6 +173,9 @@ function refreshUtilityFlags(game: GameState, t: Territory, utilities: Utilities
   utilities.irca = clamp(officialIrca - utilities.tariffPct * 0.08 - utilities.pdaRounds * 0.8 + (utilities.espHealth < 40 ? 6 : 0), 0, 80);
   utilities.continuity = clamp(96 - utilities.irca * 0.28 - (utilities.espHealth < 45 ? 8 : 0) + utilities.pdaRounds, 55, 99);
   utilities.protest = utilities.tariffPct >= 12 || (utilities.tariffPct >= 8 && utilities.subsidy1 < 40);
+  if (utilities.sspd === "intervencion" && utilities.espHealth >= 42 && utilities.deficitQuarters === 0 && utilities.irca < 35) {
+    utilities.sspd = "alerta";
+  }
   if (utilities.sspd !== "intervencion") {
     utilities.sspd = utilities.espHealth < 40 || utilities.irca >= 35 || utilities.continuity < 78 || utilities.deficitQuarters >= 2 ? "alerta" : "estable";
   }

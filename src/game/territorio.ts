@@ -45,6 +45,10 @@ export function cachedPot(id: string) {
   return potCache?.[id];
 }
 
+export function primePotCache(records: Record<string, PotRecord>) {
+  potCache = records;
+}
+
 export function mapsForTerritory(territory: { kind: string; id: string }, maps: Record<string, MuniMap>) {
   if (territory.kind === "nacion") return Object.entries(maps);
   if (territory.kind === "departamento") {

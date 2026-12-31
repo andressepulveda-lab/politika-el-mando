@@ -539,29 +539,29 @@ async function fetchOsm(territory: Territory, center: { lat: number; lng: number
   let lastError: unknown = null;
   for (const url of ENDPOINTS) {
     const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), 18000);
+    const timer = globalThis.setTimeout(() => ctrl.abort(), 18000);
     try {
       const data = await postOverpass(url, query, ctrl.signal);
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
       if (!data.elements?.length) throw new Error("Overpass vacío");
       const map = parseOverpass(territory.id, center, radiusM, data);
       const detailUrls = [url, ...ENDPOINTS.filter((item) => item !== url)];
       for (const detailUrl of detailUrls) {
         const detailCtrl = new AbortController();
-        const detailTimer = window.setTimeout(() => detailCtrl.abort(), 22000);
+        const detailTimer = globalThis.setTimeout(() => detailCtrl.abort(), 22000);
         try {
           const detail = await postOverpass(detailUrl, cityDetailQuery(center.lat, center.lng, radiusM), detailCtrl.signal);
-          window.clearTimeout(detailTimer);
+          globalThis.clearTimeout(detailTimer);
           attachCityDetail(map, detail);
           if (!map.buildingsApprox) break;
         } catch {
-          window.clearTimeout(detailTimer);
+          globalThis.clearTimeout(detailTimer);
           map.buildingsApprox = true;
         }
       }
       return map;
     } catch (err) {
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
       lastError = err;
     }
   }

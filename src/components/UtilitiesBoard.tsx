@@ -150,7 +150,7 @@ export function UtilitiesBoard({
       {pane === "calidad" && (
         <div className="budget-grid">
           <article className="fact"><span>Salud de la E.S.P.</span><strong className={utilities.espHealth < 40 ? "bad" : "good"}>{Math.round(utilities.espHealth)}%</strong><small>Caja y capacidad de operar</small></article>
-          <article className="fact"><span><Term id="fsri" /></span><strong className={deficit ? "bad" : "good"}>{cop(utilities.fsriBalance)}</strong><small>{deficit ? "Déficit anual que asume el presupuesto" : "Superávit anual del fondo"}</small></article>
+          <article className="fact"><span><Term id="fsri" /></span><strong className={deficit ? "bad" : "good"}>{cop(utilities.fsriBalance)}</strong><small>{deficit ? "Hueco frente a la política legal de partida. El déficit se cobra al cierre." : "La transferencia cubre el subsidio legal de partida. El saldo se mueve si cambias subsidio o contribución."}</small></article>
           <article className="fact"><span><Term id="irca" /></span><strong>{utilities.irca.toFixed(1)}</strong><small>Riesgo de calidad del agua en el juego, anclado a la ficha oficial</small></article>
           <article className="fact"><span>Continuidad del servicio</span><strong>{utilities.continuity.toFixed(0)}%</strong><small>Horas y sectores con servicio</small></article>
           <article className="fact"><span><Term id="sspd" /></span><strong>{utilities.sspd === "estable" ? "Sin alerta" : utilities.sspd === "alerta" ? "En vigilancia" : "Intervenida"}</strong><small>{utilities.intervened ? `Medida sobre ${utilities.intervened}` : "La intervención quita el control gerencial temporal"}</small></article>
