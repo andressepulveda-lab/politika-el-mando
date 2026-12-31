@@ -1,5 +1,6 @@
 import type { GameState, Project, ProjectKind, Territory } from "../types";
 import { PROJECTS } from "./content";
+import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { metersBetween, type UrbanMap } from "./osmUrban";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
@@ -101,7 +102,7 @@ function seedSector(id: string, name: string, approx: boolean, lat: number, lng:
     trash: 0,
     potholes: index > 3 ? 1 : 0,
     informal: 0,
-    approval: 52,
+    approval: 44 + ((index * 7 + name.length * 3) % 18),
   };
 }
 
@@ -133,11 +134,13 @@ export function nearestSector(city: CityState, lat: number, lng: number): CitySe
 
 export function sectorNeed(state: GameState, sector: CitySector): string {
   if (sector.informal > 0) return "Asentamiento sin servicios en zona de expansión";
-  if (sector.potholes >= 2 || state.indicators.vias < 52) return "Vías con huecos y buses demorados";
-  if (state.indicators.agua < 55) return "Agua irregular";
-  if (state.indicators.salud < 55) return "Salud lejos del barrio";
-  if (state.indicators.seguridad < 50) return "Seguridad floja de noche";
+  if (sector.potholes >= 2) return "Vías con huecos y buses demorados";
+  if (sector.approval < 48) return "El barrio pide una obra visible este trimestre";
+  if (state.indicators.agua < 55 && sector.houses > 6) return "Agua irregular en las casas del sector";
+  if (state.indicators.salud < 55 && sector.level <= 1) return "Salud lejos del barrio";
+  if (state.indicators.seguridad < 50 && sector.shops > 1) return "Seguridad floja de noche";
   if (sector.closed > 0) return "Locales cerrados";
+  if (sector.trash > 0) return "Basuras acumuladas en la esquina";
   return "Mantener servicios y empleo";
 }
 
@@ -158,9 +161,7 @@ export function layerNote(layer: CityLayer, map: UrbanMap): string {
 }
 
 function projectKindCost(state: GameState, kind: ProjectKind) {
-  const spec = PROJECTS.find((item) => item.kind === kind);
-  const share = spec?.share ?? 0.05;
-  return Math.round(state.annualIncome * share);
+  return workCost(state, kind);
 }
 
 export function previewWork(state: GameState, map: UrbanMap, kind: CityWorkKind, lat: number, lng: number) {
@@ -180,6 +181,11 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
     const next = structuredClone(state);
     next.log.unshift(`Para ubicar ${spec.label} falta la reforma correspondiente en SECOP.`);
     return next;
+  }
+  if (state.plan?.status === "rechazado") {
+    const blocked = structuredClone(state);
+    blocked.log.unshift("El Concejo rechazó el Plan de Desarrollo. La obra del mapa espera un plan ajustado.");
+    return blocked;
   }
   const cost = projectKindCost(state, spec.project);
   const next = ensureCity(state, map);
@@ -201,8 +207,13 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
       beforeHouses: sector.houses,
       beforeClosed: sector.closed,
     });
-    cloned.log.unshift(`${spec.label} quedó con valla de obra parada: no hay caja para ${Math.round(cost / 1_000_000)} millones.`);
+    cloned.log.unshift(`${spec.label} quedó con valla de obra parada: no hay caja para ${cost.toLocaleString("es-CO")} pesos. Fuente ${fundLabel(fundFor(spec.project))}.`);
     cloned.mood = "tension";
+    return cloned;
+  }
+  const blockedFund = chargeFund(cloned, territory, spec.project, cost);
+  if (blockedFund) {
+    cloned.log.unshift(blockedFund);
     return cloned;
   }
   cloned.treasury -= cost;
@@ -233,7 +244,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
   });
   cloned.quarterFlags = cloned.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
   cloned.quarterFlags.licensed = true;
-  cloned.log.unshift(`Se aprobó ${project.name} por licitación. En el mapa empieza el cerramiento.`);
+  cloned.log.unshift(`Se aprobó ${project.name} por licitación pública. Costo ${cost.toLocaleString("es-CO")} pesos, fuente ${fundLabel(fundFor(spec.project))}, plazo 4 trimestres. En el mapa empieza el cerramiento.`);
   if (soil === "proteccion") cloned.log.unshift("El lote está en suelo de protección. La obra queda con riesgo ambiental.");
   void territory;
   return cloned;
@@ -286,11 +297,14 @@ export function tickCity(state: GameState) {
       state.mood = "tension";
       continue;
     }
-    if (work.stage !== "apertura" && work.stage !== "parada") work.stage = NEXT_STAGE[work.stage];
-    if (work.stage === "apertura" && project && project.stage !== "terminada") {
-      project.stage = "terminada";
-      project.progress = 100;
+    if (!project) {
+      if (work.stage !== "apertura" && work.stage !== "parada") work.stage = NEXT_STAGE[work.stage];
+      continue;
     }
+    if (project.stage === "terminada") work.stage = "apertura";
+    else if (project.progress >= 52) work.stage = "estructura";
+    else if (project.progress >= 28) work.stage = "maquinaria";
+    else work.stage = "cerramiento";
   }
   city.tickedQuarter = state.quarter;
 }

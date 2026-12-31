@@ -28,7 +28,7 @@ import {
   tickEmergency,
   traceClick,
 } from "../game/emergency";
-import { loadUrbanMap, type UrbanMap } from "../game/osmUrban";
+import { fitShelter, loadUrbanMap, type UrbanMap } from "../game/osmUrban";
 import { loadMuniMaps } from "../game/territorio";
 import { BANK, SITUATION_LABEL } from "../game/situations";
 import { routeFor, skippedSteps } from "../game/ruta";
@@ -98,7 +98,7 @@ export function EmergencyPilot({
 
   const night = Boolean(em && (em.minute >= 18 * 60 || em.minute < 6 * 60));
   const rain = Boolean(em?.crisis && (em.crisis.kind === "inundacion" || em.crisis.kind === "deslizamiento" || em.crisis.kind === "vendaval"));
-  const schools = useMemo(() => map?.pois.filter((poi) => poi.kind === "school") ?? [], [map]);
+  const schools = useMemo(() => map?.pois.filter((poi) => fitShelter(poi)) ?? [], [map]);
   useEffect(() => {
     if (!map || !em?.crisis) return;
     const timer = window.setTimeout(() => {
@@ -253,6 +253,7 @@ export function EmergencyPilot({
               {schools.slice(0, 3).map((school) => (
                 <button key={school.id} type="button" data-testid="pick-school" onClick={() => commit(markShelter(game, map, school))}>{school.name}</button>
               ))}
+              <button type="button" data-testid="negotiate-vehicles" onClick={() => commit(negotiateVehicles(game, map))}>Negociar vehículos con la Gobernación</button>
               <button type="button" className="primary" data-testid="review-plan" onClick={() => commit(reviewPlan(game, map, territory))}>Revisar plan</button>
             </div>
           </article>
@@ -275,15 +276,16 @@ export function EmergencyPilot({
                 >
                   <strong>{option.title}</strong>
                   <span>Costo {cop(option.costMin)} a {cop(option.costMax)}</span>
-                  <span>Tiempo {option.timeMin} a {option.timeMax}</span>
-                  <span>Personas {option.peopleMin} a {option.peopleMax}</span>
+                  <span>Tiempo {option.timeMin} a {option.timeMax} · {em.crisis?.timeLabel ?? "minutos"}</span>
+                  <span>{em.crisis?.peopleLabel ?? "Personas atendidas"} {option.peopleMin} a {option.peopleMax}</span>
                   <span>Riesgo legal {option.legalRisk}</span>
                   <span>Confianza {option.trustMin} a {option.trustMax}</span>
                   <small>{option.sacrifice}</small>
                 </button>
               ))}
             </div>
-            <p>Saldo actual {cop(em.budget)}. Confirmar descuenta una sola vez, dentro del rango elegido. Cancelar conserva el saldo.</p>
+            <p>Saldo de emergencia {cop(em.budget)}. Caja del mandato {cop(game.treasury)}. Costo estimado del operativo {cop(em.estimate?.cost ?? 0)}. Confirmar descuenta una sola vez de la caja principal. Cancelar conserva el saldo.</p>
+            {em.plan.vehiclesNegotiated && <p className="fine" data-testid="vehicles-note">La Gobernación ya prestó dos ambulancias. El costo estimado bajó.</p>}
             <div className="choice-row wrap">
               {skippedSteps(em.crisis?.kind ?? "inundacion", em.routeDone).length > 0 && (
                 <button type="button" data-testid="complete-route" onClick={() => commit(reviewPlan(completeRoute(game), map, territory))}>Completar ruta institucional</button>
@@ -299,7 +301,7 @@ export function EmergencyPilot({
         {em.step === "impacto" && (
           <article className="emergency-card" data-testid="step-impacto">
             <p>{em.routeCut ? em.crisis?.impactDelayed : em.crisis?.impactTimely}</p>
-            <p>Personas en atención: {em.familiesArrived}. El mapa muestra lo que cambió.</p>
+            <p>{em.crisis?.peopleLabel ?? "Personas atendidas"}: {em.familiesArrived}. El mapa muestra lo que cambió.</p>
             {em.pressAsked && (
               <div data-testid="press-question">
                 <strong>Prensa local</strong>
@@ -330,17 +332,17 @@ export function EmergencyPilot({
             <h2>Informe de la emergencia</h2>
             {em.mapBefore && <img alt="Ciudad antes" src={em.mapBefore} data-testid="map-before" style={{ width: "100%", borderRadius: 8 }} />}
             {em.mapAfter && <img alt="Ciudad después" src={em.mapAfter} data-testid="map-after" style={{ width: "100%", borderRadius: 8 }} />}
-            {em.attempts.length >= 2 && (
+            {em.attempts.filter((item) => item.kind === em.crisis?.kind).length >= 2 && (
               <div className="attempt-compare" data-testid="attempt-compare">
-                <strong>Comparación de ensayos</strong>
+                <strong>Comparación de ensayos de esta situación</strong>
                 <div className="attempt-grid">
-                  {em.attempts.slice(-2).map((item) => (
-                    <article key={item.attempt}>
+                  {em.attempts.filter((item) => item.kind === em.crisis?.kind).slice(-2).map((item) => (
+                    <article key={`${item.kind}-${item.attempt}`}>
                       <b>Intento {item.attempt}</b>
                       <span>{item.strategy}</span>
                       <span>Costo {cop(item.cost)}</span>
-                      <span>Personas {item.families}</span>
-                      <span>Tiempo {item.travelMin}</span>
+                      <span>{em.crisis?.peopleLabel ?? "Personas atendidas"}: {item.families}</span>
+                      <span>{em.crisis?.timeLabel ?? "Tiempo"}: {item.travelMin}</span>
                       <span>Confianza {item.approval}%</span>
                       <small>{item.legalFinding ?? "Sin hallazgo"}</small>
                     </article>
@@ -356,7 +358,7 @@ export function EmergencyPilot({
             <p>{em.report.summary}</p>
             <ul>
               <li>{em.crisis?.peopleLabel ?? "Personas atendidas"}: {em.report.families}</li>
-              <li>{em.crisis?.timeLabel ?? "Tiempo"}: {em.report.travelMin} ({em.report.extraMin} extra)</li>
+              <li>{em.crisis?.timeLabel ?? "Tiempo"}: {em.report.travelMin} ({em.report.extraMin} de demora extra)</li>
               <li>Costo: {cop(em.report.cost)}</li>
               <li>{em.crisis?.daysLabel ?? "Días de afectación"}: {em.report.classDaysLost}</li>
               <li>Desenlace: {em.report.ending === "a_tiempo" ? "respuesta a tiempo" : "respuesta aplazada"}</li>

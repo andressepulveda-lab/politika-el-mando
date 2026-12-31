@@ -4,6 +4,8 @@ import {
   LIVING_BUILDINGS,
   allowedOn,
   buildingCost,
+  livingBuildCost,
+  livingProjectKind,
   harvestReadyCount,
   sectorLabel,
   specOf,
@@ -25,6 +27,7 @@ import {
   type MuniMap,
   type PotRecord,
 } from "../game/territorio";
+import { fundFor, fundLabel } from "../game/hacienda";
 import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
 import { CityDesk, cityTerritory } from "./CityDesk";
 
@@ -70,6 +73,7 @@ export function LivingMap({
   const [mode, setMode] = useState<MapMode>("obras");
   const [brush, setBrush] = useState<SoilClass>("urbano");
   const [warn, setWarn] = useState<{ plotId: string; building: LivingBuildingId } | null>(null);
+  const [pendingBuild, setPendingBuild] = useState<{ plotId: string; building: LivingBuildingId } | null>(null);
   const [maps, setMaps] = useState<Record<string, MuniMap> | null>(null);
   const [pots, setPots] = useState<Record<string, PotRecord> | null>(null);
   const [inspectId, setInspectId] = useState<string | null>(territory.kind === "municipio" ? territory.id : null);
@@ -146,7 +150,7 @@ export function LivingMap({
   return (
     <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""} ${celebrate ? "pot-celebrate" : ""}`} data-testid="living-map">
       <div className="living-toolbar">
-        <strong data-testid="living-level">{townLevelLabel(territory.kind, town.level)}</strong>
+        <strong data-testid="living-level">{townLevelLabel(territory.kind, town.level, territory.facts.population.value ?? 0)}</strong>
         <div className="chip-row">
           <button className={mode === "obras" ? "chip on" : "chip"} data-testid="map-mode-obras" onClick={() => setMode("obras")}>
             🏗️ Construir obras
@@ -287,12 +291,11 @@ export function LivingMap({
                             return;
                           }
                           if (!allowed) return;
-                          onBuild(plot.id, spec.id);
-                          setPicked(null);
+                          setPendingBuild({ plotId: plot.id, building: spec.id });
                         }}
                       >
                         <span>{spec.icon} {spec.names[0]}</span>
-                        <small>{blocked ? (plot.zone === "proteccion" ? "Suelo de protección" : "No cabe en este suelo") : cop(buildingCost(game, spec.id, 1))}</small>
+                        <small>{blocked ? (plot.zone === "proteccion" ? "Suelo de protección" : "No cabe en este suelo") : cop(livingBuildCost(game, territory, plot, spec.id))}</small>
                       </button>
                     );
                   })}
@@ -396,6 +399,22 @@ export function LivingMap({
 
       {updated && territory.kind === "municipio" && (
         <p className="pot-ok" data-testid="pot-updated">Actualizado en tu mandato. Mejora el recaudo predial y desbloquea la expansión ordenada.</p>
+      )}
+
+      {pendingBuild && town?.plots.find((plot) => plot.id === pendingBuild.plotId) && (
+        <div className="protect-modal" data-testid="living-confirm" role="dialog" aria-modal="true">
+          <div className="protect-card">
+            <p className="kicker">Ficha de la obra</p>
+            <p>{specOf(pendingBuild.building).names[0]}</p>
+            <p>Costo {cop(livingBuildCost(game, territory, town.plots.find((plot) => plot.id === pendingBuild.plotId)!, pendingBuild.building))}</p>
+            <p>Fuente {fundLabel(fundFor(livingProjectKind(pendingBuild.building)))}</p>
+            <p>Plazo 4 trimestres · licitación pública. Es la misma obra que aparece en SECOP.</p>
+            <div className="choice-row">
+              <button className="ghost" onClick={() => setPendingBuild(null)}>Cancelar</button>
+              <button className="primary" data-testid="living-confirm-build" onClick={() => { onBuild(pendingBuild.plotId, pendingBuild.building); setPendingBuild(null); setPicked(null); }}>Confirmar obra</button>
+            </div>
+          </div>
+        </div>
       )}
 
       {warn && (

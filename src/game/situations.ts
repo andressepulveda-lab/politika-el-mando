@@ -1,5 +1,5 @@
 import type { CrisisKind, EmergencyCrisis, SituationAction, Territory } from "../types";
-import { metersBetween, type UrbanMap, type UrbanPoi, type UrbanRoad, type UrbanWater } from "./osmUrban";
+import { fitShelter, metersBetween, type UrbanMap, type UrbanPoi, type UrbanRoad, type UrbanWater } from "./osmUrban";
 
 const VEHICLE = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"]);
 const MOUNTAIN = new Set(["andino", "cafetero"]);
@@ -170,7 +170,9 @@ export function readPlaces(map: UrbanMap): SituationPlaces {
     ?? map.waters.find((water) => water.waterway === "river" || water.waterway === "stream")
     ?? null;
   const road = mainRoad(map);
-  const school = poi(map, "school", "el colegio de la cabecera");
+  const schoolPool = map.pois.filter((item) => fitShelter(item));
+  const schoolPick = [...schoolPool].sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0] ?? null;
+  const school = { poi: schoolPick, name: schoolPick?.name ?? "el colegio de la cabecera" };
   const hospitalPick = poi(map, "hospital", "");
   const clinicPick = poi(map, "clinic", "");
   const hospital = hospitalPick.poi ?? clinicPick.poi;

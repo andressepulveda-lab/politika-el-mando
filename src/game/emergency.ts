@@ -7,7 +7,7 @@ import type {
   GameState,
   Territory,
 } from "../types";
-import type { UrbanMap, UrbanPoi } from "./osmUrban";
+import { fitShelter, type UrbanMap, type UrbanPoi } from "./osmUrban";
 import { buildSituation, eligibleSituations, orderSynonyms, pickSituation } from "./situations";
 import { buildOptions, legalFinding, routeFor } from "./ruta";
 import {
@@ -162,9 +162,18 @@ function fold(text: string) {
 }
 
 function schoolOf(map: UrbanMap) {
-  return map.pois.find((poi) => poi.kind === "school" && !poi.name.includes("sin nombre"))
-    ?? map.pois.find((poi) => poi.kind === "school")
+  const fit = map.pois.filter((poi) => fitShelter(poi));
+  return fit.find((poi) => poi.kind === "school" && !poi.name.includes("sin nombre"))
+    ?? fit.find((poi) => poi.kind === "school")
+    ?? fit[0]
     ?? null;
+}
+
+function namedShelter(map: UrbanMap, text: string) {
+  const flat = text.replace(/\s+/g, " ");
+  return map.pois
+    .filter((poi) => fitShelter(poi) && poi.name.trim().length > 4 && flat.includes(fold(poi.name).replace(/\s+/g, " ")))
+    .sort((a, b) => b.name.length - a.name.length)[0] ?? null;
 }
 
 function hospitalOf(map: UrbanMap) {
@@ -251,7 +260,8 @@ export function takeAction(game: GameState, map: UrbanMap, actionId: string) {
   if (!em.plan.actions.includes(actionId)) em.plan.actions.push(actionId);
   if (["cerrar", "bloquear", "marcar-via", "fuente", "plaza", "patrulla"].includes(actionId)) em.plan.closeRisk = true;
   if (["albergue", "colegio", "campana", "cupos", "planta"].includes(actionId)) {
-    const school = schoolOf(map);
+    const chosen = map.pois.find((poi) => poi.id === em.plan.shelterId && fitShelter(poi));
+    const school = chosen ?? schoolOf(map);
     if (school) {
       em.plan.shelterId = school.id;
       em.plan.shelterName = school.name;
@@ -274,7 +284,7 @@ export function takeAction(game: GameState, map: UrbanMap, actionId: string) {
 
 export function markPoi(game: GameState, map: UrbanMap, poi: UrbanPoi) {
   const kind = game.emergency?.crisis?.kind;
-  if (poi.kind === "school") return markShelter(game, map, poi);
+  if (fitShelter(poi)) return markShelter(game, map, poi);
   if (poi.kind === "hospital" || poi.kind === "clinic") return takeAction(game, map, "hospital");
   if (poi.kind === "police") return takeAction(game, map, kind === "inseguridad" ? "camara" : "consejo");
   if (poi.kind === "square") return takeAction(game, map, kind === "fiscal" ? "plaza" : "bloquear");
@@ -429,9 +439,11 @@ export function cancelReview(game: GameState) {
 
 export function negotiateVehicles(game: GameState, map: UrbanMap) {
   const { next, em } = cloneEmergency(game);
+  const before = em.estimate?.cost ?? estimatePlan(map, em).cost;
   em.plan.vehiclesNegotiated = true;
   em.estimate = estimatePlan(map, em);
-  em.log.unshift("La Gobernación presta dos ambulancias. El costo del operativo baja.");
+  if (em.options.length) em.options = buildOptions(em);
+  em.log.unshift(`La Gobernación presta dos ambulancias. El costo estimado baja de ${formatMillions(before)} a ${formatMillions(em.estimate.cost)}.`);
   return next;
 }
 
@@ -453,7 +465,12 @@ export function confirmPlan(game: GameState, map: UrbanMap) {
     em.lastOrderHint = "No alcanza el presupuesto de emergencia para firmar este plan.";
     return next;
   }
+  if (next.treasury < cost) {
+    em.lastOrderHint = "No alcanza la caja principal para firmar este plan. El costo de la emergencia sale de la caja del mandato.";
+    return next;
+  }
   em.budget -= cost;
+  next.treasury -= cost;
   em.charged = true;
   em.estimate = { ...estimate, cost };
   em.legalFinding = legalFinding(em.crisis?.kind ?? "inundacion", em.routeDone, em.chosenOption);
@@ -470,7 +487,7 @@ export function confirmPlan(game: GameState, map: UrbanMap) {
     answer: null,
   };
   em.pressAsked = true;
-  note(em, `Plan firmado con ${option?.title ?? "la alternativa"}. Se descontaron una sola vez ${formatMillions(cost)} del fondo de emergencia.`);
+  note(em, `Plan firmado con ${option?.title ?? "la alternativa"}. Se descontaron una sola vez ${formatMillions(cost)} de la caja principal y del fondo de emergencia.`);
   if (em.legalFinding) note(em, em.legalFinding);
   next.indicators.aprobacion = Math.max(20, Math.min(90, next.indicators.aprobacion + 1));
   return next;
@@ -547,8 +564,8 @@ export function answerRector(game: GameState, map: UrbanMap, choice: "espacio" |
     ending: delayed ? "aplazado" : "a_tiempo",
     approval,
     summary: delayed
-      ? `${em.crisis?.impactDelayed ?? "Desenlace aplazado."} ${families} personas quedaron peor atendidas, el tiempo subió a ${travelMin} y se acumularon ${classDaysLost} días de afectación.`
-      : `${em.crisis?.impactTimely ?? "Desenlace a tiempo."} ${families} personas recibieron la respuesta y el tiempo quedó en ${travelMin}.`,
+      ? `${em.crisis?.impactDelayed ?? "Desenlace aplazado."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()} quedaron peor atendidas. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}. Días de afectación: ${classDaysLost}.`
+      : `${em.crisis?.impactTimely ?? "Desenlace a tiempo."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()}. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}.`,
   };
   em.step = "informe";
   em.completed = true;
@@ -720,12 +737,20 @@ export function applyOrder(game: GameState, map: UrbanMap, raw: string) {
 
   if (matched.length) {
     let current: GameState = next;
+    const named = namedShelter(map, text);
+    if (named && current.emergency) {
+      current.emergency.plan.shelterId = named.id;
+      current.emergency.plan.shelterName = named.name;
+    }
     for (const actionId of matched) current = takeAction(current, map, actionId);
+    if (named) current = markShelter(current, map, named);
     if (current.emergency) {
       current.emergency.orders = em.orders;
       current.emergency.plan.source = "orden";
       current.emergency.step = "disenar";
-      current.emergency.lastOrderHint = "Plan armado con la orden. Puedes editarlo en el mapa y luego revisarlo.";
+      current.emergency.lastOrderHint = named
+        ? `Plan armado con la orden. Albergue marcado: ${named.name}.`
+        : "Plan armado con la orden. Puedes editarlo en el mapa y luego revisarlo.";
     }
     return current;
   }
@@ -733,6 +758,8 @@ export function applyOrder(game: GameState, map: UrbanMap, raw: string) {
   if (/\b(negocia|negociar|gobernacion|vehiculos|ambulancias extra)\b/.test(text)) {
     em.plan.vehiclesNegotiated = true;
     em.estimate = estimatePlan(map, em);
+    if (em.options.length) em.options = buildOptions(em);
+    em.lastOrderHint = `La Gobernación presta dos ambulancias. El costo estimado queda en ${formatMillions(em.estimate.cost)}.`;
     understood = true;
   }
   if (/\b(revisa|revisar|propuesta)\b/.test(text)) {

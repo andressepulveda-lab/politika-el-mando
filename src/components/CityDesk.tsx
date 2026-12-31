@@ -14,6 +14,7 @@ import {
   type CityLayer,
   type CityWorkKind,
 } from "../game/citySim";
+import { fundFor, fundLabel } from "../game/hacienda";
 import { loadUrbanMap, type UrbanMap } from "../game/osmUrban";
 import { loadMuniMaps } from "../game/territorio";
 import type { GameState, Territory } from "../types";
@@ -62,7 +63,7 @@ export function CityDesk({
   const [trayOpen, setTrayOpen] = useState(false);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [boardNight, setBoardNight] = useState(night);
-  const [board, setBoard] = useState(true);
+  const [board, setBoard] = useState(false);
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef(game);
@@ -172,10 +173,23 @@ export function CityDesk({
             </button>
           ))}
           <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
+          <p className="city-legend" data-testid="city-legend">
+            <span><i style={{ background: "#38bdf8" }} />Agua</span>
+            <span><i style={{ background: "#facc15" }} />Energía</span>
+            <span><i style={{ background: "#f87171" }} />Salud</span>
+            <span><i style={{ background: "#a78bfa" }} />Educación</span>
+            <span><i style={{ background: "#fb923c" }} />Seguridad</span>
+            <span><i style={{ background: "#94a3b8" }} />Tráfico</span>
+            <span><i style={{ background: "#ef4444" }} />Riesgo</span>
+            <span><i style={{ background: "#84cc16" }} />Suelo</span>
+            <span><i style={{ background: "#22c55e" }} />Aprobación alta</span>
+          </p>
+          {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
+          {map?.buildingsApprox && <p className="fine city-panel-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
         </div>
       )}
-      {sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
-      {map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
+      {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
+      {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
       <div
         className="city-stage"
         ref={stageRef}
@@ -248,8 +262,10 @@ export function CityDesk({
           {preview && workKind && lot && map && (
             <article className="city-preview" data-testid="city-work-preview">
               <strong>Antes de aprobar</strong>
-              <span>Cobertura estimada: {preview.coverage}</span>
+              <span>Cobertura estimada: {preview.coverage}% de la cabecera</span>
               <span>Costo: {cop(preview.cost)}</span>
+              <span>Fuente: {fundLabel(fundFor(CITY_WORKS.find((item) => item.kind === workKind)?.project ?? "parque"))}</span>
+              <span>Plazo: 4 trimestres · licitación pública</span>
               <span>Acceso vial: {preview.road ? "hay vía cerca" : "lejos de una vía"}</span>
               <span>Suelo: {preview.soil}{preview.risk ? " · riesgo en protección" : ""}</span>
               <button
@@ -278,7 +294,7 @@ export function CityDesk({
         <button type="button" data-testid="city-dock-obras" onClick={() => setTrayOpen((value) => !value)}>Obras</button>
         <button type="button" onClick={() => { setBoard(false); onExit?.(); document.querySelectorAll<HTMLButtonElement>("[data-testid='thumb-nav'] button").forEach((button) => { if (button.textContent === "Política") button.click(); }); }}>Prensa</button>
       </div>
-      {sector && city && (
+      {sector && city && !trayOpen && !panel && (
         <article className="city-sector city-float-sector" data-testid="city-sector">
           <strong>{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
           <span>Necesidad: {sectorNeed(game, sector)}</span>

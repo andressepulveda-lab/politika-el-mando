@@ -1,6 +1,9 @@
 import { clamp, cop } from "../format";
 import type { GameState, LivingBuildingId, LivingHarvest, LivingPlot, LivingTown, SoilClass, Territory } from "../types";
 import { cachedPot, pointInMap, potIsStale, type MuniMap } from "./territorio";
+import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
+import { PROJECTS } from "./content";
+import type { Project, ProjectKind } from "../types";
 
 export const LIVING_COLS = 6;
 export const LIVING_ROWS = 5;
@@ -37,19 +40,48 @@ export function specOf(id: LivingBuildingId) {
   return LIVING_BUILDINGS.find((item) => item.id === id)!;
 }
 
+const LIVING_PROJECT: Record<LivingBuildingId, ProjectKind> = {
+  salud: "hospital",
+  colegio: "colegio",
+  agua: "acueducto",
+  via: "placa",
+  cai: "cai",
+  mercado: "mercado",
+  solar: "solar",
+  parque: "parque",
+};
+
 export function buildingCost(state: GameState, id: LivingBuildingId, level = 1) {
-  const spec = specOf(id);
-  return Math.round(state.annualIncome * spec.share * (level === 1 ? 1 : 0.72 * level));
+  const base = workCost(state, LIVING_PROJECT[id]);
+  return level === 1 ? base : Math.round(base * 0.72 * level);
 }
 
-export function townLevelLabel(kind: Territory["kind"], level: number) {
+export function livingProjectKind(id: LivingBuildingId): ProjectKind {
+  return LIVING_PROJECT[id];
+}
+
+export function livingBuildCost(state: GameState, t: Territory, plot: LivingPlot, building: LivingBuildingId) {
+  let cost = buildingCost(state, building, 1);
+  const pot = cachedPot(t.id);
+  const stale = t.kind === "municipio" && state.potReview?.status !== "aprobado" && Boolean(pot) && potIsStale(pot);
+  if (plot.zone === "expansion") cost = Math.round(cost * (stale ? 1.22 : 1.12));
+  return cost;
+}
+
+export function townLevelLabel(kind: Territory["kind"], level: number, population = 0) {
   if (kind === "nacion") {
     return ["", "Nivel 1: República en obra", "Nivel 2: País en marcha", "Nivel 3: Nación intermedia", "Nivel 4: Potencia territorial"][level];
   }
   if (kind === "departamento") {
     return ["", "Nivel 1: Provincia rural", "Nivel 2: Departamento en marcha", "Nivel 3: Región intermedia", "Nivel 4: Polo regional"][level];
   }
-  return ["", "Nivel 1: Cabecera Rural", "Nivel 2: Municipio en Marcha", "Nivel 3: Ciudad Intermedia", "Nivel 4: Polo de Desarrollo"][level];
+  if (population >= 100000) {
+    return ["", "Nivel 1: Ciudad en obra", "Nivel 2: Ciudad en marcha", "Nivel 3: Ciudad intermedia", "Nivel 4: Polo de desarrollo"][level];
+  }
+  if (population >= 20000) {
+    return ["", "Nivel 1: Municipio en obra", "Nivel 2: Municipio en marcha", "Nivel 3: Municipio intermedio", "Nivel 4: Polo de desarrollo"][level];
+  }
+  return ["", "Nivel 1: Cabecera rural", "Nivel 2: Municipio en marcha", "Nivel 3: Municipio con servicios", "Nivel 4: Polo rural"][level];
 }
 
 export function seatLabel(kind: Territory["kind"]) {
@@ -297,23 +329,45 @@ export function buildLiving(state: GameState, t: Territory, plotId: string, buil
       return next;
     }
   }
-  let cost = buildingCost(next, building, 1);
-  const pot = cachedPot(t.id);
-  const stale = t.kind === "municipio" && next.potReview?.status !== "aprobado" && Boolean(pot) && potIsStale(pot);
-  if (plot.zone === "expansion") cost = Math.round(cost * (stale ? 1.22 : 1.12));
+  if (next.plan?.status === "rechazado") {
+    next.log.unshift("El Concejo rechazó el Plan de Desarrollo. Esta obra espera un plan ajustado.");
+    return next;
+  }
+  const cost = livingBuildCost(next, t, plot, building);
   if (next.treasury < cost) {
     next.log.unshift(`No hay caja para ${specOf(building).names[0]}. Cuesta ${cop(cost)}.`);
     return next;
   }
+  const kind = LIVING_PROJECT[building];
+  const blocked = chargeFund(next, t, kind, cost);
+  if (blocked) {
+    next.log.unshift(blocked);
+    return next;
+  }
   next.treasury -= cost;
+  const project: Project = {
+    id: `vivo-${building}-${next.quarter}-${plot.id}`,
+    kind,
+    name: `${specOf(building).names[0]} · ${PROJECTS.find((item) => item.kind === kind)?.name ?? building}`,
+    cost,
+    method: "licitacion",
+    stage: "licitacion",
+    progress: 8,
+    quartersLeft: 4,
+    risk: next.reforms.includes("secop") ? 0.06 : 0.1,
+  };
+  next.projects.push(project);
   plot.building = building;
   plot.level = 0;
   plot.targetLevel = 1;
   plot.stage = "obra";
-  plot.progress = 50;
-  plot.quartersLeft = 1;
+  plot.progress = 8;
+  plot.quartersLeft = 4;
   plot.harvestReady = false;
-  next.log.unshift(`Arranca ${specOf(building).names[0]} en una parcela de ${t.name} por ${cop(cost)}.`);
+  plot.projectId = project.id;
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  next.quarterFlags.licensed = true;
+  next.log.unshift(`Arranca ${specOf(building).names[0]} en ${t.name} por ${cop(cost)}. Fuente ${fundLabel(fundFor(kind))}, plazo 4 trimestres, misma ficha que SECOP.`);
   next.living!.level = computeTownLevel(next);
   return next;
 }
@@ -379,9 +433,20 @@ export function tickLiving(state: GameState, t: Territory) {
   const town = state.living!;
   for (const plot of town.plots) {
     if (plot.stage !== "obra") continue;
-    plot.quartersLeft -= 1;
-    plot.progress = clamp(plot.progress + 50, 0, 100);
-    if (plot.quartersLeft <= 0 || plot.progress >= 100) {
+    const linked = plot.projectId ? state.projects.find((project) => project.id === plot.projectId) : null;
+    if (linked) {
+      plot.progress = linked.progress;
+      plot.quartersLeft = linked.quartersLeft;
+      if (linked.stage === "elefante") {
+        plot.stage = "elefante";
+        continue;
+      }
+      if (linked.stage !== "terminada") continue;
+    } else {
+      plot.quartersLeft -= 1;
+      plot.progress = clamp(plot.progress + 50, 0, 100);
+    }
+    if (linked?.stage === "terminada" || plot.quartersLeft <= 0 || plot.progress >= 100) {
       plot.stage = "lista";
       plot.level = Math.max(1, plot.targetLevel || 1);
       plot.progress = 100;

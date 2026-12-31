@@ -342,6 +342,30 @@ export interface GameState {
   } | null;
   emergency?: EmergencyState | null;
   city?: import("./game/citySim").CityState | null;
+  fundSpent?: Partial<Record<"educacion" | "salud" | "agua" | "proposito" | "sgr" | "libre", number>>;
+  quarterOpenTreasury?: number;
+  cashClose?: {
+    quarter: number;
+    opening: number;
+    income: { label: string; amount: number; source: string }[];
+    detail?: { label: string; amount: number; source: string }[];
+    expense: { label: string; amount: number; source: string }[];
+    closing: number;
+    reconciled: boolean;
+  } | null;
+  icldEstimated?: boolean;
+  social?: {
+    pae: boolean;
+    transporte: boolean;
+    subsidiado: boolean;
+    acueductoVeredal: boolean;
+  };
+  plan?: {
+    status: "pendiente" | "aprobado" | "rechazado";
+    mdmBaseline: number;
+    mdmSource: string;
+    goals: { id: string; label: string; indicator: string; baseline: number; target: number; work: string }[];
+  } | null;
   cards?: { id: string; title: string; detail: string }[];
   cardPick?: string | null;
   forecast?: "neutro" | "nina" | "nino" | null;
@@ -562,6 +586,7 @@ export interface LivingPlot {
   harvestReady: boolean;
   growth: number;
   zone: SoilClass;
+  projectId?: string;
 }
 
 export interface LivingTown {

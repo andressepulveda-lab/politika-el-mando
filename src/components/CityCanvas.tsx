@@ -563,7 +563,7 @@ export const CityCanvas = forwardRef<CityHandle, {
         const a = project(road.coords[0][1], road.coords[0][0]);
         const b = project(road.coords[road.coords.length - 1][1], road.coords[road.coords.length - 1][0]);
         if (!visible(mp.x, mp.y) && !visible(a.x, a.y) && !visible(b.x, b.y)) continue;
-        const asphalt = ROAD_M[road.highway] ?? 6.4;
+        const asphalt = road.highway === "service" ? 3.2 : (ROAD_M[road.highway] ?? 6.4);
         strokePath(road.coords);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";

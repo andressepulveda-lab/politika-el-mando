@@ -36,8 +36,9 @@ import { answerDebate, maybeStartDebate } from "./debate";
 import { challengeCodeFor } from "./score";
 import { createLiving, ensureLiving, harvestLiving, settlePotVote, tickLiving } from "./living";
 import { REGLA_META, REGLA_START, deficitOf, fiscalOver, fiscalRatio } from "./fiscal";
-import { applySynergy, chooseCard, dealCards, offerRescue, payRescueDebt, projectShare, projectSpeed, setForecast, takeForecast } from "./agenda";
+import { applySynergy, chooseCard, dealCards, offerRescue, payRescueDebt, projectSpeed, setForecast, takeForecast } from "./agenda";
 import { mandateScore } from "./score";
+import { buildCashClose, chargeFund, fundFor, fundLabel, makePlan, workCost } from "./hacienda";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -186,7 +187,12 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     potAssisted: [],
     pacts: [],
     reformVote: null,
+    fundSpent: {},
+    social: { pae: false, transporte: false, subsidiado: false, acueductoVeredal: false },
+    icldEstimated: !(t.facts.ley617?.icld && t.facts.ley617.icld > 0),
+    plan: t.kind === "municipio" ? makePlan({ indicators: baseIndicators(t) } as GameState, t) : null,
   };
+  state.quarterOpenTreasury = state.treasury;
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
   maybeStartDebate(state, t);
@@ -237,6 +243,12 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     reformVote: state.reformVote ?? null,
     emergency: state.emergency ?? null,
     city: state.city ?? null,
+    fundSpent: state.fundSpent ?? {},
+    social: state.social ?? { pae: false, transporte: false, subsidiado: false, acueductoVeredal: false },
+    quarterOpenTreasury: state.quarterOpenTreasury ?? state.treasury,
+    cashClose: state.cashClose ?? null,
+    icldEstimated: state.icldEstimated ?? !(t.facts.ley617?.icld && t.facts.ley617.icld > 0),
+    plan: state.plan ?? (t.kind === "municipio" ? makePlan(state, t) : null),
   };
   ensureLiving(next, t);
   ensureDrama(next, t);
@@ -308,6 +320,7 @@ function openQuarter(state: GameState, t: Territory) {
   state.headlines = buildHeadlines(state, t);
   state.mediaAnswered = false;
   state.phase = "briefing";
+  state.quarterOpenTreasury = state.treasury;
   dealCards(state);
   setForecast(state);
   offerRescue(state);
@@ -503,15 +516,27 @@ function audiencePool(state: GameState, t: Territory): Audience[] {
     {
       id: "jac",
       character: "jac",
-      title: state.quarter % 2 === 0 ? "La JAC pide placa huella" : "La vereda pide el puente peatonal",
-      body: state.quarter % 2 === 0
-        ? `Alcalde, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`
-        : `Alcalde, el puente de la vereda quedó en tablas sueltas. La junta de ${t.name} pregunta si este trimestre hay cuadrilla o solo visita.`,
-      left: state.quarter % 2 === 0 ? "Comprometer la placa huella" : "Comprometer el arreglo del puente",
+      title: (t.facts.population.value ?? 0) < 20000
+        ? (state.quarter % 2 === 0 ? "La JAC pide el transporte escolar" : "La vereda pide el acueducto")
+        : (state.quarter % 2 === 0 ? "La JAC pide placa huella" : "La vereda pide el puente peatonal"),
+      body: (t.facts.population.value ?? 0) < 20000
+        ? (state.quarter % 2 === 0
+          ? `Alcalde, en ${t.name} la junta no pide un parque de ciudad. Pide que el bus escolar llegue a la vereda y que el PAE no se atrase.`
+          : `Alcalde, en ${t.name} el acueducto veredal se quedó sin fontanero. La junta pregunta si este trimestre hay arreglo o solo visita.`)
+        : state.quarter % 2 === 0
+          ? ((t.ruralShare ?? 0) > 0.6
+            ? `Alcalde, en ${t.name} la junta no pide un parque de ciudad. Pide placa huella, transporte escolar y que el acueducto veredal no se quede sin fontanero.`
+            : `Alcalde, la placa huella no se come cuentos. En ${t.name} la vereda ya mandó foto del barro y la junta pide priorizarla con inversión libre.`)
+          : `Alcalde, el puente de la vereda quedó en tablas sueltas. La junta de ${t.name} pregunta si este trimestre hay cuadrilla o solo visita.`,
+      left: (t.facts.population.value ?? 0) < 20000
+        ? (state.quarter % 2 === 0 ? "Comprometer el transporte escolar" : "Comprometer el arreglo del acueducto veredal")
+        : (state.quarter % 2 === 0 ? "Comprometer la placa huella" : "Comprometer el arreglo del puente"),
       right: "Pedir estudio y esperar al otro trimestre",
       leftHint: "Sube aprobación rápida y deja una promesa a dos trimestres.",
       rightHint: "Evita el compromiso, pero la junta queda cobrando.",
-      promise: state.quarter % 2 === 0 ? "Priorizar la placa huella de la vía terciaria" : "Arreglar el puente peatonal de la vereda",
+      promise: (t.facts.population.value ?? 0) < 20000
+        ? (state.quarter % 2 === 0 ? "Sostener el transporte escolar de la vereda" : "Arreglar el acueducto veredal")
+        : (state.quarter % 2 === 0 ? "Priorizar la placa huella de la vía terciaria" : "Arreglar el puente peatonal de la vereda"),
     },
     {
       id: "hacienda",
@@ -539,8 +564,10 @@ function audiencePool(state: GameState, t: Territory): Audience[] {
     {
       id: "gremio",
       character: "gremio",
-      title: "El gremio pide alivio de trámites",
-      body: "El vocero cafetero y comercial llega con la carpeta: “El ICA y la licencia nos tienen el café y el mostrador quietos. ¿Abrimos ventanilla o seguimos en fila?”",
+      title: (t.facts.population.value ?? 0) < 20000 ? "El comercio local pide alivio de trámites" : "El gremio pide alivio de trámites",
+      body: (t.facts.population.value ?? 0) < 20000
+        ? `Los comerciantes de ${t.name} llegan con la lista: “El ICA y la licencia tienen quieto el mostrador. Aquí no hay un gremio de ciudad. ¿Abrimos ventanilla o seguimos en fila?”`
+        : "El vocero cafetero y comercial llega con la carpeta: “El ICA y la licencia nos tienen el café y el mostrador quietos. ¿Abrimos ventanilla o seguimos en fila?”",
       left: "Abrir una ventanilla de 15 días",
       right: "Defender el recaudo sin cambios",
       leftHint: "El gremio aplaude y queda una promesa de trámite ágil.",
@@ -562,7 +589,11 @@ function audiencePool(state: GameState, t: Territory): Audience[] {
       id: "enlace",
       character: "enlace",
       title: "Llega oferta de cofinanciación",
-      body: "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado. El enlace pregunta si hay caja o solo voluntad.",
+      body: (t.ruralShare ?? 0) > 0.6
+        ? ((t.facts.population.value ?? 0) < 20000
+          ? `El enlace de ${t.name} trae una carpeta corta: “En un municipio de sexta, la cofinanciación que sirve es el régimen subsidiado, el PAE y el acueducto veredal. ¿Hay contrapartida?”`
+          : `El enlace de ${t.name} trae una carpeta corta: “Aquí la cofinanciación que sirve es acueducto veredal y transporte escolar. ¿Hay contrapartida o solo la visita?”`)
+        : "La gobernación o el ministerio ofrece cofinanciar agua si hay proyecto formulado. El enlace pregunta si hay caja o solo voluntad.",
       left: "Aceptar y alistar contrapartida",
       right: "Declinar por falta de caja",
       leftHint: "Entra caja de cofinanciación si hay contrapartida.",
@@ -593,7 +624,9 @@ function audiencePool(state: GameState, t: Territory): Audience[] {
       id: "ambiente",
       character: "ambiente",
       title: "La veeduría pregunta por el agua",
-      body: "El vocero ambiental pone el vaso sobre la mesa: “Si el IRCA no baja, la tutela no espera el otro trimestre. ¿Hay plan o hay comunicado?”",
+      body: (t.facts.irca?.value ?? 25) <= 5
+        ? `El vocero ambiental revisa el último IRCA de ${t.name}: “El casco urbano sale bien. La pregunta es la vereda: ¿hay muestra del acueducto rural o solo el dato de la cabecera?”`
+        : "El vocero ambiental pone el vaso sobre la mesa: “Si el IRCA no baja, la tutela no espera el otro trimestre. ¿Hay plan o hay comunicado?”",
       left: "Comprometer una ronda de agua y seguimiento",
       right: "Responder que el PDA ya está en estudio",
       leftHint: "Suma a ambientalistas y deja promesa de seguimiento.",
@@ -652,9 +685,26 @@ function buildAudiences(state: GameState, t: Territory): Audience[] {
   return chosen;
 }
 
+function ruralRumor(state: GameState, t: Territory) {
+  const rural = (t.ruralShare ?? 0) > 0.6 || (t.facts.population.value ?? 0) < 20000;
+  const pool = rural
+    ? [
+      `En ${t.name} dicen que el carrotanque no va a llegar a la vereda.`,
+      `En ${t.name} dicen que el PAE se atrasa y los niños se quedan sin almuerzo.`,
+      `En ${t.name} dicen que el transporte escolar se quedó sin contrato.`,
+      `En ${t.name} dicen que el acueducto veredal lleva días sin fontanero.`,
+    ]
+    : [
+      `Dicen que en ${t.name} se acabó el presupuesto y no habrá nómina.`,
+      `Dicen que en ${t.name} el predial subió y nadie avisó al comercio.`,
+      `Dicen que en ${t.name} la obra del parque se volvió elefante blanco.`,
+    ];
+  return pool[(state.quarter + t.id.length) % pool.length];
+}
+
 function buildHeadlines(state: GameState, t: Territory) {
   const service = state.utilities?.protest
-    ? `Cacerolazo y reclamo tarifario en ${t.name}.`
+    ? (state.indicators.aprobacion >= 55 ? `Reclamo tarifario en ${t.name}, sin cacerolazo.` : `Cacerolazo y reclamo tarifario en ${t.name}.`)
     : state.utilities?.sspd && state.utilities.sspd !== "estable"
       ? `Superservicios vigila a la E.S.P. de ${t.name}.`
       : null;
@@ -662,7 +712,7 @@ function buildHeadlines(state: GameState, t: Territory) {
   const real = state.crisis ?? service ?? order ?? `${t.name}: ${t.kind === "nacion" ? "el Congreso" : t.kind === "departamento" ? "la Asamblea" : "el concejo"} mira la ejecución del trimestre.`;
   return [
     { id: "h1", outlet: "Diario local", text: real, heat: state.crisis || service || order ? 72 : 40, fake: false },
-    { id: "h2", outlet: "Cadena de WhatsApp", text: `Dicen que en ${t.name} se acabó el presupuesto y no habrá nómina.`, heat: 64, fake: true },
+    { id: "h2", outlet: "Cadena de WhatsApp", text: ruralRumor(state, t), heat: 64, fake: true },
     { id: "h3", outlet: service ? "Radar de servicios" : order ? "Radar de orden público" : "Tendencia regional", text: service ?? order ?? `Vecinos comparan el IRCA y las vías de ${t.name} con el promedio del departamento.`, heat: service || order ? 66 : 48, fake: false },
   ];
 }
@@ -766,9 +816,18 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
     next.log.unshift(`Aún no está desbloqueado: ${REFORMS.find((r) => r.id === spec.unlock)?.name}.`);
     return next;
   }
-  const cost = Math.round(next.annualIncome * projectShare(next, kind, spec.share));
+  if (next.plan?.status === "rechazado") {
+    next.log.unshift("El Concejo rechazó el Plan de Desarrollo. No se pueden abrir obras nuevas hasta radicar y aprobar un plan ajustado.");
+    return next;
+  }
+  const cost = workCost(next, kind, spec.share);
   if (next.treasury < cost) {
-    next.log.unshift("No hay caja suficiente para comprometer esa obra.");
+    next.log.unshift(`No hay caja suficiente para comprometer esa obra. Cuesta ${cop(cost)} y la fuente es ${fundLabel(fundFor(kind))}.`);
+    return next;
+  }
+  const blocked = chargeFund(next, t, kind, cost);
+  if (blocked) {
+    next.log.unshift(blocked);
     return next;
   }
   next.treasury -= cost;
@@ -791,7 +850,7 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
   next.indicators.transparencia = clamp(next.indicators.transparencia + (method === "licitacion" ? 3 : method === "directa" ? -4 : 0));
   learn(next, "secop");
   if (kind === "acueducto" || kind === "ptar") learn(next, "sgp");
-  next.log.unshift(`Se abre ${spec.name} por ${method === "licitacion" ? "licitación pública" : method === "abreviada" ? "selección abreviada" : "contratación directa"}.`);
+  next.log.unshift(`Se abre ${spec.name} por ${method === "licitacion" ? "licitación pública" : method === "abreviada" ? "selección abreviada" : "contratación directa"}. Costo ${cop(cost)}, fuente ${fundLabel(fundFor(kind))}, plazo ${speed} trimestres.`);
   next.phase = "medios";
   next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
   next.quarterFlags.licensed = true;
@@ -844,9 +903,9 @@ export function unlockReform(state: GameState, t: Territory, id: string): GameSt
   if (!reform.req.every((req) => next.reforms.includes(req))) return next;
   const cost = Math.round(next.annualIncome * 0.015);
   if (next.treasury < cost) return next;
-  if (t.kind === "departamento") {
+  if (t.kind === "departamento" || t.kind === "municipio") {
     if (next.phase === "voto" && next.vote && !next.vote.done) {
-      next.log.unshift("Hay una votación abierta en la Asamblea. Ciérrela antes de radicar otra reforma.");
+      next.log.unshift(`Hay una votación abierta en ${t.kind === "departamento" ? "la Asamblea" : "el Concejo"}. Ciérrela antes de radicar otra reforma.`);
       return next;
     }
     next.reformVote = { id, status: "pending", returnPhase: next.phase === "voto" ? "briefing" : next.phase };
@@ -858,7 +917,7 @@ export function unlockReform(state: GameState, t: Territory, id: string): GameSt
       passed: null,
     };
     next.phase = "voto";
-    next.log.unshift(`La Asamblea Departamental vota la reforma ${reform.name}.`);
+    next.log.unshift(`${t.kind === "departamento" ? "La Asamblea Departamental" : "El Concejo"} vota la reforma ${reform.name}.`);
     return next;
   }
   applyReform(next, t, id);
@@ -874,7 +933,9 @@ function applyReform(state: GameState, t: Territory, id: string) {
   state.reforms.push(id);
   if (id === "catastro") {
     state.icld = Math.round(state.icld * 1.08);
+    state.icldEstimated = true;
     state.indicators.finanzas = clamp(state.indicators.finanzas + 4);
+    state.log.unshift("El catastro quedó aprobado. El ICLD de juego sube 8% y queda marcado como estimado: no es una nueva certificación de la Contraloría.");
   }
   if (id === "secop") state.indicators.transparencia = clamp(state.indicators.transparencia + 6);
   state.log.unshift(`Reforma adoptada: ${reform.name}.`);
@@ -1076,9 +1137,11 @@ function settleQuarter(state: GameState, t: Territory) {
   const operatingQ = Math.round(state.operatingSpend / 4);
   const debtQ = quarterlyDebtService(t);
   const investmentQ = quarterlyInvestment(state, t);
+  const opening = state.quarterOpenTreasury ?? state.treasury;
   state.treasury += incomeQ - operatingQ - debtQ - investmentQ;
+  state.cashClose = buildCashClose(state, t, opening, incomeQ, operatingQ, debtQ, investmentQ);
   state.log.unshift(
-    `Cierre fiscal: ingresó un cuarto del presupuesto anual, se pagó funcionamiento, inversión ejecutada y servicio de deuda. Caja ${cop(state.treasury)}.`,
+    `Cierre fiscal conciliado: caja inicial ${cop(opening)}, ingresos ${cop(incomeQ)}, gastos ${cop(operatingQ + debtQ + investmentQ)} y otros movimientos. Caja final ${cop(state.treasury)}.`,
   );
   if (state.treasury < 0) {
     state.indicators.finanzas = clamp(state.indicators.finanzas - 6);
@@ -1160,6 +1223,15 @@ export function resolveVote(state: GameState, t: Territory): GameState {
   next.vote.passed = yes > next.vote.seats / 2;
   next.log.unshift(`${next.vote.title}: ${next.vote.passed ? "aprobado" : "rechazado"} (${yes} de ${next.vote.seats}).`);
   if (!next.vote.passed) next.indicators.confianza = clamp(next.indicators.confianza - 4);
+  if ((next.vote.title === "Plan de Desarrollo" || next.vote.title === "Plan de Desarrollo ajustado") && next.plan) {
+    next.plan = { ...next.plan, status: next.vote.passed ? "aprobado" : "rechazado" };
+    if (!next.vote.passed) {
+      next.politicalCapital = Math.max(0, (next.politicalCapital ?? 4) - 2);
+      next.relations.concejo = clamp((next.relations.concejo ?? 50) - 8);
+      next.indicators.confianza = clamp(next.indicators.confianza - 3);
+      next.log.unshift("El Concejo rechazó el Plan de Desarrollo. Se pierden 2 de capital político, el Concejo queda molesto y no se abren obras nuevas hasta aprobar un plan ajustado.");
+    }
+  }
   if (next.vote.passed) {
     next.mandateStats = next.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 };
     next.mandateStats.votesWon += 1;
@@ -1185,6 +1257,44 @@ export function afterVote(state: GameState, t: Territory): GameState {
     return next;
   }
   openQuarter(next, t);
+  return next;
+}
+
+export function decideSocial(state: GameState, t: Territory, key: "pae" | "transporte" | "subsidiado" | "acueductoVeredal"): GameState {
+  const next = structuredClone(state);
+  if (t.kind !== "municipio") return next;
+  next.social = next.social ?? { pae: false, transporte: false, subsidiado: false, acueductoVeredal: false };
+  if (next.social[key]) {
+    next.log.unshift("Ese servicio social ya quedó comprometido en este mandato.");
+    return next;
+  }
+  const cost = Math.round(next.annualIncome * (key === "subsidiado" ? 0.012 : 0.008));
+  if (next.treasury < cost) {
+    next.log.unshift(`No hay caja para ese servicio social. El costo estimado es ${cop(cost)}.`);
+    return next;
+  }
+  const fund = key === "subsidiado" ? "salud" : key === "pae" || key === "transporte" ? "educacion" : "agua";
+  const blocked = chargeFund(next, t, key === "acueductoVeredal" ? "acueducto" : key === "subsidiado" ? "hospital" : "colegio", cost);
+  if (blocked) {
+    next.log.unshift(blocked);
+    return next;
+  }
+  next.treasury -= cost;
+  next.social[key] = true;
+  if (key === "pae") next.indicators.educacion = clamp(next.indicators.educacion + 3);
+  if (key === "transporte") next.indicators.equidad = clamp(next.indicators.equidad + 4);
+  if (key === "subsidiado") next.indicators.salud = clamp(next.indicators.salud + 3);
+  if (key === "acueductoVeredal") next.indicators.agua = clamp(next.indicators.agua + 4);
+  next.log.unshift(`Servicio social comprometido por ${cop(cost)}. Fuente ${fundLabel(fund)}. Cifra estimada de juego, no es una asignación FUT.`);
+  return next;
+}
+
+export function resubmitPlan(state: GameState, t: Territory): GameState {
+  const next = structuredClone(state);
+  if (next.plan?.status !== "rechazado" || next.phase === "voto") return next;
+  next.vote = makeVote(next, t, "Plan de Desarrollo ajustado");
+  next.phase = "voto";
+  next.log.unshift("Se radica un Plan de Desarrollo ajustado. El Concejo vuelve a votar.");
   return next;
 }
 

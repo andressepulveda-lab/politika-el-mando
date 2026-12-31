@@ -98,11 +98,11 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .territory-pill { border-color: rgba(56, 189, 248, 0.45); color: var(--sky); }
 
 .breaking {
-  display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   padding: 4px 12px; background: linear-gradient(90deg, #7f1d1d, #ef4444); color: white; font-weight: 700; font-size: 12px;
 }
 .breaking strong { letter-spacing: 0.08em; flex: none; }
-.breaking span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breaking span { white-space: normal; overflow-wrap: anywhere; }
 
 .game { padding: 8px 12px; display: grid; gap: 8px; padding-bottom: 132px; }
 .sala { display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(320px, 1.25fr) minmax(260px, 0.9fr); gap: 10px; align-items: start; }
@@ -221,7 +221,8 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .plaza-pin-bar i { display: block; height: 100%; background: currentColor; }
 .plaza-tip {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
-  width: min(200px, 62vw); padding: 8px 10px; border-radius: 10px;
+  width: min(220px, 70vw); max-width: calc(100vw - 24px); padding: 8px 10px; border-radius: 10px;
+  overflow-wrap: anywhere; z-index: 5;
   background: #0b1220; color: var(--ink); border: 1px solid var(--line);
   display: none; gap: 2px; text-align: left; box-shadow: 0 10px 24px rgba(0,0,0,0.35);
 }
@@ -481,6 +482,10 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .paper-chronicle p { margin: 0; line-height: 1.4; }
 .paper-front .choice-row button { border-color: #1a1208; background: transparent; color: #1a1208; }
 .paper-front .choice-row .primary { background: #1a1208; color: #f4efe4; }
+.paper-front .score-board { background: #fffaf0; color: #1a1208; border-color: #1a1208; max-width: 100%; overflow: hidden; }
+.paper-front .score-board h2, .paper-front .score-board strong, .paper-front .score-board span { color: #1a1208; }
+.paper-front .score-board .fine, .paper-front .score-board .kicker { color: #3f2a16; }
+.paper-front .score-board button { color: #1a1208; border-color: #1a1208; background: #fff; }
 
 @media (max-width: 1500px) {
   .command-meta .meta-fast { display: none; }
@@ -781,6 +786,8 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .breaking strong, .breaking span { display: none; }
   .breaking.open { flex-wrap: wrap; }
   .breaking.open strong, .breaking.open span { display: inline; white-space: normal; }
+  .city-float-tools { top: 52px; }
+  .city-float-note { top: 168px; }
   .key-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; padding: 4px 8px; overflow: visible; }
   .key-bars > div { min-width: 0; }
   .key-bars span { font-size: 10px; line-height: 1.15; }
@@ -872,9 +879,16 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 .city-float-tools {
   top: 46px; left: 8px; right: 8px;
-  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  max-height: 46dvh; overflow: auto; padding: 8px;
+  background: rgba(15, 23, 36, 0.94); border: 1px solid var(--line); border-radius: 12px;
 }
-.city-float-note { top: 92px; left: 8px; max-width: min(420px, calc(100% - 16px)); background: rgba(15, 23, 36, 0.82); padding: 6px 8px; border-radius: 10px; }
+.city-float-tools .city-legend,
+.city-float-tools .city-panel-note { flex: 1 0 100%; }
+.city-float-note { top: 148px; left: 8px; max-width: min(420px, calc(100% - 16px)); background: rgba(15, 23, 36, 0.82); padding: 6px 8px; border-radius: 10px; }
+.city-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 0; font-size: 12px; }
+.city-panel-note { margin: 6px 0 0; }
+.city-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 99px; margin-right: 4px; }
 .city-tray {
   left: 8px; right: 8px; bottom: 58px; display: none;
   max-height: 38dvh; overflow: auto; padding: 8px;

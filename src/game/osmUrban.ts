@@ -1,7 +1,7 @@
 import type { Territory } from "../types";
 import type { MuniMap } from "./territorio";
 
-export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "townhall" | "church";
+export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "townhall" | "church" | "salon" | "coliseo";
 
 export interface UrbanRoad {
   id: string;
@@ -77,7 +77,7 @@ export interface UrbanMap {
 
 const CACHE_DB = "politika-osm-urban";
 const CACHE_STORE = "cabeceras";
-const CACHE_VER = "v4";
+const CACHE_VER = "v5";
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
@@ -181,8 +181,10 @@ function overpassQuery(lat: number, lng: number, radius: number) {
   way["highway"~"motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link"](around:${radius},${lat},${lng});
   way["waterway"~"river|stream|canal|drain"](around:${riverR},${lat},${lng});
   way["bridge"="yes"](around:${radius},${lat},${lng});
-  node["amenity"~"school|hospital|clinic|doctors|fire_station|police|townhall"](around:${radius},${lat},${lng});
-  way["amenity"~"school|hospital|clinic|fire_station|police|townhall"](around:${radius},${lat},${lng});
+  node["amenity"~"school|hospital|clinic|doctors|fire_station|police|townhall|community_centre"](around:${radius},${lat},${lng});
+  way["amenity"~"school|hospital|clinic|fire_station|police|townhall|community_centre"](around:${radius},${lat},${lng});
+  node["leisure"="sports_centre"](around:${radius},${lat},${lng});
+  way["leisure"="sports_centre"](around:${radius},${lat},${lng});
   node["place"="square"](around:${radius},${lat},${lng});
   way["place"="square"](around:${radius},${lat},${lng});
   node["leisure"="park"](around:${radius},${lat},${lng});
@@ -251,7 +253,19 @@ function poiKind(tags: Record<string, string>): PoiKind | null {
   if (tags.amenity === "townhall") return "townhall";
   if (tags.place === "square" || tags.leisure === "park" || tags.amenity === "marketplace") return "square";
   if (tags.amenity === "place_of_worship" || tags.building === "church" || tags.building === "cathedral") return "church";
+  if (tags.amenity === "community_centre") return "salon";
+  if (tags.leisure === "sports_centre") return "coliseo";
   return null;
+}
+
+export function fitShelter(poi: { kind: PoiKind; name: string }) {
+  const name = poi.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  if (poi.kind === "school") {
+    if (name.includes("sin nombre") || name.includes("aproximad")) return true;
+    return /colegio|escuela|instituci|educativ|sede|liceo|normal|tecnico|gimnasio|school|\bie\b/.test(name);
+  }
+  if (poi.kind === "church") return true;
+  return poi.kind === "salon" || poi.kind === "coliseo";
 }
 
 function fallbackName(kind: PoiKind) {
@@ -262,6 +276,8 @@ function fallbackName(kind: PoiKind) {
   if (kind === "police") return "Estación de policía";
   if (kind === "townhall") return "Alcaldía";
   if (kind === "church") return "Iglesia";
+  if (kind === "salon") return "Salón comunal";
+  if (kind === "coliseo") return "Coliseo";
   return "Plaza";
 }
 

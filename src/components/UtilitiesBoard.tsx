@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { cop } from "../format";
-import { decideUtilityPolicy, decideUtilities } from "../game/engine";
+import { decideSocial, decideUtilityPolicy, decideUtilities } from "../game/engine";
 import { loadSecretarias, type SecretariasCatalog } from "../game/secretarias";
 import { providersFor, regulationLabel } from "../game/utilities";
 import type { GameState, Territory, UtilityRegulation } from "../types";
@@ -103,12 +103,28 @@ export function UtilitiesBoard({
             <input type="range" min={0} max={15} value={utilities.subsidy3} onChange={(event) => onGame(decideUtilityPolicy(game, territory, { subsidy3: Number(event.target.value) }))} />
             <span>{utilities.subsidy3}%</span>
           </label>
-          <label className="slider">
-            Contribución solidaria, estratos 5 y 6, comercio e industria · tope 20%
-            <input type="range" min={0} max={20} value={utilities.contribution} onChange={(event) => onGame(decideUtilityPolicy(game, territory, { contribution: Number(event.target.value) }))} />
-            <span>{utilities.contribution}%</span>
-          </label>
-          <p className="fine"><Term id="fsri" /> Si la contribución se va al tope, el comercio y la industria sienten menos competitividad.</p>
+          {(territory.facts.population.value ?? 0) >= 20000 && (territory.ruralShare ?? 0) < 0.6 ? (
+            <label className="slider">
+              Contribución solidaria, estratos 5 y 6, comercio e industria · tope 20%
+              <input type="range" min={0} max={20} value={utilities.contribution} onChange={(event) => onGame(decideUtilityPolicy(game, territory, { contribution: Number(event.target.value) }))} />
+              <span>{utilities.contribution}%</span>
+            </label>
+          ) : (
+            <label className="slider">
+              Contribución del comercio local · tope 20%. En este municipio no hay base de estratos 5 y 6.
+              <input type="range" min={0} max={20} value={utilities.contribution} onChange={(event) => onGame(decideUtilityPolicy(game, territory, { contribution: Number(event.target.value) }))} />
+              <span>{utilities.contribution}%</span>
+            </label>
+          )}
+          <p className="fine"><Term id="fsri" /> El saldo del FSRI es anual frente a la política legal de partida. Si queda negativo, el hueco se cobra una sola vez al cerrar el trimestre.</p>
+          {(territory.facts.population.value ?? 0) < 20000 || (territory.ruralShare ?? 0) > 0.6 ? (
+            <div className="choice-row wrap" data-testid="social-services">
+              <button type="button" disabled={game.social?.pae} onClick={() => onGame(decideSocial(game, territory, "pae"))}>Sostener el PAE · estimado</button>
+              <button type="button" disabled={game.social?.transporte} onClick={() => onGame(decideSocial(game, territory, "transporte"))}>Transporte escolar · estimado</button>
+              <button type="button" disabled={game.social?.subsidiado} onClick={() => onGame(decideSocial(game, territory, "subsidiado"))}>Régimen subsidiado · estimado</button>
+              <button type="button" disabled={game.social?.acueductoVeredal} onClick={() => onGame(decideSocial(game, territory, "acueductoVeredal"))}>Acueducto veredal · estimado</button>
+            </div>
+          ) : null}
         </div>
       )}
 

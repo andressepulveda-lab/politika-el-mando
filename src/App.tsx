@@ -48,7 +48,9 @@ import {
   skipProject,
   startProject,
   unlockReform,
+  resubmitPlan,
 } from "./game/engine";
+import { fundFor, fundLabel, fundSheet, icldExplanation, methodLabel, workCost, workTerm } from "./game/hacienda";
 import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
@@ -680,6 +682,8 @@ function Game({
               <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
             <Budget territory={territory} game={game} onGame={commit} />
+            <PlanBoard territory={territory} game={game} onGame={commit} />
+            <CashCloseBoard game={game} />
           </div>
         )}
         {tab === "gabinete" && <CabinetBoard territory={territory} game={game} onGame={commit} />}
@@ -969,17 +973,11 @@ function PhaseCard({
         <div className="chip-row">
           {(["licitacion", "abreviada", "directa"] as ContractMethod[]).map((m) => (
             <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>
-              {m === "licitacion" ? "Licitación" : m === "abreviada" ? "Selección abreviada" : "Contratación directa"}
+              {methodLabel(m)}
             </button>
           ))}
         </div>
-        <div className="project-grid">
-          {PROJECTS.map((p) => (
-            <button key={p.kind} onClick={() => onGame(startProject(game, territory, p.kind as ProjectKind, method))}>
-              {p.name}
-            </button>
-          ))}
-        </div>
+        <WorkSheet game={game} territory={territory} method={method} onGame={onGame} />
         <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>No abrir obra este trimestre</button>
       </article>
     );
@@ -992,6 +990,7 @@ function PhaseCard({
       <p className="kicker">Cierre</p>
       <h2>Ejecutar el trimestre</h2>
       <p>La simulación mueve obras, caja, grupos e indicadores. {territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}</p>
+      <CashCloseBoard game={game} />
       <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Cerrar Trimestre →</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
     </article>
@@ -1018,18 +1017,21 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
           </>
         ) : (
           <>
-            <Fact label="ICLD de referencia" value={cop(game.icld)} note={ley?.source ?? "Base de juego"} status={ley?.status ?? "estimado"} />
+            <Fact label="ICLD de referencia" value={cop(game.icld)} note={icldExplanation(territory, game.icld, Boolean(game.icldEstimated))} status={game.icldEstimated || ley?.status !== "oficial" ? "estimado" : "oficial"} />
             <article className="fact"><span><Term id="ley617" /></span><strong>{game.operatingCap}%</strong><small>Tope de funcionamiento sobre ICLD</small></article>
           </>
         )}
-        <article className="fact"><span><Term id="sgr" /></span><strong>{cop(oec?.regalias)}</strong><small>Regalías de la ficha territorial</small></article>
-        <article className="fact"><span><Term id="sgp" /></span><strong>Destinación específica</strong><small>Educación, salud y agua no son caja libre</small></article>
-        <Fact label="Predial" value={cop(oec?.predial)} note="DNP OEC 2024" status={oec?.predial != null ? "oficial" : "faltante"} />
-        <Fact label="ICA" value={cop(oec?.ica)} note="DNP OEC 2024" status={oec?.ica != null ? "oficial" : "faltante"} />
-        <Fact label="Regalías" value={cop(oec?.regalias)} note="DNP OEC 2024, destinación SGR" status={oec?.regalias != null ? "oficial" : "faltante"} />
-        <Fact label="Fondos atados" value={cop(game.tied)} note="Destinación específica de juego, anclada al ingreso oficial" status="estimado" />
+        <article className="fact"><span><Term id="sgp" /></span><strong>Destinación específica</strong><small>Educación, salud y agua no son caja libre. El desglose municipal es estimado.</small></article>
+        <Fact label="Predial" value={cop(oec?.predial)} note="DNP OEC 2024. No se suma al ICA para obtener el ICLD." status={oec?.predial != null ? "oficial" : "faltante"} />
+        <Fact label="ICA" value={cop(oec?.ica)} note="DNP OEC 2024. Recaudo de industria y comercio, distinto del ICLD." status={oec?.ica != null ? "oficial" : "faltante"} />
+        {territory.kind !== "municipio" && (
+          <Fact label="Regalías" value={cop(oec?.regalias)} note="DNP OEC 2024, destinación SGR" status={oec?.regalias != null ? "oficial" : "faltante"} />
+        )}
+        {territory.kind === "municipio" && fundSheet(game, territory).map((line) => (
+          <Fact key={line.id} label={line.label} value={cop(line.left)} note={`${line.source} Asignado ${cop(line.amount)}. Gastado ${cop(line.spent)}.`} status={line.status} />
+        ))}
         <article className="fact"><span><Term id="fonset" /></span><strong>{cop(game.security?.fonset)}</strong><small>Saldo del Fondo de Seguridad Territorial</small></article>
-        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Saldo frente a la política legal de partida. Si subes subsidios sin fondearlos, el hueco se cobra al cierre.</small></article>
+        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Saldo anual frente a la política legal de partida. Si el saldo queda negativo, el hueco se cobra una sola vez al cerrar el trimestre.</small></article>
         <Fact label="Gabinete y entidades" value={cop(game.cabinet?.spent ?? 0)} note="Refuerzos de secretarías y gestión de entidades en este mandato" status="estimado" />
       </div>
       {territory.kind === "nacion" && territory.facts.pgn && (
@@ -1070,6 +1072,7 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
               type="range"
               min={Math.round(game.icld * 0.3)}
               max={Math.round(game.icld * 0.95)}
+              step={Math.max(1_000_000, Math.round(game.icld * 0.005))}
               value={game.operatingSpend}
               onChange={(e) => onGame(setOperating(game, Number(e.target.value)))}
             />
@@ -1149,15 +1152,16 @@ function Secop({
       )}
       <div className="chip-row">
         {(["licitacion", "abreviada", "directa"] as ContractMethod[]).map((m) => (
-          <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>{m}</button>
+          <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>{methodLabel(m)}</button>
         ))}
       </div>
       <p className="fine">Licitación: más lenta y más transparente. Directa: más rápida y con más riesgo de Contraloría, Procuraduría y veeduría (Ley 850 de 2003). Adiciones: tope del 50% del valor inicial.</p>
       <ul className="work-list">
         {game.projects.map((p) => (
-          <li key={p.id}>{p.name} · {p.method} · riesgo {Math.round(p.risk * 100)}%</li>
+          <li key={p.id}>{p.name} · {methodLabel(p.method)} · {cop(p.cost)} · {fundLabel(fundFor(p.kind))} · {p.quartersLeft} trimestres · riesgo {Math.round(p.risk * 100)}%</li>
         ))}
       </ul>
+      <p className="fine">Lista única de obras del mandato, incluidas las del mapa y del territorio vivo.</p>
       {game.phase === "obra" && <SecopContract game={game} territory={territory} method={method} onGame={onGame} />}
     </section>
   );
@@ -1197,7 +1201,7 @@ function SecopContract({
       </div>
       {chosen && (
         <p className="fine" data-testid="secop-preview">
-          Costo {cop(Math.round(game.annualIncome * chosen.share))} · plazo {method === "directa" ? "2" : method === "abreviada" ? "3" : "4"} trimestres · riesgo de elefante {method === "directa" ? "42%" : method === "abreviada" ? "22%" : "10%"} antes de SECOP.
+          Costo {cop(workCost(game, chosen.kind))} · fuente {fundLabel(fundFor(chosen.kind))} · plazo {workTerm(method)} trimestres · riesgo de elefante {method === "directa" ? "42%" : method === "abreviada" ? "22%" : "10%"} antes de SECOP.
           {method === "directa" ? " La directa es más rápida y el riesgo queda visible antes de firmar." : " La licitación es más lenta y más segura."}
         </p>
       )}
@@ -1236,6 +1240,70 @@ function Cabinet({ game, territory }: { game: GameState; territory: Territory })
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function WorkSheet({ game, territory, method, onGame }: { game: GameState; territory: Territory; method: ContractMethod; onGame: (g: GameState) => void }) {
+  const [kind, setKind] = useState<ProjectKind | "">("");
+  const chosen = PROJECTS.find((item) => item.kind === kind);
+  return (
+    <div className="work-sheet" data-testid="work-sheet">
+      <div className="project-grid">
+        {PROJECTS.map((project) => (
+          <button key={project.kind} className={kind === project.kind ? "chip on" : ""} onClick={() => setKind(project.kind)}>{project.name}</button>
+        ))}
+      </div>
+      {chosen && (
+        <article className="fact" data-testid="work-sheet-preview">
+          <span>Ficha previa</span>
+          <strong>{chosen.name}</strong>
+          <small>Costo {cop(workCost(game, chosen.kind))} · fuente {fundLabel(fundFor(chosen.kind))} · plazo {workTerm(method)} trimestres · {methodLabel(method)}</small>
+          <button className="primary" data-testid="work-sheet-confirm" onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
+        </article>
+      )}
+    </div>
+  );
+}
+
+function PlanBoard({ territory, game, onGame }: { territory: Territory; game: GameState; onGame: (g: GameState) => void }) {
+  if (!game.plan || territory.kind !== "municipio") return null;
+  return (
+    <section className="panel" data-testid="plan-board">
+      <header className="panel-head"><div><p className="kicker">Plan de Desarrollo</p><h2>Metas del mandato</h2></div></header>
+      <p>Estado: {game.plan.status}. MDM de línea base {game.plan.mdmBaseline}. Fuente: {game.plan.mdmSource}.</p>
+      <ul className="work-list">
+        {game.plan.goals.map((goal) => {
+          const current = Math.round(game.indicators[goal.indicator as keyof typeof game.indicators] ?? goal.baseline);
+          const linked = game.projects.filter((project) => project.kind === goal.work);
+          const workKind = goal.work as ProjectKind;
+          const workName = PROJECTS.find((item) => item.kind === workKind)?.name ?? goal.work;
+          return (
+            <li key={goal.id}>{goal.label}: línea base {goal.baseline}, meta {goal.target}, hoy {current}. Obra ligada: {workName}, costo de referencia {cop(workCost(game, workKind))}. {linked.length ? `${linked.length} en la lista de obras` : "Sin obra abierta"}.</li>
+          );
+        })}
+      </ul>
+      {game.plan.status === "rechazado" && (
+        <button className="primary" data-testid="resubmit-plan" onClick={() => onGame(resubmitPlan(game, territory))}>Radicar plan ajustado</button>
+      )}
+      {game.plan.status === "pendiente" && <p className="fine">El Concejo vota el Plan de Desarrollo al pasar al trimestre 2. Si lo rechaza, no se abren obras nuevas.</p>}
+    </section>
+  );
+}
+
+function CashCloseBoard({ game }: { game: GameState }) {
+  const close = game.cashClose;
+  if (!close) return <p className="fine">El cierre con flujo de caja aparece después del primer trimestre.</p>;
+  return (
+    <section className="panel" data-testid="cash-close">
+      <header className="panel-head"><div><p className="kicker">Cierre trimestral</p><h2>Flujo de caja del trimestre {close.quarter}</h2></div></header>
+      <p>Caja inicial {cop(close.opening)}</p>
+      <ul className="work-list">
+        {close.income.map((line) => <li key={line.label}>Entró {line.label}: {cop(line.amount)}. {line.source}</li>)}
+        {(close.detail ?? []).map((line) => <li key={line.label}>De ese giro, {line.label}: {cop(line.amount)}. {line.source}</li>)}
+        {close.expense.map((line) => <li key={line.label}>Salió {line.label}: {cop(line.amount)}. {line.source}</li>)}
+      </ul>
+      <p className={close.reconciled ? "good" : "bad"}>Caja final {cop(close.closing)}. {close.reconciled ? "Saldo conciliado con la caja." : "El saldo no concilió."}</p>
     </section>
   );
 }

@@ -225,10 +225,11 @@ export function buildOptions(em: EmergencyState, _t?: Territory): DecisionOption
   const oper = span(em.seed, `${kind}|oper`, base * 0.72, Math.round(base * 0.1));
   const mini = span(em.seed, `${kind}|mini`, base * 0.28, Math.round(base * 0.06));
   const finding = skipped.length > 0;
+  const dengue = kind === "dengue";
   return [
     {
       id: "institucional",
-      title: "Ruta institucional",
+      title: dengue ? "Brigada y control de criaderos" : "Ruta institucional",
       sacrifice: finding
         ? "Cuesta más y toma el tiempo de completar los pasos que faltan."
         : "Cuesta más y tarda la sesión del consejo, a cambio de menos riesgo legal.",
@@ -245,7 +246,7 @@ export function buildOptions(em: EmergencyState, _t?: Territory): DecisionOption
     },
     {
       id: "operativo",
-      title: "Solo lo operativo",
+      title: dengue ? "Fumigación sin censo" : "Solo lo operativo",
       sacrifice: "Atiende más rápido en el mapa y deja más riesgo legal si se saltó la ruta.",
       costMin: oper.min,
       costMax: oper.max,
@@ -260,7 +261,7 @@ export function buildOptions(em: EmergencyState, _t?: Territory): DecisionOption
     },
     {
       id: "minimo",
-      title: "Respuesta mínima",
+      title: dengue ? "Solo el comunicado de salud" : "Respuesta mínima",
       sacrifice: "Gasta poco ahora. Atiende a menos gente y la confianza baja.",
       costMin: mini.min,
       costMax: mini.max,
