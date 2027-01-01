@@ -1,24 +1,86 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { EmergencyCrisis, EmergencyPlan, GameState } from "../types";
 import { sectorNeed, soilAt, type CityLayer, type CityState, type CityWorkKind, type TraceKind } from "../game/citySim";
-import { buildScene, type SceneBuilding } from "../game/cityScene";
+import { buildScene, civicFocus, type SceneBuilding } from "../game/cityScene";
 import { climateFor, drawPainted, loadFondo, loadPaint, paintImage, type PaintPack } from "../game/cityPaint";
 import { drawMass, massStyle, pointInMass } from "../game/cityMass";
-import { loadLandmarks, type LandmarkSprite } from "../game/cityLandmarks";
+import { civicLandmark, loadLandmarks, type LandmarkSprite } from "../game/cityLandmarks";
 import { buildAtlas, SPRITE_FOOT_M, spriteSlot, type SpriteAtlas, type SpriteKind } from "../game/citySprites";
 import { isDrivable, metersBetween, type UrbanMap } from "../game/osmUrban";
+import { alignVia, pointAlong, prefixPoints, traceProgress } from "../game/roadTrace";
 
 export interface CityHandle {
   capture: () => string | null;
   dropAt: (clientX: number, clientY: number) => { lat: number; lng: number } | null;
   zoomBy: (delta: number) => void;
   lookAt: (lat: number, lng: number, zoom?: number) => void;
+  fitFull: () => void;
 }
 
 interface Camera {
   x: number;
   y: number;
   zoom: number;
+}
+
+interface FleetCar {
+  road: number;
+  dist: number;
+  speed: number;
+  cruise: number;
+  kind: string;
+}
+
+const CRUISE_MPS: Record<string, number> = {
+  moto: 9.4,
+  carro: 8.1,
+  taxi: 8.4,
+  bus: 6.3,
+  chiva: 5.7,
+  camion: 6.1,
+  patrulla: 9.1,
+  ambulancia: 9.6,
+  bomberos: 8.7,
+};
+
+function roadMeasure(coords: [number, number][]) {
+  const cum = [0];
+  for (let i = 1; i < coords.length; i++) {
+    cum.push(cum[i - 1] + metersBetween({ lng: coords[i - 1][0], lat: coords[i - 1][1] }, { lng: coords[i][0], lat: coords[i][1] }));
+  }
+  return { cum, length: cum[cum.length - 1] ?? 0 };
+}
+
+function pointOnRoad(coords: [number, number][], cum: number[], dist: number) {
+  const length = cum[cum.length - 1] ?? 0;
+  const at = length <= 0 ? 0 : ((dist % length) + length) % length;
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < at) i += 1;
+  const a = coords[i - 1];
+  const b = coords[i] ?? a;
+  const span = Math.max(0.001, (cum[i] ?? at) - (cum[i - 1] ?? 0));
+  const t = Math.max(0, Math.min(1, (at - (cum[i - 1] ?? 0)) / span));
+  return { lng: a[0] + (b[0] - a[0]) * t, lat: a[1] + (b[1] - a[1]) * t };
+}
+
+function cornerFactor(coords: [number, number][], cum: number[], dist: number) {
+  const length = cum[cum.length - 1] ?? 0;
+  if (length < 8 || coords.length < 3) return 1;
+  const at = ((dist % length) + length) % length;
+  let next = 1;
+  while (next < cum.length - 1 && cum[next] <= at + 0.4) next += 1;
+  const ahead = cum[next] - at;
+  if (ahead > 26 || next >= coords.length - 1) return 1;
+  const prev = coords[next - 1];
+  const corner = coords[next];
+  const after = coords[next + 1];
+  const inHead = Math.atan2(corner[1] - prev[1], corner[0] - prev[0]);
+  const outHead = Math.atan2(after[1] - corner[1], after[0] - corner[0]);
+  let turn = Math.abs(outHead - inHead);
+  if (turn > Math.PI) turn = Math.PI * 2 - turn;
+  if (turn < 0.55) return 1;
+  const closeness = 1 - ahead / 26;
+  return Math.max(0.38, 1 - closeness * Math.min(0.62, turn / 1.7));
 }
 
 interface LabelItem {
@@ -139,6 +201,10 @@ export const CityCanvas = forwardRef<CityHandle, {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cam = useRef<Camera>({ x: 0, y: 0, zoom: 1 });
   const fitRef = useRef(1);
+  const zoomMinRef = useRef(0.08);
+  const zoomMaxRef = useRef(12);
+  const zoomAtRef = useRef<(clientX: number, clientY: number, factor: number) => void>(() => undefined);
+  const fitFullRef = useRef<() => void>(() => undefined);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<number | null>(null);
@@ -149,10 +215,13 @@ export const CityCanvas = forwardRef<CityHandle, {
   const paintRef = useRef<PaintPack | null>(null);
   const landmarkRef = useRef<LandmarkSprite[]>([]);
   const framed = useRef<string | null>(null);
+  const userMoved = useRef(false);
   const spanRef = useRef(360);
   const framedRiver = useRef(false);
   const lotsRef = useRef<{ lat: number; lng: number }[]>([]);
   const fleetRoadsRef = useRef<UrbanMap["roads"]>([]);
+  const fleetRef = useRef<FleetCar[]>([]);
+  const fleetMeasureRef = useRef<{ cum: number[]; length: number }[]>([]);
   const fadeRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef(game);
   const cityRef = useRef(city);
@@ -189,9 +258,12 @@ export const CityCanvas = forwardRef<CityHandle, {
     const climate = climateFor(map.divipola);
     const coastal = map.waters.some((water) => water.waterway === "coastline" || water.waterway === "bay");
     void climate;
+    landmarkRef.current = [];
+    userMoved.current = false;
     loadLandmarks(map.divipola).then((marks) => {
       if (!cancel) {
         landmarkRef.current = marks;
+        if (!userMoved.current && !liveRef.current?.alert && !liveRef.current?.festival) framed.current = null;
         setPaintReady((value) => value + 1);
       }
     }).catch(() => undefined);
@@ -255,12 +327,12 @@ export const CityCanvas = forwardRef<CityHandle, {
       return best;
     },
     zoomBy: (delta: number) => {
-      const next = Math.max(0.42, Math.min(3.6, cam.current.zoom * (delta > 0 ? 1.22 : 0.82)));
-      const factor = next / cam.current.zoom;
-      cam.current.x *= factor;
-      cam.current.y *= factor;
-      cam.current.zoom = next;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      zoomAtRef.current(rect.left + rect.width / 2, rect.top + rect.height / 2, delta > 0 ? 1.18 : 0.84);
     },
+    fitFull: () => fitFullRef.current(),
     lookAt: (lat: number, lng: number, zoom?: number) => {
       const canvas = canvasRef.current;
       const current = mapRef.current;
@@ -273,7 +345,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       const py = (x + y) * 0.5 * s;
       const viewH = canvas.getBoundingClientRect().height || 640;
       const cityY = viewH * 0.1 + (viewH * 0.9) * 0.5;
-      cam.current.zoom = zoom ?? Math.max(cam.current.zoom, 1.16);
+      cam.current.zoom = Math.max(zoomMinRef.current, Math.min(zoomMaxRef.current, zoom ?? Math.max(cam.current.zoom, 1.16)));
       cam.current.x = -px * cam.current.zoom;
       cam.current.y = cityY - viewH / 2 - py * cam.current.zoom;
     },
@@ -315,7 +387,41 @@ export const CityCanvas = forwardRef<CityHandle, {
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fitRef.current = Math.min(rect.width || 1, rect.height || 1) / (spanRef.current * 0.72);
+      const view = Math.min(rect.width || 1, rect.height || 1);
+      zoomMinRef.current = Math.max(0.045, Math.min(0.9, (view * 0.46) / Math.max(1, map.radiusM * fitRef.current)));
+      zoomMaxRef.current = 12;
     };
+    const clampZoom = (zoom: number) => Math.max(zoomMinRef.current, Math.min(zoomMaxRef.current, zoom));
+    const zoomAt = (clientX: number, clientY: number, factor: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+      const zoom = cam.current.zoom;
+      const mapX = (cx - rect.width / 2 - cam.current.x) / zoom;
+      const mapY = (cy - rect.height / 2 - cam.current.y) / zoom;
+      const next = clampZoom(zoom * factor);
+      cam.current.x = cx - rect.width / 2 - mapX * next;
+      cam.current.y = cy - rect.height / 2 - mapY * next;
+      cam.current.zoom = next;
+      userMoved.current = true;
+    };
+    const fitFull = () => {
+      resize();
+      const rect = canvas.getBoundingClientRect();
+      const center = project(map.center.lat, map.center.lng);
+      cam.current.zoom = zoomMinRef.current;
+      cam.current.x = -center.x * cam.current.zoom;
+      cam.current.y = -center.y * cam.current.zoom;
+      userMoved.current = true;
+      void rect;
+    };
+    zoomAtRef.current = zoomAt;
+    fitFullRef.current = fitFull;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomAt(event.clientX, event.clientY, event.deltaY > 0 ? 0.92 : 1.08);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
     resize();
     const cache = document.createElement("canvas");
     const cacheCtx = cache.getContext("2d");
@@ -329,7 +435,9 @@ export const CityCanvas = forwardRef<CityHandle, {
       const town = scene.civic ?? scene.focus;
       const mobileFrame = (canvas.getBoundingClientRect().width || 800) < 520;
       const largeFrame = map.buildings.length > 1100;
-      let focus = town;
+      const landmarkFocus = civicFocus(map, landmarkRef.current).focus;
+      const civicMark = civicLandmark(landmarkRef.current);
+      let focus = civicMark && metersBetween(civicMark, town) > 280 ? landmarkFocus : town;
       framedRiver.current = false;
       spanRef.current = largeFrame ? (mobileFrame ? 360 : 460) : mobileFrame ? 340 : 440;
       let civicNear = 0;
@@ -415,6 +523,20 @@ export const CityCanvas = forwardRef<CityHandle, {
       .sort((a, b) => a.dist - b.dist)
       .slice(0, 48)
       .map((item) => item.road);
+    fleetMeasureRef.current = fleetRoadsRef.current.map((road) => roadMeasure(road.coords));
+    const fleetKinds = ["carro", "moto", "bus", "chiva", "taxi", "camion", "patrulla", "ambulancia", "bomberos"];
+    fleetRef.current = fleetRoadsRef.current.map((_road, idx) => {
+      const kind = fleetKinds[idx % fleetKinds.length];
+      const measure = fleetMeasureRef.current[idx];
+      const cruise = (CRUISE_MPS[kind] ?? 8) * (0.86 + (idx % 5) * 0.055);
+      return {
+        road: idx,
+        dist: measure.length > 0 ? (idx * 37) % measure.length : 0,
+        speed: cruise,
+        cruise,
+        kind,
+      };
+    });
 
     const drawSprite = (kind: SpriteKind, variant: number, x: number, y: number, scale: number, dark: boolean, maxSize = Infinity, shore = false) => {
       const ppm = fitRef.current * 0.86;
@@ -437,6 +559,34 @@ export const CityCanvas = forwardRef<CityHandle, {
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       });
+    };
+
+    const paintStreet = (coords: [number, number][], highway: string, dark: boolean, raining: boolean, flood: boolean, zoom: number, ppm: number) => {
+      if (coords.length < 2) return;
+      const asphalt = highway === "service" ? 3.2 : (ROAD_M[highway] ?? 6.4);
+      strokePath(coords);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = dark ? "#5c564c" : "#e6dccb";
+      ctx.lineWidth = Math.max(3.4 / zoom, (asphalt + 4.4) * ppm);
+      ctx.stroke();
+      ctx.strokeStyle = dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
+      ctx.lineWidth = Math.max(2.2 / zoom, asphalt * ppm);
+      ctx.stroke();
+      if (raining || flood) {
+        strokePath(coords);
+        ctx.strokeStyle = "rgba(186, 214, 230, 0.28)";
+        ctx.lineWidth = Math.max(1.2, asphalt * ppm * 0.45);
+        ctx.stroke();
+      }
+      if (highway === "primary" || highway === "secondary" || highway === "trunk" || highway === "tertiary") {
+        strokePath(coords);
+        ctx.strokeStyle = dark ? "rgba(253, 230, 138, 0.7)" : "rgba(246, 237, 216, 0.85)";
+        ctx.lineWidth = Math.max(0.7, 1.1 * ppm);
+        ctx.setLineDash([6 * ppm + 2, 5 * ppm + 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     };
 
     const drawWater = (flood: boolean, dark: boolean, mode: "full" | "channel" | "shimmer") => {
@@ -562,6 +712,7 @@ export const CityCanvas = forwardRef<CityHandle, {
         placingRef.current ? 1 : 0,
         cityNow?.works.length ?? 0,
         cityNow?.traces?.length ?? 0,
+        cityNow?.traces?.some((trace) => trace.kind === "via" && traceProgress(trace) < 1) ? Math.floor(performance.now() / 60) : 0,
         paintRef.current ? 1 : 0,
         ghostRef.current ? `${Math.round(ghostRef.current.x)},${Math.round(ghostRef.current.y)},${ghostKindRef.current ?? ""}` : "",
         ghostKindRef.current ?? "",
@@ -580,27 +731,33 @@ export const CityCanvas = forwardRef<CityHandle, {
         ctx.scale(zoom, zoom);
         drawWater(flood, dark, "shimmer");
         const roadsLive = fleetRoadsRef.current;
-        const fleetKinds = ["carro", "moto", "bus", "chiva", "taxi", "camion", "patrulla", "ambulancia", "bomberos"];
         const traffic = gameRef.current?.indicators.vias ?? 60;
-        const fleetLive = Math.min(roadsLive.length, zoom < 0.8 ? 8 : traffic < 50 ? 18 : 14);
+        const fleetLive = Math.min(fleetRef.current.length, zoom < 0.8 ? 8 : traffic < 50 ? 18 : 14);
+        let speedSum = 0;
         for (let idx = 0; idx < fleetLive; idx++) {
-          const road = roadsLive[idx % roadsLive.length];
-          const span = road.coords.length - 1;
-          const t = ((tick.current / 2400) * (0.4 + (idx % 4) * 0.08) + idx * 0.11) % 1;
-          const i = Math.min(span - 1, Math.floor(t * span));
-          const a = road.coords[i];
-          const b = road.coords[i + 1];
-          if (!a || !b) continue;
-          const p = project(a[1] + (b[1] - a[1]) * ((t * span) % 1), a[0] + (b[0] - a[0]) * ((t * span) % 1));
+          const car = fleetRef.current[idx];
+          const road = roadsLive[car.road];
+          const measure = fleetMeasureRef.current[car.road];
+          if (!road || !measure || measure.length < 4) continue;
+          if (!paused) {
+            const target = car.cruise * cornerFactor(road.coords, measure.cum, car.dist) * Math.max(0.25, speedRef.current);
+            car.speed += (target - car.speed) * (1 - Math.exp(-dt / 320));
+            car.dist = (car.dist + car.speed * (dt / 1000)) % measure.length;
+          }
+          speedSum += car.speed;
+          const at = pointOnRoad(road.coords, measure.cum, car.dist);
+          const p = project(at.lat, at.lng);
           const sy = p.y * zoom + h / 2 + cam.current.y;
           if (sy < groundLine + 8) continue;
-          const vehicle = paintRef.current?.vehicles[fleetKinds[idx % fleetKinds.length]];
+          const vehicle = paintRef.current?.vehicles[car.kind];
           if (vehicle && zoom > 0.62) drawPainted(ctx, vehicle, p.x, p.y, Math.max(11, 12 * fitRef.current));
           else {
             ctx.fillStyle = idx % 5 === 0 ? "#f8fafc" : idx % 5 === 1 ? "#f59e0b" : "#38bdf8";
             ctx.fillRect(p.x - 2, p.y - 1.4, idx % 5 === 0 ? 6 : 4.5, 2.6);
           }
         }
+        canvas.dataset.traffic = fleetLive ? (speedSum / fleetLive).toFixed(2) : "0";
+        canvas.dataset.trafficN = String(fleetLive);
         const walkers = paintRef.current?.people ?? [];
         const walkerCount = zoom < 0.85 ? 0 : Math.min(walkers.length, 8);
         for (let idx = 0; idx < walkerCount; idx++) {
@@ -658,15 +815,18 @@ export const CityCanvas = forwardRef<CityHandle, {
         }
         const drawing = traceRef.current;
         if (drawing.length > 1) {
+          const preview = drawToolRef.current === "via" ? alignVia(map, drawing, cityRef.current?.traces ?? []).points : drawing;
           ctx.beginPath();
-          drawing.forEach((pt, i) => {
+          preview.forEach((pt, i) => {
             const p = project(pt.lat, pt.lng);
             if (i === 0) ctx.moveTo(p.x, p.y);
             else ctx.lineTo(p.x, p.y);
           });
           ctx.strokeStyle = drawToolRef.current === "ciclo" ? "#22c55e" : drawToolRef.current === "anden" ? "#f8fafc" : "#f59e0b";
           ctx.lineWidth = 3;
+          ctx.setLineDash(drawToolRef.current === "via" ? [8, 6] : []);
           ctx.stroke();
+          ctx.setLineDash([]);
         }
         if (kidRef.current && paintRef.current?.condor) {
           const town = sceneRef.current?.civic ?? map.center;
@@ -943,29 +1103,11 @@ export const CityCanvas = forwardRef<CityHandle, {
         const a = project(road.coords[0][1], road.coords[0][0]);
         const b = project(road.coords[road.coords.length - 1][1], road.coords[road.coords.length - 1][0]);
         if (!visible(mp.x, mp.y) && !visible(a.x, a.y) && !visible(b.x, b.y)) continue;
-        const asphalt = road.highway === "service" ? 3.2 : (ROAD_M[road.highway] ?? 6.4);
-        strokePath(road.coords);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = dark ? "#5c564c" : "#e6dccb";
-        ctx.lineWidth = Math.max(3.4 / zoom, (asphalt + 4.4) * ppm);
-        ctx.stroke();
-        ctx.strokeStyle = dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
-        ctx.lineWidth = Math.max(2.2 / zoom, asphalt * ppm);
-        ctx.stroke();
-        if (raining || flood) {
-          strokePath(road.coords);
-          ctx.strokeStyle = "rgba(186, 214, 230, 0.28)";
-          ctx.lineWidth = Math.max(1.2, asphalt * ppm * 0.45);
-          ctx.stroke();
-        }
-        if (road.highway === "primary" || road.highway === "secondary" || road.highway === "trunk" || road.highway === "tertiary") {
-          ctx.strokeStyle = dark ? "rgba(253, 230, 138, 0.7)" : "rgba(246, 237, 216, 0.85)";
-          ctx.lineWidth = Math.max(0.7, 1.1 * ppm);
-          ctx.setLineDash([6 * ppm + 2, 5 * ppm + 2]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
+        paintStreet(road.coords, road.highway, dark, raining, flood, zoom, ppm);
+      }
+      for (const trace of cityNow?.traces ?? []) {
+        if (trace.kind !== "via" || trace.points.length < 2 || traceProgress(trace) < 1) continue;
+        paintStreet(trace.points.map((point) => [point.lng, point.lat]), trace.highway ?? "residential", dark, raining, flood, zoom, ppm);
       }
 
       drawWater(flood, dark, "full");
@@ -986,9 +1128,9 @@ export const CityCanvas = forwardRef<CityHandle, {
       ctx.fill();
 
       const large = map.buildings.length > 700;
-      const far = zoom < (large ? 0.72 : 0.55);
+      const far = zoom < Math.max(0.62, zoomMinRef.current * 2.4) || zoom < (large ? 0.72 : 0.55);
       if (scene) {
-        const cap = far ? (w < 520 ? 900 : 1800) : w < 520 ? 1400 : 2800;
+        const cap = far ? (w < 520 ? 640 : 1200) : zoom > 2.6 ? (w < 520 ? 800 : 1500) : w < 520 ? 1400 : 2800;
         const ranked: { item: SceneBuilding; y: number; dist: number }[] = [];
         const camX = -cam.current.x / zoom;
         const camY = -cam.current.y / zoom;
@@ -1050,8 +1192,21 @@ export const CityCanvas = forwardRef<CityHandle, {
             if (mark.id === "cartago-peada") continue;
             const p = project(mark.lat, mark.lng);
             if (!visible(p.x, p.y)) continue;
-            const size = Math.max(36, mark.spanM * ppm * 1.45);
-            ctx.drawImage(mark.image, p.x - size * 0.5, p.y - size * 0.92, size, size);
+            const nearPlaza = metersBetween(mark, plazaAt) < 90;
+            const size = Math.max(nearPlaza ? 28 : 36, mark.spanM * ppm * (nearPlaza ? 0.92 : 1.45));
+            let shiftX = 0;
+            let shiftY = 0;
+            if (nearPlaza) {
+              const vx = p.x - plazaP.x;
+              const vy = p.y - plazaP.y;
+              const len = Math.hypot(vx, vy);
+              if (len < size * 0.42) shiftY = -size * 0.28;
+              else {
+                shiftX = (vx / len) * size * 0.2;
+                shiftY = (vy / len) * size * 0.12;
+              }
+            }
+            ctx.drawImage(mark.image, p.x - size * 0.5 + shiftX, p.y - size * 0.92 + shiftY, size, size);
           }
         }
         if (!far && zoom > 0.85) {
@@ -1163,8 +1318,36 @@ export const CityCanvas = forwardRef<CityHandle, {
       }
 
       if (cityNow) {
+        let building = 0;
+        let paved = 0;
         for (const trace of cityNow.traces ?? []) {
           if (trace.points.length < 2) continue;
+          if (trace.kind === "via") {
+            const progress = traceProgress(trace);
+            if (progress >= 1) {
+              paved += 1;
+              continue;
+            }
+            building += 1;
+            const coords = trace.points.map((point) => [point.lng, point.lat] as [number, number]);
+            strokePath(coords);
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "rgba(120, 92, 58, 0.9)";
+            ctx.lineWidth = Math.max(3.2 / zoom, 9 * ppm);
+            ctx.stroke();
+            const laid = prefixPoints(trace.points, progress).map((point) => [point.lng, point.lat] as [number, number]);
+            if (laid.length > 1) paintStreet(laid, trace.highway ?? "residential", dark, raining, flood, zoom, ppm);
+            const front = pointAlong(trace.points, progress);
+            const fp = project(front.lat, front.lng);
+            const machine = paintRef.current?.obra[0] ?? paintRef.current?.vehicles.camion;
+            if (machine) drawPainted(ctx, machine, fp.x, fp.y, Math.max(16, 18 * fitRef.current));
+            else {
+              ctx.fillStyle = "#f59e0b";
+              ctx.fillRect(fp.x - 7, fp.y - 4, 14, 8);
+            }
+            continue;
+          }
           ctx.beginPath();
           trace.points.forEach((pt, i) => {
             const p = project(pt.lat, pt.lng);
@@ -1172,10 +1355,12 @@ export const CityCanvas = forwardRef<CityHandle, {
             else ctx.lineTo(p.x, p.y);
           });
           ctx.lineCap = "round";
-          ctx.strokeStyle = trace.kind === "ciclo" ? "#16a34a" : trace.kind === "anden" ? "#f4efe6" : "#d6a15a";
-          ctx.lineWidth = Math.max(2.4, (trace.kind === "via" ? 7 : 4) * ppm);
+          ctx.strokeStyle = trace.kind === "ciclo" ? "#16a34a" : "#f4efe6";
+          ctx.lineWidth = Math.max(2.4, 4 * ppm);
           ctx.stroke();
         }
+        canvas.dataset.vias = String(paved);
+        canvas.dataset.obraVia = String(building);
         for (const work of cityNow.works) {
           const p = project(work.lat, work.lng);
           if (!visible(p.x, p.y)) continue;
@@ -1370,7 +1555,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       let churches = 0;
       let schools = 0;
       for (const poi of map.pois) {
-        if (poi.kind === "hospital" && hospitals < (zoom > 1.35 ? 3 : 1)) {
+        if (poi.kind === "hospital" && hospitals < (zoom > 1.35 ? 3 : zoom < 0.7 ? 0 : 1)) {
           pushLabel(poi.name || "Hospital", poi.lat, poi.lng, 1, 0.85);
           hospitals += 1;
         }
@@ -1413,7 +1598,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       labels.sort((a, b) => a.priority - b.priority);
       const placed: { x: number; y: number; w: number; h: number }[] = [];
       ctx.font = "11px IBM Plex Sans, sans-serif";
-      const maxLabels = w < 520 ? 5 : 8;
+      const maxLabels = zoom < 0.7 ? (w < 520 ? 3 : 4) : zoom > 2.4 ? (w < 520 ? 6 : 10) : w < 520 ? 5 : 8;
       const hits = (box: { x: number; y: number; w: number; h: number }) => placed.some((item) => box.x < item.x + item.w + 6 && box.x + box.w + 6 > item.x && box.y < item.y + item.h + 4 && box.y + box.h + 4 > item.y);
       for (const label of labels) {
         if (placed.length >= maxLabels) break;
@@ -1473,6 +1658,7 @@ export const CityCanvas = forwardRef<CityHandle, {
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", onResize);
+      canvas.removeEventListener("wheel", onWheel);
     };
   }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
 
@@ -1509,19 +1695,21 @@ export const CityCanvas = forwardRef<CityHandle, {
         if (pointers.current.size === 2 && pinch.current) {
           const pts = [...pointers.current.values()];
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          const next = Math.max(0.42, Math.min(3.6, cam.current.zoom * (dist / pinch.current)));
-          const factor = next / cam.current.zoom;
-          cam.current.x *= factor;
-          cam.current.y *= factor;
-          cam.current.zoom = next;
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          zoomAtRef.current(midX, midY, dist / pinch.current);
           pinch.current = dist;
+          userMoved.current = true;
           if (drag.current) drag.current.moved = true;
           return;
         }
         if (!drag.current) return;
         const dx = event.clientX - drag.current.x;
         const dy = event.clientY - drag.current.y;
-        if (Math.hypot(dx, dy) > 4) drag.current.moved = true;
+        if (Math.hypot(dx, dy) > 4) {
+          drag.current.moved = true;
+          userMoved.current = true;
+        }
         cam.current.x += dx;
         cam.current.y += dy;
         drag.current.x = event.clientX;
@@ -1584,14 +1772,6 @@ export const CityCanvas = forwardRef<CityHandle, {
         }
         onRoad?.(point);
         onTap?.(point);
-      }}
-      onWheel={(event) => {
-        event.preventDefault();
-        const next = Math.max(0.42, Math.min(3.6, cam.current.zoom * (event.deltaY > 0 ? 0.9 : 1.1)));
-        const factor = next / cam.current.zoom;
-        cam.current.x *= factor;
-        cam.current.y *= factor;
-        cam.current.zoom = next;
       }}
     />
   );

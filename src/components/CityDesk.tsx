@@ -17,9 +17,10 @@ import {
 } from "../game/citySim";
 import type { SpriteKind } from "../game/citySprites";
 import { fundFor, fundLabel } from "../game/hacienda";
-import { LANDMARKS, landmarkCredits } from "../game/cityLandmarks";
+import { landmarkCredits, loadLandmarks, paintedLandmark, type LandmarkSprite } from "../game/cityLandmarks";
 import { civicFocus, fabricPoint, footprintsNear } from "../game/cityScene";
 import { loadUrbanMap, metersBetween, type UrbanMap } from "../game/osmUrban";
+import { alignVia } from "../game/roadTrace";
 import { loadMuniMaps } from "../game/territorio";
 import { loadIdentidad, type Identidad } from "../game/identidad";
 import { armAlert, chooseFestival, chooseHarvest, ensurePueblo, evacuateSector, tickAlert } from "../game/pueblo";
@@ -112,6 +113,7 @@ export function CityDesk({
   const [drawTool, setDrawTool] = useState<TraceKind | null>(null);
   const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean } | null>(null);
   const [identity, setIdentity] = useState<Identidad | null>(null);
+  const [marks, setMarks] = useState<LandmarkSprite[]>([]);
   const [party, setParty] = useState<string | null>(null);
   const [drone, setDrone] = useState(false);
   const droneSeen = useRef("");
@@ -159,6 +161,17 @@ export function CityDesk({
       window.clearTimeout(slow);
     };
   }, [territory.id, territory.lat, territory.lon, territory.name]);
+
+  useEffect(() => {
+    let cancel = false;
+    setMarks([]);
+    void loadLandmarks(territory.id).then((rows) => {
+      if (!cancel) setMarks(rows);
+    }).catch(() => {
+      if (!cancel) setMarks([]);
+    });
+    return () => { cancel = true; };
+  }, [territory.id]);
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
@@ -268,7 +281,8 @@ export function CityDesk({
     if (!pueblo || pueblo.divipola !== territory.id) return;
     if (pueblo.festival?.open) {
       playSound("fiesta");
-      const plaza = map?.pois.find((poi) => poi.kind === "square") ?? map?.center;
+      const civic = map ? civicFocus(map, marks).focus : null;
+      const plaza = civic ?? map?.pois.find((poi) => poi.kind === "square") ?? map?.center;
       if (plaza) canvasRef.current?.lookAt(plaza.lat, plaza.lng);
     } else if (pueblo.alert?.open) {
       playSound("crisis");
@@ -276,11 +290,11 @@ export function CityDesk({
       setCine(true);
       window.setTimeout(() => setCine(false), 2400);
       if (map) {
-        const civic = civicFocus(map).focus;
+        const civic = civicFocus(map, marks).focus;
         canvasRef.current?.lookAt(civic.lat, civic.lng, 1.05);
       }
     }
-  }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map]);
+  }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map, marks]);
 
   useEffect(() => {
     if (!game.pueblo?.jump) return;
@@ -330,7 +344,7 @@ export function CityDesk({
   const preview = map && workKind && lot ? previewWork(game, map, workKind, lot.lat, lot.lng) : null;
   const fabricHint = useMemo(() => {
     if (!map || map.buildingsApprox) return null;
-    const focus = civicFocus(map).focus;
+    const focus = civicFocus(map, marks).focus;
     const fabric = fabricPoint(map);
     return {
       focus,
@@ -339,7 +353,7 @@ export function CityDesk({
       fabricNear: footprintsNear(map, fabric, 280),
       apart: metersBetween(fabric, focus),
     };
-  }, [map]);
+  }, [map, marks]);
   const rainy = game.climate === "nina" || game.mood === "tension" || Boolean(game.pueblo?.alert?.open);
   const nightOn = onNight ? night : boardNight;
   const adult = game.mode !== "explorador";
@@ -410,7 +424,17 @@ export function CityDesk({
         ))}
         <button type="button" className="chip" data-testid="city-zoom-out" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
         <button type="button" className="chip" data-testid="city-zoom-in" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
-        <button type="button" className="chip" data-testid="city-center" onClick={() => map && canvasRef.current?.lookAt(map.center.lat, map.center.lng, 1)}>Centro</button>
+        <button type="button" className="chip" data-testid="city-center" onClick={() => {
+          if (!map) return;
+          const focus = civicFocus(map, marks).focus;
+          canvasRef.current?.lookAt(focus.lat, focus.lng, 1);
+        }}>Centro</button>
+        <button type="button" className="chip" data-testid="city-vista-completa" onClick={() => canvasRef.current?.fitFull()}>Vista completa</button>
+        {marks.map((mark) => (
+          <button key={mark.id} type="button" className="chip" data-testid={`city-hito-${mark.id}`} onClick={() => canvasRef.current?.lookAt(mark.lat, mark.lng, 1.2)}>
+            {mark.name.split("·")[0].trim().slice(0, 28)}
+          </button>
+        ))}
         <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => setPanel((value) => !value)}>{panel ? "Plegar" : "Capas"}</button>
         <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
         {fabricHint && fabricHint.near < 18 && fabricHint.fabricNear >= 18 && fabricHint.apart >= 140 && (
@@ -463,6 +487,13 @@ export function CityDesk({
       >
         {!map && !error && <div className="emergency-loading">{loadSlow ? "La cabecera real está tardando. Siguen cargando calles y huellas." : "Cargando la cabecera…"}</div>}
         {error && <div className="emergency-loading">{error}</div>}
+        {map && (
+          <div className="city-zoom-tools">
+            <button type="button" className="chip" data-testid="city-zoom-in-float" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
+            <button type="button" className="chip" data-testid="city-zoom-out-float" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
+            <button type="button" className="chip" data-testid="city-vista-completa-float" onClick={() => canvasRef.current?.fitFull()}>Vista</button>
+          </div>
+        )}
         {map && (
           <CityCanvas
             ref={canvasRef}
@@ -747,7 +778,7 @@ export function CityDesk({
       {sector && city && !trayOpen && !panel && !game.pueblo?.alert?.open && !game.pueblo?.festival?.open && (
         <article className="city-sector city-float-sector" data-testid="city-sector">
           <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
-          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : LANDMARKS.some((item) => item.id === inspect.id) ? "Hito pintado en su coordenada OSM." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
+          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : paintedLandmark(inspect.id) ? "Hito pintado en su coordenada." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
           {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
           <span>Necesidad: {sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
@@ -775,6 +806,19 @@ function addTrace(game: GameState, map: UrbanMap, kind: TraceKind, points: { lat
   const next = ensureCity(game, map);
   const cloned = structuredClone(next);
   const city = cloned.city!;
+  if (kind === "via") {
+    const aligned = alignVia(map, points, city.traces ?? []);
+    city.traces = [...(city.traces ?? []), {
+      id: `trazo-${cloned.quarter}-${city.traces?.length ?? 0}`,
+      kind,
+      points: aligned.points,
+      highway: aligned.highway,
+      startedAt: Date.now(),
+      durationMs: 3200,
+    }];
+    cloned.log.unshift("La cuadrilla está pavimentando la vía. En unos segundos queda unida a las calles.");
+    return cloned;
+  }
   city.traces = [...(city.traces ?? []), { id: `trazo-${cloned.quarter}-${city.traces?.length ?? 0}`, kind, points }];
   cloned.log.unshift("El trazo quedó dibujado sobre las calles del mapa.");
   return cloned;

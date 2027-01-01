@@ -24,12 +24,20 @@ export function misionLocal(territory: Territory, identity: Identidad | null, pu
       hecha: Boolean(pueblo?.alert && pueblo.alert.evacuated.length > 0),
     };
   }
-  if (fiesta) {
+  if (pueblo?.festival && !pueblo.festival.choice) {
+    return {
+      id: "fiesta",
+      titulo: pueblo.festival.nombre,
+      historia: `En ${territory.name} se arma ${pueblo.festival.nombre}. Decide baños, seguridad o dejarla pasar, y mira qué queda en la plaza.`,
+      hecha: false,
+    };
+  }
+  if (fiesta && pueblo?.festival?.choice) {
     return {
       id: "fiesta",
       titulo: fiesta,
-      historia: `En ${territory.name} se arma ${fiesta}. Decide baños, seguridad o dejarla pasar, y mira qué queda en la plaza.`,
-      hecha: Boolean(pueblo?.festival?.choice),
+      historia: `La decisión de ${fiesta} ya quedó tomada. Mira qué quedó en la plaza.`,
+      hecha: true,
     };
   }
   if (producto) {

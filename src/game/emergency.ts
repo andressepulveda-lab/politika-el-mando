@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { fitShelter, type UrbanMap, type UrbanPoi } from "./osmUrban";
 import { buildSituation, eligibleSituations, orderSynonyms, pickSituation } from "./situations";
+import { evidenceFor, factsOnlyProfile, type RiskProfile } from "./riesgosReales";
 import { buildOptions, legalFinding, routeFor } from "./ruta";
 import {
   astar,
@@ -109,6 +110,7 @@ export function createEmergency(game: GameState, t: Territory): EmergencyState {
     pendingKind: null,
     situationChoice: "semilla",
     eligible: [],
+    riskProfile: null,
     plan: emptyPlan(),
     estimate: null,
     routeDone: [],
@@ -182,18 +184,21 @@ function hospitalOf(map: UrbanMap) {
     ?? null;
 }
 
-export function attachMap(game: GameState, t: Territory, map: UrbanMap): GameState {
+export function attachMap(game: GameState, t: Territory, map: UrbanMap, profile?: RiskProfile | null): GameState {
   const { next, em } = cloneEmergency(game);
   em.mapSource = map.source;
   em.fetchedAt = map.fetchedAt;
   em.mapNote = map.source === "osm"
     ? `${map.attribution}${map.osmTimestamp ? ` · OSM ${map.osmTimestamp.slice(0, 10)}` : ""}`
     : "Mapa aproximado";
-  em.eligible = eligibleSituations(t, map);
-  const kind = em.pendingKind ?? em.crisis?.kind ?? pickSituation(em.seed, t, map);
-  em.situationChoice = em.pendingKind ? "jugador" : em.situationChoice;
+  const risk = profile ?? em.riskProfile ?? factsOnlyProfile(t);
+  em.riskProfile = risk;
+  em.eligible = eligibleSituations(t, map, risk);
+  const requested = em.pendingKind ?? em.crisis?.kind ?? null;
+  const kind = requested && em.eligible.includes(requested) ? requested : pickSituation(em.seed, t, map, risk);
+  em.situationChoice = em.pendingKind && em.eligible.includes(em.pendingKind) ? "jugador" : em.situationChoice;
   em.pendingKind = null;
-  em.crisis = buildSituation(kind, t, map, em.seed);
+  em.crisis = buildSituation(kind, t, map, em.seed, evidenceFor(risk, kind));
   em.plan = emptyPlan();
   em.routeDone = [];
   em.options = [];
@@ -206,11 +211,20 @@ export function attachMap(game: GameState, t: Territory, map: UrbanMap): GameSta
 export function chooseSituation(game: GameState, t: Territory, map: UrbanMap | null, kind: CrisisKind) {
   const { next, em } = cloneEmergency(game);
   if (em.charged || em.completed) return next;
-  em.pendingKind = kind;
+  if (!map) {
+    em.pendingKind = kind;
+    em.situationChoice = "jugador";
+    return next;
+  }
+  const risk = em.riskProfile ?? factsOnlyProfile(t);
+  em.eligible = eligibleSituations(t, map, risk);
+  if (!em.eligible.includes(kind)) {
+    em.pendingKind = null;
+    return next;
+  }
+  em.pendingKind = null;
   em.situationChoice = "jugador";
-  if (!map) return next;
-  em.eligible = eligibleSituations(t, map);
-  em.crisis = buildSituation(kind, t, map, em.seed);
+  em.crisis = buildSituation(kind, t, map, em.seed, evidenceFor(risk, kind));
   em.plan = emptyPlan();
   em.estimate = null;
   em.routeDone = [];
@@ -632,7 +646,7 @@ export function repeatAttempt(game: GameState, t: Territory, map: UrbanMap | nul
   em.situationChoice = choice;
   em.challengeCode = code;
   em.seed = seed;
-  if (map) em.crisis = buildSituation(kind, t, map, seed);
+  if (map) em.crisis = buildSituation(kind, t, map, seed, evidenceFor(em.riskProfile, kind));
   note(em, `Ensayo ${attempts.length + 1}: misma situación y misma semilla, para probar otra estrategia.`);
   return next;
 }

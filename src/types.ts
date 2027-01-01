@@ -519,6 +519,10 @@ export interface EmergencyCrisis {
   required: string[];
   actions: SituationAction[];
   adaptNote: string | null;
+  fuente: string | null;
+  veces: number | null;
+  anios: number[];
+  evidencia: string | null;
   peopleLabel: string;
   timeLabel: string;
   daysLabel: string;
@@ -546,6 +550,7 @@ export interface EmergencyState {
   pendingKind: CrisisKind | null;
   situationChoice: "semilla" | "jugador";
   eligible: CrisisKind[];
+  riskProfile?: import("./game/riesgosReales").RiskProfile | null;
   plan: EmergencyPlan;
   estimate: EmergencyEstimate | null;
   routeDone: string[];

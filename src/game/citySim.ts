@@ -46,7 +46,14 @@ export interface CityState {
   divipola: string;
   sectors: CitySector[];
   works: CityWork[];
-  traces?: { id: string; kind: TraceKind; points: { lat: number; lng: number }[] }[];
+  traces?: {
+    id: string;
+    kind: TraceKind;
+    points: { lat: number; lng: number }[];
+    highway?: string;
+    startedAt?: number;
+    durationMs?: number;
+  }[];
   tickedQuarter: number;
   compare: { sectorId: string; before: string; after: string } | null;
 }
@@ -117,6 +124,7 @@ export function ensureCity(state: GameState, map: UrbanMap): GameState {
     divipola: map.divipola,
     sectors: sectorsFromMap(map),
     works: next.city?.divipola === map.divipola ? next.city.works : [],
+    traces: next.city?.divipola === map.divipola ? next.city.traces : [],
     tickedQuarter: next.quarter,
     compare: null,
   };

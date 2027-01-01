@@ -1,6 +1,7 @@
 import type { Territory } from "../types";
 import type { MuniMap } from "./territorio";
 import { mergeSatellite } from "./satFootprints";
+import { clipUrbanMap, pointInRings } from "./muniClip";
 
 export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "park" | "townhall" | "church" | "salon" | "coliseo" | "market" | "pharmacy" | "bank" | "supermarket" | "station";
 
@@ -354,13 +355,11 @@ function foldName(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function pickSeat(territory: Territory, dane: { lat: number; lng: number }, seats: UrbanPlace[]) {
+function pickSeat(territory: Territory, dane: { lat: number; lng: number }, seats: UrbanPlace[], rings?: [number, number][][]) {
+  const local = rings?.length ? seats.filter((seat) => pointInRings(seat.lng, seat.lat, rings)) : seats;
   const want = foldName(territory.name);
-  const named = seats.filter((seat) => {
-    const name = foldName(seat.name);
-    return name === want || name.includes(want) || want.includes(name);
-  });
-  const pool = named.length ? named : seats.filter((seat) => metersBetween(seat, dane) < 4500);
+  const named = local.filter((seat) => foldName(seat.name) === want);
+  const pool = named.length ? named : local.filter((seat) => metersBetween(seat, dane) < 4500);
   if (!pool.length) return null;
   return [...pool].sort((a, b) => metersBetween(a, dane) - metersBetween(b, dane))[0] ?? null;
 }
@@ -754,12 +753,12 @@ async function pullMap(url: string, territory: Territory, center: { lat: number;
   }
 }
 
-async function fetchOsm(territory: Territory, dane: { lat: number; lng: number }, radiusM: number): Promise<UrbanMap> {
+async function fetchOsm(territory: Territory, dane: { lat: number; lng: number }, radiusM: number, rings?: [number, number][][]): Promise<UrbanMap> {
   let lastError: unknown = null;
   for (const url of ENDPOINTS) {
     try {
       const first = await pullMap(url, territory, dane, radiusM, dane);
-      const seat = pickSeat(territory, dane, first.seats);
+      const seat = pickSeat(territory, dane, first.seats, rings);
       if (!seat || metersBetween(seat, dane) <= 220) return first;
       let seated: UrbanMap | null = null;
       for (let attempt = 0; attempt < 2 && !seated; attempt++) {
@@ -825,27 +824,31 @@ async function withCivic(map: UrbanMap) {
   return ensureApproxCivic(await mergeSatellite(map));
 }
 
+async function finishMap(map: UrbanMap, muni: MuniMap | undefined) {
+  return clipUrbanMap(await withCivic(map), muni?.rings);
+}
+
 export async function loadUrbanMap(territory: Territory, muni: MuniMap | undefined, seed: number): Promise<UrbanMap> {
   const cached = await readCache(territory.id);
-  if (cached && mapReady(cached)) return withCivic(cached);
+  if (cached && mapReady(cached)) return finishMap(cached, muni);
   const center = { lat: muni?.lat ?? territory.lat, lng: muni?.lng ?? territory.lon };
   const radiusM = radiusFor(territory);
   try {
-    const osm = await fetchOsm(territory, center, radiusM);
+    const osm = await fetchOsm(territory, center, radiusM, muni?.rings);
     if (osm.sparse && osm.roads.length < 8) {
-      if (cached && cached.roads.length > 0 && cached.source === "osm") return withCivic(cached);
+      if (cached && cached.roads.length > 0 && cached.source === "osm") return finishMap(cached, muni);
       const approx = buildApproxMap(territory, muni, seed);
       await writeCache(approx);
-      return ensureApproxCivic(approx);
+      return clipUrbanMap(ensureApproxCivic(approx), muni?.rings);
     }
-    if (osm.buildingsApprox && cached && cached.roads.length > 0 && !cached.buildingsApprox) return withCivic(cached);
+    if (osm.buildingsApprox && cached && cached.roads.length > 0 && !cached.buildingsApprox) return finishMap(cached, muni);
     await writeCache(osm);
-    return withCivic(osm);
+    return finishMap(osm, muni);
   } catch {
-    if (cached && cached.roads.length > 0) return withCivic(cached);
+    if (cached && cached.roads.length > 0) return finishMap(cached, muni);
     const approx = buildApproxMap(territory, muni, seed);
     await writeCache(approx);
-    return ensureApproxCivic(approx);
+    return clipUrbanMap(ensureApproxCivic(approx), muni?.rings);
   }
 }
 

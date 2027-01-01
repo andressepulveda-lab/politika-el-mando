@@ -9,6 +9,24 @@ export const FIRST_CHOICES: { id: FirstPick; label: string; hint: string }[] = [
   { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
 ];
 
+export function firstChoices(t: Territory): { id: FirstPick; label: string; hint: string }[] {
+  if (t.kind === "nacion") {
+    return [
+      { id: "escuchar", label: "Recibir a los gobernadores", hint: "Las regiones ven que la Presidencia abre la puerta. Sube la aprobación." },
+      { id: "obra", label: "Mover una vía nacional", hint: "Se gasta caja hoy y la vía mejora un poco." },
+      { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
+    ];
+  }
+  if (t.kind === "departamento") {
+    return [
+      { id: "escuchar", label: "Recibir a los alcaldes", hint: "Los municipios ven que la Gobernación abre la puerta. Sube la aprobación." },
+      { id: "obra", label: "Mandar maquinaria a la vía", hint: "Se gasta caja hoy y la vía mejora un poco." },
+      { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
+    ];
+  }
+  return FIRST_CHOICES;
+}
+
 function factLine(t: Territory) {
   const irca = t.facts.irca;
   if (irca?.value != null && irca.status !== "faltante") {
@@ -50,23 +68,30 @@ export function firstDecisionCopy(t: Territory) {
   };
 }
 
-export function applyFirstDecision(state: GameState, pick: FirstPick): GameState {
+export function applyFirstDecision(state: GameState, pick: FirstPick, territory?: Territory): GameState {
   const next = structuredClone(state);
   if (next.tutorialDone) return next;
   next.tutorialDone = true;
+  const kind = territory?.kind ?? "municipio";
   if (pick === "escuchar") {
     for (const key of Object.keys(next.groups) as (keyof typeof next.groups)[]) {
       next.groups[key] = clamp(next.groups[key] + 3);
     }
     next.indicators.aprobacion = clamp(next.indicators.aprobacion + 4);
     next.indicators.confianza = clamp(next.indicators.confianza + 3);
-    next.log.unshift("Primera decisión: saliste a escuchar. La plaza responde.");
+    next.log.unshift(kind === "nacion"
+      ? "Primera decisión: recibiste a los gobernadores. Las regiones responden."
+      : kind === "departamento"
+        ? "Primera decisión: recibiste a los alcaldes. Los municipios responden."
+        : "Primera decisión: saliste a escuchar. La plaza responde.");
   } else if (pick === "obra") {
     const cost = Math.round(Math.max(8_000_000, next.annualIncome * 0.004));
     next.treasury -= cost;
     next.indicators.vias = clamp(next.indicators.vias + 4);
     next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
-    next.log.unshift("Primera decisión: la cuadrilla tapó el hueco. La caja bajó y la vía se nota.");
+    next.log.unshift(kind === "municipio"
+      ? "Primera decisión: la cuadrilla tapó el hueco. La caja bajó y la vía se nota."
+      : "Primera decisión: la vía recibió obra. La caja bajó y el paso se nota.");
   } else {
     for (const key of Object.keys(next.groups) as (keyof typeof next.groups)[]) {
       next.groups[key] = clamp(next.groups[key] - 6);

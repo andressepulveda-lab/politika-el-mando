@@ -981,6 +981,21 @@ export function landmarkCredits(divipola: string) {
   return [...LANDMARKS, ...extraReady].filter((item) => item.divipola === divipola).map((item) => item.credit);
 }
 
+export function paintedLandmark(id: string | null | undefined) {
+  if (!id) return false;
+  return LANDMARKS.some((item) => item.id === id) || extraReady.some((item) => item.id === id);
+}
+
+export function civicLandmark<T extends { name: string; lat: number; lng: number }>(marks: T[]) {
+  const rank = (name: string) => {
+    if (/catedral|bas[ií]lica/i.test(name)) return 0;
+    if (/parroquia|iglesia/i.test(name)) return 1;
+    if (/plaza|alcald/i.test(name)) return 2;
+    return 3;
+  };
+  return [...marks].sort((a, b) => rank(a.name) - rank(b.name))[0] ?? null;
+}
+
 export function loadLandmarks(divipola: string) {
   const hit = cache.get(divipola);
   if (hit) return hit;

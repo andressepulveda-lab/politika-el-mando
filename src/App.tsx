@@ -67,7 +67,7 @@ import {
 } from "./game/engine";
 import { fundFor, fundLabel, fundSheet, icldExplanation, methodLabel, workCost, workTerm } from "./game/hacienda";
 import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
-import { applyFirstDecision, firstDecisionCopy, FIRST_CHOICES } from "./game/primera";
+import { applyFirstDecision, firstChoices, firstDecisionCopy } from "./game/primera";
 import { applyComeback } from "./game/remontada";
 import { facturaMandato } from "./game/factura";
 import { readRacha, touchRacha } from "./game/racha";
@@ -814,8 +814,8 @@ function Game({
           <strong>{firstDecisionCopy(territory).title}</strong>
           <p>{firstDecisionCopy(territory).body}</p>
           <div className="choice-row wrap">
-            {FIRST_CHOICES.map((choice) => (
-              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id))}>
+            {firstChoices(territory).map((choice) => (
+              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id, territory))}>
                 {choice.label}
                 <small>{choice.hint}</small>
               </button>
@@ -983,6 +983,9 @@ function Game({
                     onAnswer={(replyId) => commit(answerDebate(game, territory, replyId))}
                   />
                 )}
+                {game.phase === "voto" && game.vote && (
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+                )}
                 <Hemicycle
                   vote={game.vote}
                   seats={seats}
@@ -994,9 +997,6 @@ function Game({
                   onOpenReforms={() => setPolitica("reformas")}
                   onRevealDone={() => setVoteReady(true)}
                 />
-                {game.phase === "voto" && game.vote && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
-                )}
                 {territory.kind === "nacion" && (
                   <article className="decision">
                     <p className="kicker">Política exterior · art. 189</p>
@@ -1306,8 +1306,8 @@ function PhaseCard({
     return (
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? "Misión de obra" : "Obra del trimestre"}</p>
-        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : skipFirst ? "Este trimestre la caja no alcanza" : "Elige una obra y confírmala"}</h2>
-        {game.mode !== "explorador" && <p className="fine">Toca una obra disponible. Las que dicen «falta» todavía no se pueden abrir. Si no abres obra, el trimestre sigue sin esa mejora.</p>}
+        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : planBlocked ? "El Concejo no dejó abrir obra" : skipFirst ? "Este trimestre la caja no alcanza" : "Elige una obra y confírmala"}</h2>
+        {game.mode !== "explorador" && !planBlocked && <p className="fine">Toca una obra disponible. Las que dicen «falta» todavía no se pueden abrir. Si no abres obra, el trimestre sigue sin esa mejora.</p>}
         {skipFirst && <p className="bad" data-testid="obra-sin-caja-trimestre">Ninguna obra cabe en la caja de {cop(game.treasury)}. Sigue sin obra o espera el próximo trimestre.</p>}
         {skipFirst && <button className="primary" data-testid="obra-seguir-sin-caja" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
         <div className="chip-row">
@@ -1323,11 +1323,12 @@ function PhaseCard({
             <strong>{game.mode === "explorador" ? "El concejo no aprobó el plan" : "El Concejo rechazó el Plan de Desarrollo"}</strong>
             <p>{game.mode === "explorador" ? "Hasta que aprueben el plan, no se puede abrir una obra nueva. Puedes pedir que lo miren otra vez." : "No se pueden abrir obras nuevas hasta radicar y aprobar un plan ajustado."}</p>
             <button className="primary" data-testid="resubmit-plan" onClick={() => onGame(resubmitPlan(game, territory))}>{game.mode === "explorador" ? "Pedir que miren el plan otra vez" : "Radicar plan ajustado"}</button>
+            <button className="ghost" data-testid="obra-seguir-sin-plan" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>
           </div>
         ) : (
           <WorkSheet game={game} territory={territory} method={method} onGame={onGame} />
         )}
-        {!skipFirst && <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
+        {!skipFirst && !planBlocked && <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
       </article>
     );
   }

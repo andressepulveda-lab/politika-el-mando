@@ -30,10 +30,12 @@ import {
 } from "../game/emergency";
 import { fitShelter, loadUrbanMap, type UrbanMap } from "../game/osmUrban";
 import { loadMuniMaps } from "../game/territorio";
-import { BANK, SITUATION_LABEL } from "../game/situations";
+import { SITUATION_LABEL } from "../game/situations";
+import { loadRiskProfile } from "../game/riesgosReales";
 import { routeFor, skippedSteps } from "../game/ruta";
 import { downloadDecisionReport, printDecisionReport } from "../game/decisionReport";
 import type { CrisisKind, GameState, Territory } from "../types";
+import { crisisEvidenceLine } from "../game/riesgosReales";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 
 type Tray = "orden" | "gabinete" | "obras" | "prensa" | null;
@@ -70,13 +72,13 @@ export function EmergencyPilot({
     let cancel = false;
     setMap(null);
     setLoadError(null);
-    Promise.all([loadMuniMaps(territory), Promise.resolve(game.emergency?.seed ?? 1)]).then(async ([maps, seed]) => {
+    Promise.all([loadMuniMaps(territory), Promise.resolve(game.emergency?.seed ?? 1), loadRiskProfile(territory)]).then(async ([maps, seed, profile]) => {
       try {
         const urban = await loadUrbanMap(territory, maps[territory.id], seed);
         if (cancel) return;
         setMap(urban);
-        if (!gameRef.current.emergency?.crisis || gameRef.current.emergency.mapSource === "cargando") {
-          onGame(attachMap(gameRef.current, territory, urban));
+        if (!gameRef.current.emergency?.crisis || gameRef.current.emergency.mapSource === "cargando" || !gameRef.current.emergency.crisis.fuente) {
+          onGame(attachMap(gameRef.current, territory, urban, profile));
         }
       } catch (err) {
         if (!cancel) setLoadError(err instanceof Error ? err.message : "No cargó la cabecera");
@@ -216,12 +218,15 @@ export function EmergencyPilot({
                 value={em.crisis.kind}
                 onChange={(event) => commit(chooseSituation(game, territory, map, event.target.value as CrisisKind))}
               >
-                {BANK.map((kind) => (
+                {(em.eligible.length ? em.eligible : [em.crisis.kind]).map((kind) => (
                   <option key={kind} value={kind}>{SITUATION_LABEL[kind]}</option>
                 ))}
               </select>
             </label>
             <p className="fine" data-testid="situation-kind">{SITUATION_LABEL[em.crisis.kind]} · {em.situationChoice === "jugador" ? "elegida por usted" : "elegida por la semilla del reto"}</p>
+            <p className="fine" data-testid="situation-fuente">
+              {crisisEvidenceLine(em.crisis)}
+            </p>
             <div className="emergency-person">
               <div className="risk-portrait" aria-hidden="true">{em.crisis.characterRole.slice(0, 2).toUpperCase()}</div>
               <div>

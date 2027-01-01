@@ -31,7 +31,7 @@ import { fundFor, fundLabel } from "../game/hacienda";
 import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
 import { kidText } from "../game/ages";
 import { CityDesk, cityTerritory } from "./CityDesk";
-import { TownMosaic } from "./TownMosaic";
+import { TownMosaic, type MapVista } from "./TownMosaic";
 
 const DEPT_IDS = ["05", "08", "11", "13", "15", "17", "18", "19", "20", "23", "25", "27", "41", "44", "47", "50", "52", "54", "63", "66", "68", "70", "73", "76", "81", "85", "86", "88", "91", "94", "95", "97", "99"];
 
@@ -108,6 +108,13 @@ export function LivingMap({
   const [paintNote, setPaintNote] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [mosaicOpen, setMosaicOpen] = useState(game.phase !== "fin");
+  const [mapVista, setMapVista] = useState<MapVista>(() => (
+    localStorage.getItem("politika-mapa-vista-v1") === "municipios" ? "municipios" : "departamentos"
+  ));
+  const chooseVista = (next: MapVista) => {
+    setMapVista(next);
+    localStorage.setItem("politika-mapa-vista-v1", next);
+  };
 
   useEffect(() => {
     if (!picked || mode !== "obras") return;
@@ -129,10 +136,14 @@ export function LivingMap({
         : "Ordenar suelo (POT)";
   const canPaint = territory.kind === "municipio";
   const nestedCity = useMemo(() => {
-    if (territory.kind === "municipio" || !inspectId || !maps?.[inspectId]) return null;
+    if (territory.kind === "municipio" || !inspectId || !maps?.[inspectId] || maps[inspectId].anm) return null;
     const focus = maps[inspectId];
     return cityTerritory(territory, inspectId, focus.nombre, focus.lat, focus.lng);
   }, [territory, inspectId, maps]);
+  const openTown = (id: string) => {
+    if (maps?.[id]?.anm) return;
+    setInspectId(id);
+  };
 
   useEffect(() => {
     let cancel = false;
@@ -189,9 +200,15 @@ export function LivingMap({
           <strong>{territory.name}</strong>
           <span className="fine" data-testid="mosaic-hint">
             {territory.kind === "nacion"
-              ? "Toque un municipio del mapa nacional para entrar a su ciudad viva."
+              ? "Mapa completo, con las áreas no municipalizadas. San Andrés y Providencia van en el recuadro. Toque un municipio para entrar."
               : "Toque un municipio del departamento para entrar a su ciudad viva."}
           </span>
+          {territory.kind === "nacion" && (
+            <>
+              <button type="button" className={mapVista === "departamentos" ? "chip on" : "chip"} data-testid="mapa-departamentos" onClick={() => chooseVista("departamentos")}>Departamentos</button>
+              <button type="button" className={mapVista === "municipios" ? "chip on" : "chip"} data-testid="mapa-municipios" onClick={() => chooseVista("municipios")}>Municipios</button>
+            </>
+          )}
           <button type="button" className="chip on" data-testid="city-seguir" onClick={() => setMosaicOpen(false)}>Seguir el mandato</button>
           <button type="button" className="chip" data-testid="city-exit" onClick={() => { setMosaicOpen(false); onExit?.(); }}>Salir</button>
         </header>
@@ -202,13 +219,16 @@ export function LivingMap({
             maps={scoped}
             selected={inspectId}
             nation={territory.kind === "nacion"}
-            onSelect={setInspectId}
+            vista={territory.kind === "nacion" ? mapVista : "municipios"}
+            seed={game.seed}
+            onVista={territory.kind === "nacion" ? chooseVista : undefined}
+            onSelect={openTown}
           />
         )}
         {maps && scoped.length > 0 && scoped.length <= 8 && (
           <div className="chip-row mosaic-towns" data-testid="mosaic-towns">
-            {scoped.map(([id, map]) => (
-              <button key={id} type="button" className="chip" data-testid={`mosaic-town-${id}`} onClick={() => setInspectId(id)}>
+            {scoped.filter(([, map]) => !map.anm).map(([id, map]) => (
+              <button key={id} type="button" className="chip" data-testid={`mosaic-town-${id}`} onClick={() => openTown(id)}>
                 {map.nombre}
               </button>
             ))}
@@ -253,14 +273,23 @@ export function LivingMap({
         <>
           <p className="fine" data-testid="mosaic-hint">
             {territory.kind === "nacion"
-              ? "Toque un municipio del mapa nacional para entrar a su ciudad viva."
+              ? "Mapa completo, con las áreas no municipalizadas. San Andrés y Providencia van en el recuadro. Toque un municipio para entrar."
               : "Toque un municipio del departamento para entrar a su ciudad viva."}
           </p>
+          {territory.kind === "nacion" && (
+            <div className="chip-row" data-testid="mapa-vista">
+              <button type="button" className={mapVista === "departamentos" ? "chip on" : "chip"} data-testid="mapa-departamentos" onClick={() => chooseVista("departamentos")}>Departamentos</button>
+              <button type="button" className={mapVista === "municipios" ? "chip on" : "chip"} data-testid="mapa-municipios" onClick={() => chooseVista("municipios")}>Municipios</button>
+            </div>
+          )}
           <TownMosaic
             maps={scoped}
             selected={inspectId}
             nation={territory.kind === "nacion"}
-            onSelect={setInspectId}
+            vista={territory.kind === "nacion" ? mapVista : "municipios"}
+            seed={game.seed}
+            onVista={territory.kind === "nacion" ? chooseVista : undefined}
+            onSelect={openTown}
           />
         </>
       )}
@@ -277,7 +306,7 @@ export function LivingMap({
           cofinanced={game.cofinanced ?? []}
           assisted={game.potAssisted ?? []}
           pacts={game.pacts ?? []}
-          onSelect={setInspectId}
+          onSelect={openTown}
         />
         </details>
       )}
@@ -737,12 +766,16 @@ function AdminMap({
 }) {
   const width = 720;
   const height = territory.kind === "nacion" ? 760 : 560;
-  const bbox = unionBbox(maps.map(([, map]) => map));
+  const nation = territory.kind === "nacion";
+  const land = nation ? maps.filter(([id]) => id !== "88001" && id !== "88564") : maps;
+  const islands = nation ? maps.filter(([id]) => id === "88001" || id === "88564") : [];
+  const towns = maps.filter(([, map]) => !map.anm);
+  const bbox = unionBbox(land.map(([, map]) => map));
   const project = makeProjector(bbox, width, height, 28);
   const helped = new Set(assisted);
   const funded = new Set(cofinanced.map((item) => item.id));
-  const staleCount = maps.filter(([id]) => potIsStale(pots?.[id]) && !helped.has(id)).length;
-  const current = maps.length - staleCount;
+  const staleCount = towns.filter(([id]) => potIsStale(pots?.[id]) && !helped.has(id)).length;
+  const current = towns.length - staleCount;
   const scale = niceScale(project.kmPerPx);
   const clipId = `admin-${territory.id}`;
 
@@ -752,8 +785,8 @@ function AdminMap({
         {!pots
           ? "Cargando fichas IGAC..."
           : territory.kind === "nacion"
-          ? `Mapa real de Colombia · ${maps.length} municipios · POT al día o en plazo: ${current} · desactualizados: ${staleCount} · obras estratégicas del mandato: ${works} · regiones cofinanciadas: ${funded.size} · pactos con gobernaciones: ${pacts.length}`
-          : `Mapa real de ${territory.name} · ${maps.length} municipios · POT al día: ${current} · desactualizados: ${staleCount} · cofinanciados: ${funded.size} · toque uno para ver su ficha y decidir`}
+          ? `Mapa real de Colombia · ${towns.length} municipios y ${maps.length - towns.length} áreas no municipalizadas · POT al día o en plazo: ${current} · desactualizados: ${staleCount} · obras estratégicas del mandato: ${works} · regiones cofinanciadas: ${funded.size} · pactos con gobernaciones: ${pacts.length}`
+          : `Mapa real de ${territory.name} · ${towns.length} municipios · POT al día: ${current} · desactualizados: ${staleCount} · cofinanciados: ${funded.size} · toque uno para ver su ficha y decidir`}
         {updated ? " · instrumento del mandato actualizado" : ""}
       </p>
       <svg viewBox={`0 0 ${width} ${height}`} className="living-svg" role="img" aria-label={`Mapa real de ${territory.name}`}>
@@ -764,8 +797,8 @@ function AdminMap({
         </defs>
         <rect width={width} height={height} fill="#0b1220" />
         <rect width={width} height={height} fill={`url(#${clipId}-grid)`} />
-        {maps.map(([id, map]) => {
-          const tone = potTone(pots?.[id], helped.has(id) || (updated && id === selected));
+        {land.map(([id, map]) => {
+          const tone = map.anm ? "#3f6d58" : potTone(pots?.[id], helped.has(id) || (updated && id === selected));
           return map.rings.map((ring, index) => (
             <path
               key={`${id}-${index}`}
@@ -776,12 +809,40 @@ function AdminMap({
               strokeWidth={selected === id ? 1.8 : funded.has(id) ? 1.4 : territory.kind === "nacion" ? 0.35 : 0.7}
               data-testid={`admin-muni-${id}`}
               onClick={() => onSelect(id)}
-              style={{ cursor: "pointer" }}
+              style={{ cursor: map.anm ? "default" : "pointer" }}
             >
               <title>{map.nombre}</title>
             </path>
           ));
         })}
+        {islands.length > 0 && (() => {
+          const box = { x: 16, y: 16, w: 132, h: 156 };
+          const islandProject = makeProjector(unionBbox(islands.map(([, map]) => map)), box.w - 16, box.h - 28, 8);
+          return (
+            <g data-testid="san-andres-inset">
+              <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="8" fill="rgba(15,23,42,0.88)" stroke="#fde68a" />
+              <text x={box.x + 8} y={box.y + 16} fill="#fde68a" fontSize="10">San Andrés y Providencia</text>
+              {islands.map(([id, map]) => map.rings.map((ring, index) => (
+                <path
+                  key={`${id}-${index}`}
+                  d={ringPath(ring, (lng, lat) => {
+                    const [x, y] = islandProject.xy(lng, lat);
+                    return [box.x + 8 + x, box.y + 22 + y];
+                  })}
+                  fill={potTone(pots?.[id], helped.has(id) || (updated && id === selected))}
+                  fillOpacity={0.9}
+                  stroke="#f8fafc"
+                  strokeWidth={0.8}
+                  data-testid={`admin-muni-${id}`}
+                  onClick={() => onSelect(id)}
+                  style={{ cursor: "pointer" }}
+                >
+                  <title>{map.nombre}</title>
+                </path>
+              )))}
+            </g>
+          );
+        })()}
         <g transform={`translate(18 ${height - 28})`} pointerEvents="none">
           <line x1="0" y1="0" x2={scale.px} y2="0" stroke="#e2e8f0" strokeWidth="2" />
           <text x={scale.px / 2} y="-8" textAnchor="middle" fill="#cbd5e1" fontSize="11">{scale.label}</text>

@@ -24,6 +24,13 @@ export function DebateCard({
           <span className="mood-chip mood-indignado">{debate.citerRole}</span>
         </div>
       </div>
+      {debate.active ? (
+        <div className="choice-row wrap debate-replies">
+          {DEBATE_REPLIES.map((reply) => (
+            <button key={reply.id} onClick={() => onAnswer(reply.id)}>{reply.label}</button>
+          ))}
+        </div>
+      ) : null}
       {debate.active && <p>{game.mode === "explorador" ? kidText(debate.line) : debate.line}</p>}
       <p className="fine">
         {territory.name} · ronda {Math.min(debate.round, 2)} de 2 · independientes {Math.round(debate.independentMood)}
@@ -31,13 +38,7 @@ export function DebateCard({
       <div className="challenge-bar" aria-hidden>
         <i style={{ width: `${Math.max(6, Math.min(100, debate.independentMood))}%` }} />
       </div>
-      {debate.active ? (
-        <div className="choice-row wrap debate-replies">
-          {DEBATE_REPLIES.map((reply) => (
-            <button key={reply.id} onClick={() => onAnswer(reply.id)}>{reply.label}</button>
-          ))}
-        </div>
-      ) : (
+      {debate.active ? null : (
         <p className={debate.result === "superado" ? "good" : "bad"}>
           {debate.result === "superado" && (game.mode === "explorador" ? "Respondiste bien. Ganas 2 decisiones." : "Debate superado · +2 Capital Político")}
           {debate.result === "desgaste" && (game.mode === "explorador" ? "La respuesta no convenció. El titular se queda con la otra voz." : "Debate con desgaste: la oposición se queda con el titular.")}

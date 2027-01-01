@@ -1,9 +1,9 @@
 import type { CrisisKind, EmergencyCrisis, SituationAction, Territory } from "../types";
 import { fitShelter, metersBetween, type UrbanMap, type UrbanPoi, type UrbanRoad, type UrbanWater } from "./osmUrban";
+import { eligibleFromProfile, factsOnlyProfile, pickFromProfile, type RiskEvidence, type RiskProfile } from "./riesgosReales";
 
 const VEHICLE = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"]);
 const MOUNTAIN = new Set(["andino", "cafetero"]);
-const WARM = new Set(["caribe", "pacifico", "llano", "amazonia"]);
 
 export const SITUATION_LABEL: Record<CrisisKind, string> = {
   inundacion: "Inundación o creciente",
@@ -200,38 +200,12 @@ export function readPlaces(map: UrbanMap): SituationPlaces {
   };
 }
 
-export function eligibleSituations(t: Territory, map: UrbanMap): CrisisKind[] {
-  const places = readPlaces(map);
-  return BANK.filter((kind) => {
-    if (kind === "inundacion") return places.bridgeNearWater || Boolean(places.water);
-    if (kind === "deslizamiento") return MOUNTAIN.has(t.region) || (t.ruralShare ?? 0) > 0.4 || map.source === "aproximado";
-    if (kind === "mineria") return Boolean(places.water) || t.pdet || t.region === "pacifico" || t.region === "amazonia";
-    if (kind === "desplazamiento") return t.pdet || t.border || (t.facts.population.value ?? 0) > 40000 || WARM.has(t.region);
-    if (kind === "dengue") return true;
-    return true;
-  });
+export function eligibleSituations(t: Territory, _map: UrbanMap, profile?: RiskProfile | null): CrisisKind[] {
+  return eligibleFromProfile(profile ?? factsOnlyProfile(t));
 }
 
-function weightOf(kind: CrisisKind, t: Territory, map: UrbanMap) {
-  const places = readPlaces(map);
-  if (kind === "inundacion" && places.bridgeNearWater) return t.id === "76147" ? 8 : 4;
-  if (kind === "deslizamiento" && MOUNTAIN.has(t.region) && !places.bridgeNearWater) return 4;
-  if (kind === "dengue" && WARM.has(t.region)) return 3;
-  if (kind === "desplazamiento" && (t.pdet || t.border)) return 3;
-  if (kind === "mineria" && (t.region === "pacifico" || t.pdet)) return 3;
-  if (kind === "fiscal" && (t.facts.population.value ?? 0) < 8000) return 2;
-  if (kind === "agua" && (t.facts.irca?.value ?? 0) > 20) return 2;
-  return 1;
-}
-
-export function pickSituation(seed: number, t: Territory, map: UrbanMap): CrisisKind {
-  const eligible = eligibleSituations(t, map);
-  const bag: CrisisKind[] = [];
-  for (const kind of eligible) {
-    const weight = weightOf(kind, t, map);
-    for (let i = 0; i < weight; i++) bag.push(kind);
-  }
-  return bag[seed % bag.length] ?? "paro";
+export function pickSituation(seed: number, t: Territory, _map: UrbanMap, profile?: RiskProfile | null): CrisisKind {
+  return pickFromProfile(seed, profile ?? factsOnlyProfile(t));
 }
 
 function actions(list: [string, string][]): SituationAction[] {
@@ -257,7 +231,19 @@ function focusOf(kind: CrisisKind, map: UrbanMap, places: SituationPlaces) {
 
 const FICTION = "Cifras de personas, tiempos, presupuesto y aprobación: escenario ficticio.";
 
-export function buildSituation(kind: CrisisKind, t: Territory, map: UrbanMap, seed: number): EmergencyCrisis {
+export function buildSituation(kind: CrisisKind, t: Territory, map: UrbanMap, seed: number, evidence?: RiskEvidence | null): EmergencyCrisis {
+  const crisis = buildSituationBody(kind, t, map, seed);
+  if (!evidence) return { ...crisis, fuente: null, veces: null, anios: [], evidencia: null };
+  return {
+    ...crisis,
+    fuente: evidence.fuente,
+    veces: evidence.veces,
+    anios: evidence.anios,
+    evidencia: evidence.detalle,
+  };
+}
+
+function buildSituationBody(kind: CrisisKind, t: Territory, map: UrbanMap, seed: number): EmergencyCrisis {
   const places = readPlaces(map);
   const focus = focusOf(kind, map, places);
   const strike = ["camioneros", "campesinos", "mototaxistas", "estudiantes"][seed % 4];
@@ -287,6 +273,10 @@ export function buildSituation(kind: CrisisKind, t: Territory, map: UrbanMap, se
     hospitalName: places.hospitalName,
     fictionalNote: FICTION,
     adaptNote,
+    fuente: null,
+    veces: null,
+    anios: [],
+    evidencia: null,
   };
 
   if (kind === "inundacion") {
@@ -337,6 +327,56 @@ export function buildSituation(kind: CrisisKind, t: Territory, map: UrbanMap, se
       peopleLabel: "Personas atendidas",
       timeLabel: "Tiempo de viaje",
       daysLabel: "Días de vía cerrada",
+    };
+  }
+
+  if (kind === "vendaval") {
+    return {
+      ...base,
+      title: `Vendaval destecha viviendas y corta ${places.roadName} en ${t.name}.`,
+      character: "Coordinadora de Gestión del Riesgo",
+      characterRole: "Gestión del Riesgo",
+      coordinatorLine: `Alcalde, el vendaval dejó techos en ${places.roadName}. Hay que cerrar el paso, abrir ${places.schoolName} y atender a las familias.`,
+      designHint: `Cierra ${places.roadName}, marca ${places.schoolName} como albergue y pide apoyo para los techos.`,
+      pressQuestion: `¿Cuántas familias quedaron sin techo y cuándo vuelve el paso por ${places.roadName}?`,
+      promiseAsker: "Vocera de familias",
+      promiseText: `Atender los techos y reabrir ${places.roadName} cuando no haya riesgo.`,
+      impactTimely: `El paso por ${places.roadName} quedó cerrado y las familias llegaron a ${places.schoolName}.`,
+      impactDelayed: `Los techos siguieron en ${places.roadName} y las familias esperaron sin albergue.`,
+      required: ["cerrar", "albergue", "techos"],
+      actions: actions([
+        ["cerrar", `Cerrar ${places.roadName}`],
+        ["albergue", `Habilitar ${places.schoolName}`],
+        ["techos", "Atender techos afectados"],
+      ]),
+      peopleLabel: "Familias atendidas",
+      timeLabel: "Horas hasta el albergue",
+      daysLabel: "Días sin techo",
+    };
+  }
+
+  if (kind === "incendio") {
+    return {
+      ...base,
+      title: `Incendio forestal avanza hacia ${places.roadName} en ${t.name}.`,
+      character: "Comandante de Bomberos",
+      characterRole: "Bomberos",
+      coordinatorLine: `Alcalde, el incendio se acerca a ${places.roadName}. Hay que cerrar el acceso, evacuar hacia ${places.schoolName} y cuidar ${places.hospitalName}.`,
+      designHint: `Cierra ${places.roadName}, marca la evacuación hacia ${places.schoolName} y deja libre el acceso a ${places.hospitalName}.`,
+      pressQuestion: `¿Hay familias evacuadas y el incendio sigue hacia ${places.roadName}?`,
+      promiseAsker: "Comandante de Bomberos",
+      promiseText: `Sostener el cierre y el punto de evacuación hasta que baje el incendio.`,
+      impactTimely: `Bomberos trabajó con el acceso cerrado y las familias esperaron en ${places.schoolName}.`,
+      impactDelayed: `El incendio alcanzó ${places.roadName} antes del cierre y la evacuación.`,
+      required: ["cerrar", "evacuar", "hospital"],
+      actions: actions([
+        ["cerrar", `Cerrar ${places.roadName}`],
+        ["evacuar", `Evacuar hacia ${places.schoolName}`],
+        ["hospital", `Dejar libre ${places.hospitalName}`],
+      ]),
+      peopleLabel: "Personas evacuadas",
+      timeLabel: "Horas hasta la evacuación",
+      daysLabel: "Días de acceso cerrado",
     };
   }
 

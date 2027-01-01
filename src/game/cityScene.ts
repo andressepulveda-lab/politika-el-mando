@@ -103,7 +103,7 @@ export function fabricPoint(map: UrbanMap) {
   return { lat: best.lat / best.n, lng: best.lng / best.n };
 }
 
-export function civicFocus(map: UrbanMap) {
+export function civicFocus(map: UrbanMap, marks: { name: string; lat: number; lng: number }[] = []) {
   const squares = map.pois.filter((poi) => poi.kind === "square");
   const churches = map.pois.filter((poi) => poi.kind === "church");
   const cathedral = [...churches]
@@ -145,6 +145,18 @@ export function civicFocus(map: UrbanMap) {
   const civic = civicChurch && metersBetween(civicChurch, focus) < 280
     ? { lat: civicChurch.lat, lng: civicChurch.lng }
     : focus;
+  const ranked = [...marks].sort((a, b) => {
+    const rank = (name: string) => (/catedral|bas[ií]lica/i.test(name) ? 0 : /parroquia|iglesia/i.test(name) ? 1 : /plaza|alcald/i.test(name) ? 2 : 3);
+    return rank(a.name) - rank(b.name) || metersBetween(a, map.center) - metersBetween(b, map.center);
+  });
+  const mark = ranked[0];
+  if (mark && metersBetween(mark, focus) > 280) {
+    const nearSquare = [...squares].sort((a, b) => metersBetween(a, mark) - metersBetween(b, mark))[0];
+    const markFocus = nearSquare && metersBetween(nearSquare, mark) < 180
+      ? { lat: nearSquare.lat, lng: nearSquare.lng }
+      : { lat: mark.lat, lng: mark.lng };
+    return { focus: markFocus, civic: { lat: mark.lat, lng: mark.lng }, fabric };
+  }
   return { focus, civic, fabric };
 }
 

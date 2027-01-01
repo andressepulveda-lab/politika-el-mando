@@ -8,6 +8,7 @@ export interface MuniMap {
   bbox: [number, number, number, number];
   area_km2: number;
   rings: [number, number][][];
+  anm?: boolean;
 }
 
 export interface PotRecord {

@@ -1,6 +1,7 @@
 import type { EmergencyState, Territory } from "../types";
 import { CHECKLIST, recommendedPractice, routeFor, skippedSteps } from "./ruta";
 import { SITUATION_LABEL } from "./situations";
+import { crisisEvidenceLine } from "./riesgosReales";
 
 function esc(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -59,6 +60,7 @@ export function buildDecisionHtml(em: EmergencyState, t: Territory) {
   ${em.mapAfter ? `<p>Después</p><img alt="Mapa después" src="${em.mapAfter}" style="max-width:100%"/>` : "<p>Sin captura del después.</p>"}
   <h2>Situación ensayada</h2>
   <p>${esc(crisis ? SITUATION_LABEL[crisis.kind] : "Situación")} · ${esc(crisis?.title ?? "")}</p>
+  <p>${esc(crisis ? crisisEvidenceLine(crisis) : "Sin fuente de riesgo cargada.")}</p>
   <p>${esc(crisis?.coordinatorLine ?? "")}</p>
   <h2>Cronología de decisiones</h2>
   <ol>

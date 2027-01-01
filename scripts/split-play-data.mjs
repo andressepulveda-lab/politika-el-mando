@@ -56,6 +56,7 @@ for (const territory of all) {
 }
 
 const maps = read("politika-mapas-municipios.json");
+const anm = read("areas-no-municipalizadas.json");
 const pots = read("politika-pot-municipios.json");
 const plazas = read("politika-1103-plazas.json");
 const secretarias = read("politika-secretarias-municipios.json");
@@ -73,15 +74,25 @@ const byDeptMaps = {};
 const byDeptPots = {};
 const byDeptGeo = {};
 
+const officialNames = new Map(catalog.territories.map((territory) => [territory.id, territory.name]));
+officialNames.set("88001", "San Andrés");
+
 for (const [id, map] of Object.entries(maps.municipios)) {
+  const named = officialNames.get(id) && /^Q\d+$/.test(map.nombre) ? { ...map, nombre: officialNames.get(id) } : map;
   const pot = pots.municipios[id] ?? null;
   const plaza = plazas.municipios[id] ?? null;
-  write(path.join(out, "m", `${id}.json`), { map, pot, plaza });
+  write(path.join(out, "m", `${id}.json`), { map: named, pot, plaza });
   const dept = id.slice(0, 2);
   byDeptMaps[dept] ??= {};
   byDeptPots[dept] ??= {};
-  byDeptMaps[dept][id] = map;
+  byDeptMaps[dept][id] = named;
   if (pot) byDeptPots[dept][id] = pot;
+}
+
+for (const [id, map] of Object.entries(anm.areas)) {
+  const dept = id.slice(0, 2);
+  byDeptMaps[dept] ??= {};
+  byDeptMaps[dept][id] = map;
 }
 
 for (const feature of geo.features) {
