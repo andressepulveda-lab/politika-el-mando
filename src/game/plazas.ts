@@ -54,13 +54,6 @@ interface PlazaEntry {
 
 const thumbCache = new Map<string, Promise<string | null>>();
 
-interface PlazaIndex {
-  municipios: Record<string, PlazaEntry>;
-  por_nombre: Record<string, string[]>;
-}
-
-let indexPromise: Promise<PlazaIndex> | null = null;
-
 export function foldName(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
@@ -123,17 +116,18 @@ export function plazaFor(territory: Territory): PlazaScene {
   return regional;
 }
 
-export function loadPlazaIndex() {
-  if (!indexPromise) {
-    indexPromise = fetch("/data/politika-1103-plazas.json").then((response) => {
-      if (!response.ok) throw new Error("No cargó el índice de plazas");
-      return response.json() as Promise<PlazaIndex>;
-    }).catch((error) => {
-      indexPromise = null;
-      throw error;
-    });
-  }
-  return indexPromise;
+const plazaById = new Map<string, Promise<PlazaEntry | null>>();
+
+function loadPlazaEntry(id: string) {
+  const cached = plazaById.get(id);
+  if (cached) return cached;
+  const pending = fetch(`/data/play/m/${id}.json`).then(async (response) => {
+    if (!response.ok) return null;
+    const pack = await response.json() as { plaza?: PlazaEntry | null };
+    return pack.plaza ?? null;
+  }).catch(() => null);
+  plazaById.set(id, pending);
+  return pending;
 }
 
 function safePhoto(url: string | null | undefined) {
@@ -197,23 +191,12 @@ async function directCommonsThumb(file: string) {
   return pending;
 }
 
-function entryFor(index: PlazaIndex, territory: Territory) {
-  const direct = index.municipios[territory.id] ?? index.municipios[territory.id.padStart(5, "0")];
-  if (direct) return direct;
-  const codes = index.por_nombre[foldName(territory.name).replace(/[^a-z0-9]+/g, "")] ?? [];
-  const matched = codes
-    .map((code) => index.municipios[code])
-    .filter((entry) => entry && foldName(entry.departamento) === foldName(territory.departmentName));
-  return matched.length === 1 ? matched[0] : null;
-}
-
 export async function resolvePlaza(territory: Territory): Promise<PlazaScene> {
   const local = plazaFor(territory);
   if (territory.kind !== "municipio" || MUNI[territory.id]) return local;
 
   try {
-    const index = await loadPlazaIndex();
-    const entry = entryFor(index, territory);
+    const entry = await loadPlazaEntry(territory.id);
     if (!entry || entry.tipo === "sin_foto_verificada") return regionalScene(territory);
     const file = commonsFileName(entry);
     const photo = (file ? await directCommonsThumb(file) : null) ?? safePhoto(entry.foto);

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
 import { assistPotMunicipality, cofinanceMunicipality, pactGovernor } from "../game/engine";
 import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, specOf, upgradeLiving } from "../game/living";
 import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
 import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
-import { LivingMap } from "./LivingMap";
+const LivingMap = lazy(() => import("./LivingMap").then((mod) => ({ default: mod.LivingMap })));
 
 const STAGE_LABEL: Record<ProjectStage, string> = {
   licitacion: "Licitación",
@@ -106,11 +106,12 @@ export function Diorama({
 
       {vivo ? (
         <div className="living-stage">
+          <Suspense fallback={<p className="fine">Cargando el mapa de este territorio…</p>}>
           <LivingMap
             territory={territory}
             game={game}
             night={night}
-            onBuild={(plotId, building: LivingBuildingId, force?: boolean) => onGame(buildLiving(game, territory, plotId, building, force))}
+            onBuild={(plotId, building: LivingBuildingId, force?: boolean) => { playSound("build"); onGame(buildLiving(game, territory, plotId, building, force)); }}
             onUpgrade={(plotId) => onGame(upgradeLiving(game, territory, plotId))}
             onHarvest={harvest}
             onRescue={(plotId) => onGame(rescueLiving(game, territory, plotId))}
@@ -123,6 +124,7 @@ export function Diorama({
             onNight={setNight}
             onExit={() => setVivo(false)}
           />
+          </Suspense>
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>
       ) : (

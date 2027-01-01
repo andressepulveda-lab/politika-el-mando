@@ -31,7 +31,7 @@ export function CabinetBoard({
 
   useEffect(() => {
     let cancel = false;
-    loadSecretarias().then((data) => {
+    loadSecretarias(territory).then((data) => {
       if (!cancel) setCatalog(data);
     }).catch((err: Error) => {
       if (!cancel) setError(err.message);
@@ -39,7 +39,7 @@ export function CabinetBoard({
     return () => {
       cancel = true;
     };
-  }, []);
+  }, [territory]);
 
   const estructura = useMemo(() => estructuraFor(territory, catalog), [territory, catalog]);
   const areas = useMemo(() => [...new Set((territory.kind === "nacion" ? NATIONAL_MINISTRIES : estructura.secretarias).map((item) => item.area))], [estructura, territory.kind]);

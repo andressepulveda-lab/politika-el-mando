@@ -54,7 +54,7 @@ export function ScoreBoard({ game, territory }: { game: GameState; territory: Te
       <ul className="pillar-list">
         {score.pillars.map((pillar) => (
           <li key={pillar.id}>
-            <span>{pillar.label}</span>
+            <span>{game.mode === "explorador" ? ({ aprobacion: "Gente contenta", ley617: "Cuentas en orden", obras: "Obras terminadas", orden: "Orden y servicios", reformas: "Mejoras del pueblo" }[pillar.id] ?? pillar.label) : pillar.label}</span>
             <strong>{pillar.value}</strong>
             <i style={{ width: `${pillar.value / 2}%` }} />
           </li>

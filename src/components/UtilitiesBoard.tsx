@@ -22,7 +22,7 @@ export function UtilitiesBoard({
   const utilities = game.utilities;
   useEffect(() => {
     let cancel = false;
-    loadSecretarias().then((data) => {
+    loadSecretarias(territory).then((data) => {
       if (!cancel) setCatalog(data);
     }).catch(() => {
       if (!cancel) setCatalog(null);
@@ -30,7 +30,7 @@ export function UtilitiesBoard({
     return () => {
       cancel = true;
     };
-  }, []);
+  }, [territory]);
   if (!utilities) return null;
   const providers = providersFor(territory, catalog);
   const deficit = utilities.fsriBalance < 0;

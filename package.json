@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "etl": "python3 scripts/etl.py",
-    "dev": "vite --host 127.0.0.1 --port 4173",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node scripts/split-play-data.mjs && vite --host 127.0.0.1 --port 4173",
+    "build": "node scripts/split-play-data.mjs && tsc --noEmit && vite build && node scripts/strip-monoliths.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc --noEmit"
   },

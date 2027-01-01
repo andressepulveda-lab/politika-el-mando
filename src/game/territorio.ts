@@ -27,18 +27,8 @@ export interface PotRecord {
   nota?: string;
 }
 
-interface MapFile {
-  meta: Record<string, unknown>;
-  municipios: Record<string, MuniMap>;
-}
-
-interface PotFile {
-  meta: Record<string, unknown>;
-  municipios: Record<string, PotRecord>;
-}
-
-let mapsPromise: Promise<Record<string, MuniMap>> | null = null;
-let potPromise: Promise<Record<string, PotRecord>> | null = null;
+const mapsByScope = new Map<string, Promise<Record<string, MuniMap>>>();
+const potsByScope = new Map<string, Promise<Record<string, PotRecord>>>();
 let potCache: Record<string, PotRecord> | null = null;
 
 export function cachedPot(id: string) {
@@ -58,27 +48,60 @@ export function mapsForTerritory(territory: { kind: string; id: string }, maps: 
   return one ? [[territory.id, one] as [string, MuniMap]] : [];
 }
 
-export function loadMuniMaps() {
-  if (!mapsPromise) {
-    mapsPromise = fetch("/data/politika-mapas-municipios.json").then(async (res) => {
-      if (!res.ok) throw new Error("No cargó el mapa DANE MGN");
-      const data = await res.json() as MapFile;
-      return data.municipios;
-    });
-  }
-  return mapsPromise;
+interface MuniPack {
+  map: MuniMap | null;
+  pot: PotRecord | null;
 }
 
-export function loadPotRecords() {
-  if (!potPromise) {
-    potPromise = fetch("/data/politika-pot-municipios.json").then(async (res) => {
-      if (!res.ok) throw new Error("No cargó el POT del IGAC");
-      const data = await res.json() as PotFile;
-      potCache = data.municipios;
-      return data.municipios;
-    });
-  }
-  return potPromise;
+interface DeptPack {
+  maps: Record<string, MuniMap>;
+  pots: Record<string, PotRecord>;
+}
+
+function scopeOf(territory?: { kind: string; id: string; departmentId?: string }) {
+  if (!territory || territory.kind === "nacion") return "11";
+  if (territory.kind === "departamento") return territory.id;
+  return territory.departmentId ?? territory.id.slice(0, 2);
+}
+
+export function loadMuniPack(id: string) {
+  return fetch(`/data/play/m/${id}.json`).then(async (res) => {
+    if (!res.ok) throw new Error("No cargó el mapa de ese municipio");
+    return res.json() as Promise<MuniPack>;
+  });
+}
+
+export function loadMuniMaps(territory?: { kind: string; id: string; departmentId?: string }) {
+  const scope = scopeOf(territory);
+  const cached = mapsByScope.get(scope);
+  if (cached) return cached;
+  const pending = territory?.kind === "municipio"
+    ? loadMuniPack(territory.id).then((pack) => (pack.map ? { [territory.id]: pack.map } : {}))
+    : fetch(`/data/play/d/${scope}.json`).then(async (res) => {
+        if (!res.ok) throw new Error("No cargó el mapa DANE MGN");
+        const data = await res.json() as DeptPack;
+        return data.maps;
+      });
+  mapsByScope.set(scope, pending);
+  return pending;
+}
+
+export function loadPotRecords(territory?: { kind: string; id: string; departmentId?: string }) {
+  const scope = scopeOf(territory);
+  const cached = potsByScope.get(scope);
+  if (cached) return cached;
+  const pending = (territory?.kind === "municipio"
+    ? loadMuniPack(territory.id).then((pack) => (pack.pot ? { [territory.id]: pack.pot } : {}))
+    : fetch(`/data/play/d/${scope}.json`).then(async (res) => {
+        if (!res.ok) throw new Error("No cargó el POT del IGAC");
+        const data = await res.json() as DeptPack;
+        return data.pots;
+      })).then((records) => {
+    potCache = { ...(potCache ?? {}), ...records };
+    return potCache;
+  });
+  potsByScope.set(scope, pending);
+  return pending;
 }
 
 export function formatArea(km2: number) {

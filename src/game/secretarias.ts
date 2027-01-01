@@ -104,19 +104,27 @@ export const TIPO_LABEL: Record<string, string> = {
   otra: "Otra entidad",
 };
 
-let catalogPromise: Promise<SecretariasCatalog> | null = null;
+const secretariaCache = new Map<string, Promise<SecretariasCatalog>>();
 
-export function loadSecretarias() {
-  if (!catalogPromise) {
-    catalogPromise = fetch("/data/politika-secretarias-municipios.json").then((response) => {
-      if (!response.ok) throw new Error("No cargó el catálogo de secretarías");
-      return response.json() as Promise<SecretariasCatalog>;
-    }).catch((error) => {
-      catalogPromise = null;
-      throw error;
-    });
+export function loadSecretarias(territory?: Pick<Territory, "id" | "kind">) {
+  if (!territory || territory.kind === "nacion") {
+    return Promise.resolve({ municipios: {}, departamentos: {} });
   }
-  return catalogPromise;
+  const key = `${territory.kind}:${territory.id}`;
+  const cached = secretariaCache.get(key);
+  if (cached) return cached;
+  const url = territory.kind === "departamento"
+    ? `/data/play/sec-d/${territory.id}.json`
+    : `/data/play/sec/${territory.id}.json`;
+  const pending = fetch(url).then(async (response) => {
+    if (!response.ok) return { municipios: {}, departamentos: {} };
+    const row = await response.json() as EstructuraOficial;
+    return territory.kind === "departamento"
+      ? { municipios: {}, departamentos: { [territory.id]: row } }
+      : { municipios: { [territory.id]: row }, departamentos: {} };
+  });
+  secretariaCache.set(key, pending);
+  return pending;
 }
 
 function templateMunicipio(t: Territory): Pick<EstructuraJuego, "secretarias" | "entidades"> {

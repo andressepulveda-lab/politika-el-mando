@@ -129,7 +129,9 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     annualIncome: income,
     icld,
     operatingCap: operatingCapOf(t),
-    operatingSpend: Math.round(icld * ((t.facts.ley617?.gfSobreIcldPct ?? operatingCapOf(t) - 8) / 100)),
+    operatingSpend: t.kind === "nacion"
+      ? Math.round(t.facts.pgn?.funcionamiento ?? income * 0.65)
+      : Math.round(icld * ((t.facts.ley617?.gfSobreIcldPct ?? operatingCapOf(t) - 8) / 100)),
     tied: Math.round(income * 0.46),
     freeInvestment: Math.round(income * 0.18),
     indicators: baseIndicators(t),
@@ -250,6 +252,10 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     icldEstimated: state.icldEstimated ?? !(t.facts.ley617?.icld && t.facts.ley617.icld > 0),
     plan: state.plan ?? (t.kind === "municipio" ? makePlan(state, t) : null),
   };
+  if ((next.mode as string) === "gobernante") next.mode = "mando";
+  if (next.kind === "nacion" && t.facts.pgn?.funcionamiento && next.operatingSpend > t.facts.pgn.funcionamiento * 1.2) {
+    next.operatingSpend = t.facts.pgn.funcionamiento;
+  }
   ensureLiving(next, t);
   ensureDrama(next, t);
   if (!next.cards?.length && next.phase === "briefing") dealCards(next);

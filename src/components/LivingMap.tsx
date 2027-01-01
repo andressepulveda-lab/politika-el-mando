@@ -92,16 +92,18 @@ export function LivingMap({
   const plot = town?.plots.find((item) => item.id === picked) ?? null;
   const ready = harvestReadyCount(game);
   const updated = game.potReview?.status === "aprobado";
-  const soilModeLabel = territory.kind === "nacion"
-    ? "Panorama Nacional de Ordenamiento (DNP/IGAC)"
-    : territory.kind === "departamento"
-      ? "Seguimiento POT municipal (Asistencia técnica)"
-      : "Ordenar suelo (POT)";
+  const soilModeLabel = game.mode === "explorador"
+    ? "Cuidar el suelo"
+    : territory.kind === "nacion"
+      ? "Panorama Nacional de Ordenamiento (DNP/IGAC)"
+      : territory.kind === "departamento"
+        ? "Seguimiento POT municipal (Asistencia técnica)"
+        : "Ordenar suelo (POT)";
   const canPaint = territory.kind === "municipio";
 
   useEffect(() => {
     let cancel = false;
-    Promise.all([loadMuniMaps(), loadPotRecords()])
+    Promise.all([loadMuniMaps(territory), loadPotRecords(territory)])
       .then(([nextMaps, nextPots]) => {
         if (cancel) return;
         setMaps(nextMaps);
@@ -113,7 +115,7 @@ export function LivingMap({
     return () => {
       cancel = true;
     };
-  }, []);
+  }, [territory]);
 
   useEffect(() => {
     setPicked(null);

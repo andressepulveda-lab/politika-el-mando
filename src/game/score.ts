@@ -120,7 +120,7 @@ export function rememberRun(state: GameState, territory: Territory, headline: st
   };
   const runs = readRuns().filter((item) => item.id !== record.id);
   runs.unshift(record);
-  runStore()?.setItem(RUNS, JSON.stringify(runs.slice(0, 12)));
+  runStore()?.setItem(RUNS, JSON.stringify(runs.slice(0, 40)));
   return record;
 }
 

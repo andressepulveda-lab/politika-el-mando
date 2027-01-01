@@ -32,13 +32,27 @@ export function MapView({
   const [muniGeo, setMuniGeo] = useState<GeoFeature[]>([]);
 
   useEffect(() => {
-    fetch("/data/departments.geojson")
+    fetch("/data/play/geo-departments.json")
       .then((r) => r.json())
       .then((g) => setDeptGeo(g.features));
-    fetch("/data/municipalities.geojson")
-      .then((r) => r.json())
-      .then((g) => setMuniGeo(g.features));
   }, []);
+
+  useEffect(() => {
+    const dept = active.kind === "nacion" ? null : active.departmentId;
+    if (!dept) {
+      setMuniGeo([]);
+      return;
+    }
+    let cancel = false;
+    fetch(`/data/play/geo/${dept}.json`)
+      .then((r) => r.json())
+      .then((g) => {
+        if (!cancel) setMuniGeo(g.features);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [active.departmentId, active.kind]);
 
   const byId = useMemo(() => {
     const map = new Map<string, Territory>();

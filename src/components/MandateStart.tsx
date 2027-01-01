@@ -3,6 +3,7 @@ import { FEATURED } from "../data";
 import { cop, num } from "../format";
 import type { Catalog, ChallengeMode, PlayMode, Territory } from "../types";
 import { Term } from "./Term";
+import { AGE_MODES } from "../game/ages";
 
 export type CommandRole = "presidente" | "gobernador" | "alcalde";
 
@@ -80,26 +81,25 @@ function RoleStep({
     <>
       <h1>Elige el cargo</h1>
       <p>Primero el mando. Después, el territorio que vas a gobernar.</p>
-      <p className="fine">Ejemplo: si el río crece junto a un puente, decides por dónde pasan las ambulancias y qué colegio abre como albergue. Luego vienen las siglas del cargo.</p>
+      <p className="fine">{mode === "explorador" ? "Elige si vas a cuidar un pueblo, un departamento o todo el país." : "Ejemplo: si el río crece junto a un puente, decides por dónde pasan las ambulancias y qué colegio abre como albergue. Luego vienen las siglas del cargo."}</p>
       <div className="role-grid">
         {ROLES.map((role) => (
           <button key={role.id} className="role-card" onClick={() => onRole(role.id)}>
             <strong>{role.title}</strong>
-            <span>{role.text}</span>
+            <span>{mode === "explorador" ? (role.id === "presidente" ? "Cuidas todo el país." : role.id === "gobernador" ? "Cuidas un departamento." : "Cuidas un pueblo o una ciudad.") : role.text}</span>
           </button>
         ))}
       </div>
       <section className="focus-box">
-        <p className="kicker">Enfoque de la partida</p>
-        <div className="mode-toggle" role="group" aria-label="Enfoque de la partida">
-          <button className={mode === "ciudadano" ? "on" : ""} onClick={() => onMode("ciudadano")}>Modo Ciudadano</button>
-          <button className={mode === "gobernante" ? "on" : ""} onClick={() => onMode("gobernante")}>Modo Gobernante</button>
+        <p className="kicker">Cómo quieres jugar</p>
+        <div className="mode-toggle age-toggle" role="group" aria-label="Modo por edad">
+          {AGE_MODES.map((item) => (
+            <button key={item.id} className={mode === item.id ? "on" : ""} onClick={() => onMode(item.id)}>
+              {item.title}
+            </button>
+          ))}
         </div>
-        <p className="fine">
-          {mode === "ciudadano"
-            ? "Ciudadano: aprendes competencias, presupuesto y reglas del Estado mientras gobiernas."
-            : "Gobernante: simulación técnica de caja, crisis, contratación y voto."}
-        </p>
+        <p className="fine">{AGE_MODES.find((item) => item.id === mode)?.ages}. {AGE_MODES.find((item) => item.id === mode)?.text}</p>
       </section>
       <button className="ghost" onClick={onBack}>Volver a la portada</button>
     </>
@@ -163,21 +163,21 @@ function TerritoryStep({
         {role === "gobernador" && "Busca entre los 32 departamentos. Bogotá D.C. se gobierna como alcaldía, no como gobernación."}
         {role === "alcalde" && "Filtra por departamento o busca el municipio por nombre. Incluye Bogotá D.C."}
         {" "}
-        Enfoque: {mode === "ciudadano" ? "Modo Ciudadano" : "Modo Gobernante"}.
+        Modo: {mode === "explorador" ? "Explorador" : mode === "ciudadano" ? "Ciudadano" : "Mando"}.
       </p>
       <label className="reto-field" data-testid="mandate-challenge-code">
         Código de reto (opcional)
         <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
       </label>
       {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
-      <p className="fine glossary-line">
+      {mode !== "explorador" && <p className="fine glossary-line">
         {role === "presidente" ? <Term id="regla" /> : <Term id="ley617" />}
         {role === "presidente" && <Term id="pgn" />}
         {role === "alcalde" && <Term id="pdet" />}
         {role === "alcalde" && <Term id="sgp" />}
         {role !== "presidente" && <Term id="sgr" />}
         {role === "alcalde" && <Term id="secop" />}
-      </p>
+      </p>}
 
       {role === "presidente" && <NationCard nation={catalog.nation} />}
 
@@ -215,7 +215,7 @@ function TerritoryStep({
             <li key={t.id}>
               <button className={picked?.id === t.id ? "territory-row on" : "territory-row"} onClick={() => setPicked(t)}>
                 <strong>{t.name}</strong>
-                <span>{profileLine(t)}</span>
+                <span>{profileLine(t, mode)}</span>
               </button>
             </li>
           ))}
@@ -230,7 +230,7 @@ function TerritoryStep({
         <article className="picked-card">
           <p className="kicker">Territorio elegido</p>
           <strong>{picked.name}</strong>
-          <span>{profileLine(picked)}</span>
+          <span>{profileLine(picked, mode)}</span>
           <SourceNote territory={picked} />
         </article>
       )}
@@ -285,13 +285,16 @@ function Fact({ label, value, note, status }: { label: string; value: string; no
   );
 }
 
-function profileLine(t: Territory) {
+function profileLine(t: Territory, mode: PlayMode) {
   const ley = t.facts.ley617;
   const pop = num(t.facts.population.value);
   const income = t.facts.oec?.ingresosTotales;
+  if (mode === "explorador") {
+    return [t.kind === "municipio" ? t.departmentName : "Gobernación", `Viven ${pop} personas`].join(" · ");
+  }
   const parts = [
     t.kind === "municipio" ? t.departmentName : "Gobernación",
-    `Ley 617: ${ley?.categoria ?? "sin categoría"}${ley?.status === "estimado" ? " (estimado)" : ""}`,
+    mode === "mando" ? `Ley 617: ${ley?.categoria ?? "sin categoría"}${ley?.status === "estimado" ? " (estimado)" : ""}` : `Categoría ${ley?.categoria ?? "sin dato"}`,
     `Población ${pop}`,
   ];
   if (t.kind === "municipio") parts.push(t.pdet ? "PDET" : "No PDET");

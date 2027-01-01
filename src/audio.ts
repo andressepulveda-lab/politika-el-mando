@@ -1,6 +1,11 @@
 const KEY = "politika-audio-v1";
 
-type Sound = "click" | "gavel" | "medal" | "crisis" | "seal" | "harvest";
+type Sound = "click" | "gavel" | "medal" | "crisis" | "seal" | "harvest" | "build";
+
+type RegionMusic = "andino" | "cafetero" | "caribe" | "pacifico" | "llano" | "amazonia" | "ciudad";
+
+let musicTimer: number | null = null;
+let musicRegion: RegionMusic | null = null;
 
 let ctx: AudioContext | null = null;
 let muted = readMuted();
@@ -17,8 +22,46 @@ export function isMuted() {
   return muted;
 }
 
+const PATTERNS: Record<RegionMusic, number[]> = {
+  caribe: [262, 330, 392, 330, 294, 349, 392, 330],
+  andino: [294, 330, 349, 392, 349, 330, 294, 262],
+  cafetero: [330, 392, 440, 392, 349, 330, 294, 330],
+  ciudad: [330, 392, 440, 392, 349, 330, 294, 330],
+  pacifico: [220, 262, 294, 330, 294, 262, 247, 220],
+  llano: [196, 247, 294, 330, 294, 247, 220, 196],
+  amazonia: [247, 294, 330, 294, 262, 247, 220, 247],
+};
+
+export function startRegionMusic(region: RegionMusic) {
+  musicRegion = region;
+  if (muted || musicTimer != null) return;
+  const audio = context();
+  if (!audio) return;
+  let step = 0;
+  const tick = () => {
+    if (muted || !musicRegion) return;
+    const now = audio.currentTime;
+    const notes = PATTERNS[musicRegion];
+    const freq = notes[step % notes.length];
+    tone(audio, freq, now, 0.18, musicRegion === "caribe" || musicRegion === "pacifico" ? "triangle" : "sine", 0.018);
+    if (step % 2 === 0) tone(audio, freq / 2, now, 0.12, "sine", 0.012);
+    step += 1;
+  };
+  void audio.resume().then(() => {
+    tick();
+    musicTimer = window.setInterval(tick, 420);
+  }).catch(() => undefined);
+}
+
+export function stopRegionMusic() {
+  if (musicTimer != null) window.clearInterval(musicTimer);
+  musicTimer = null;
+}
+
 export function setMuted(next: boolean) {
   muted = next;
+  if (next) stopRegionMusic();
+  else if (musicRegion) startRegionMusic(musicRegion);
   try {
     localStorage.setItem(KEY, next ? "off" : "on");
   } catch {
@@ -88,6 +131,12 @@ export function playSound(kind: Sound) {
     if (kind === "harvest") {
       tone(audio, 660, now, 0.08, "triangle", 0.045);
       tone(audio, 990, now + 0.07, 0.12, "sine", 0.035);
+      return;
+    }
+    if (kind === "build") {
+      tone(audio, 180, now, 0.06, "square", 0.03);
+      tone(audio, 240, now + 0.07, 0.08, "triangle", 0.035);
+      tone(audio, 320, now + 0.14, 0.1, "sine", 0.03);
       return;
     }
     tone(audio, 180, now, 0.08, "square", 0.04);

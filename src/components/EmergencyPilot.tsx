@@ -70,7 +70,7 @@ export function EmergencyPilot({
     let cancel = false;
     setMap(null);
     setLoadError(null);
-    Promise.all([loadMuniMaps(), Promise.resolve(game.emergency?.seed ?? 1)]).then(async ([maps, seed]) => {
+    Promise.all([loadMuniMaps(territory), Promise.resolve(game.emergency?.seed ?? 1)]).then(async ([maps, seed]) => {
       try {
         const urban = await loadUrbanMap(territory, maps[territory.id], seed);
         if (cancel) return;

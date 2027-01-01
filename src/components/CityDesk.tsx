@@ -75,7 +75,7 @@ export function CityDesk({
     let cancel = false;
     setMap(null);
     setError(null);
-    loadMuniMaps().then(async (maps) => {
+    loadMuniMaps(territory).then(async (maps) => {
       try {
         const urban = await loadUrbanMap(territory, maps[territory.id], gameRef.current.seed);
         if (!cancel) setMap(urban);

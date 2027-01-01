@@ -1,24 +1,34 @@
-import { useEffect, useRef, useState } from "react";
-import { isMuted, playSound, setMuted, unlockAudio } from "./audio";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { isMuted, playSound, setMuted, startRegionMusic, unlockAudio } from "./audio";
 import { CabinetBoard } from "./components/CabinetBoard";
 import { CausalBoard } from "./components/CausalBoard";
 import { CharacterAvatar, moodOf } from "./components/CharacterAvatar";
 import { DebateCard } from "./components/DebateCard";
-import { Diorama } from "./components/Diorama";
-import { LivingMap } from "./components/LivingMap";
+const Diorama = lazy(() => import("./components/Diorama").then((mod) => ({ default: mod.Diorama })));
+const LivingMap = lazy(() => import("./components/LivingMap").then((mod) => ({ default: mod.LivingMap })));
 import { Hemicycle } from "./components/Hemicycle";
 import { downloadScoreCard, ScoreBoard } from "./components/ScoreBoard";
 import { HowToPlay } from "./components/HowToPlay";
 import { MedalCase } from "./components/MedalCase";
 import { QuarterChallenge, StreetFeed } from "./components/StreetDesk";
 import { MandateStart, type CommandRole } from "./components/MandateStart";
-import { MapView } from "./components/MapView";
+const MapView = lazy(() => import("./components/MapView").then((mod) => ({ default: mod.MapView })));
 import { SecurityBoard } from "./components/SecurityBoard";
 import { Term } from "./components/Term";
 import { UtilitiesBoard } from "./components/UtilitiesBoard";
-import { EmergencyPilot } from "./components/EmergencyPilot";
+const EmergencyPilot = lazy(() => import("./components/EmergencyPilot").then((mod) => ({ default: mod.EmergencyPilot })));
 import { openEmergency } from "./game/emergency";
-import { findTerritory, loadCatalog } from "./data";
+import { loadCatalog, loadTerritory } from "./data";
+import { awardAlbum } from "./game/album";
+import { CABINET_LINES, kidText, missionFor, modeLabel, WORK_KID } from "./game/ages";
+import { resolvePlaza } from "./game/plazas";
+import { speak } from "./voice";
+import { AlbumBook } from "./components/AlbumBook";
+import { DailyChallenge } from "./components/DailyChallenge";
+import { LeaderBoard } from "./components/LeaderBoard";
+import { MayorFace } from "./components/MayorFace";
+import { ClassroomDesk, classroomCode, downloadClassGuide, friendCode, parsePlayCode } from "./components/ClassroomGuide";
+import { CLOTHES, readMayor, saveMayor, SKINS } from "./game/mayor";
 import { cop, journalLine, num } from "./format";
 import { CHARACTERS, MEDALS, PROJECTS, REFORMS } from "./game/content";
 import { answerDebate } from "./game/debate";
@@ -60,7 +70,7 @@ const PASS = "politika-passport-v1";
 const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
-type Screen = "inicio" | "mando" | "juego" | "pasaporte";
+type Screen = "inicio" | "mando" | "juego" | "pasaporte" | "diario" | "album" | "aula";
 type Tab = "despacho" | "gabinete" | "presupuesto" | "obras" | "seguridad" | "servicios" | "politica";
 type PoliticaPane = "votacion" | "reformas" | "medios" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
@@ -69,7 +79,8 @@ export function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("inicio");
-  const [mode, setMode] = useState<PlayMode>("gobernante");
+  const [mode, setMode] = useState<PlayMode>("ciudadano");
+  const [bigType] = useState(() => localStorage.getItem("politika-type-v1") === "grande");
   const [challengeMode, setChallengeMode] = useState<ChallengeMode>("estandar");
   const [role, setRole] = useState<CommandRole | null>(null);
   const [startStep, setStartStep] = useState<1 | 2>(1);
@@ -84,10 +95,22 @@ export function App() {
   const [savedFlash, setSavedFlash] = useState(false);
 
   useEffect(() => {
-    loadCatalog().then(setCatalog).catch((err: Error) => setError(err.message));
     setHasSave(Boolean(localStorage.getItem(SAVE) || localStorage.getItem(LEGACY_SAVE)));
     document.documentElement.dataset.theme = "dark";
-  }, []);
+    document.documentElement.dataset.type = bigType ? "grande" : "normal";
+    document.documentElement.dataset.contrast = localStorage.getItem("politika-contrast-v1") === "alto" ? "alto" : "normal";
+  }, [bigType]);
+
+  function ensureCatalog() {
+    if (catalog) return Promise.resolve(catalog);
+    return loadCatalog().then((next) => {
+      setCatalog(next);
+      return next;
+    }).catch((err: Error) => {
+      setError(err.message);
+      throw err;
+    });
+  }
 
   useEffect(() => {
     if (game) {
@@ -97,32 +120,36 @@ export function App() {
   }, [game]);
 
   function start(t: Territory, playMode: PlayMode, seed?: number) {
-    if (!catalog) return;
     const pasted = challenge.trim();
+    const play = pasted ? parsePlayCode(pasted) : null;
     const parsed = pasted ? parseChallengeCode(pasted) : null;
-    const chosen = parsed ? (findTerritory(catalog, parsed.territoryId) ?? t) : t;
-    const code = pasted ? pasted.toUpperCase() : challengeCodeFor(chosen.id);
-    const gameSeed = seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
-    setTerritory(chosen);
-    setMode(playMode);
-    setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code));
-    stampPassport(chosen);
-    setScreen("juego");
-    setTab("despacho");
-    setHowTo(localStorage.getItem("politika-howto-v1") !== "seen");
+    const id = play?.territoryId ?? parsed?.territoryId ?? t.id;
+    void loadTerritory(id).then((chosen) => {
+      const code = pasted ? pasted.toUpperCase() : challengeCodeFor(chosen.id);
+      const gameSeed = seed ?? play?.seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
+      setTerritory(chosen);
+      setMode(playMode);
+      setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code));
+      stampPassport(chosen);
+      setScreen("juego");
+      setTab("despacho");
+      setHowTo(playMode !== "explorador" && localStorage.getItem("politika-howto-v1") !== "seen");
+      startRegionMusic(chosen.region);
+    }).catch((err: Error) => setError(err.message));
   }
 
   function resume() {
-    if (!catalog) return;
     const saved = readSave();
     if (!saved) return;
-    const t = findTerritory(catalog, saved.territoryId);
-    if (!t) return;
-    setGame(hydrateGame(saved, t));
-    setTerritory(t);
-    setMode(saved.mode);
-    setScreen("juego");
-    setTab("despacho");
+    void ensureCatalog().then(() => loadTerritory(saved.territoryId)).then((t) => {
+      const hydrated = hydrateGame(saved, t);
+      setGame(hydrated);
+      setTerritory(t);
+      setMode(hydrated.mode);
+      setScreen("juego");
+      setTab("despacho");
+      startRegionMusic(t.region);
+    }).catch((err: Error) => setError(err.message));
   }
 
   function saveNow() {
@@ -133,7 +160,6 @@ export function App() {
   }
 
   if (error) return <main className="boot">No cargaron los datos oficiales: {error}</main>;
-  if (!catalog) return <main className="boot">Cargando DIVIPOLA, DANE y fichas territoriales…</main>;
 
   if (screen === "inicio") {
     return (
@@ -142,15 +168,31 @@ export function App() {
         hasSave={hasSave}
         onChallenge={setChallenge}
         onStart={() => {
-          setRole(null);
-          setStartStep(1);
-          setScreen("mando");
+          void ensureCatalog().then(() => {
+            setRole(null);
+            setStartStep(1);
+            setScreen("mando");
+          });
         }}
         onResume={resume}
-        onPassport={() => setScreen("pasaporte")}
+        onPassport={() => {
+          void ensureCatalog().then(() => setScreen("pasaporte"));
+        }}
+        onDaily={() => setScreen("diario")}
+        onAlbum={() => {
+          void ensureCatalog().then(() => setScreen("album"));
+        }}
+        onClass={() => {
+          void ensureCatalog().then(() => setScreen("aula"));
+        }}
       />
     );
   }
+
+  if (screen === "diario") return <DailyChallenge onBack={() => setScreen("inicio")} />;
+  if (!catalog) return <main className="boot">Cargando el índice de municipios…</main>;
+  if (screen === "album") return <AlbumBook catalog={catalog} onBack={() => setScreen("inicio")} />;
+  if (screen === "aula") return <ClassroomDesk catalog={catalog} onBack={() => setScreen("inicio")} />;
 
   return (
     <div className="app">
@@ -222,6 +264,36 @@ export function App() {
   );
 }
 
+function MayorPicker() {
+  const [look, setLook] = useState(() => readMayor());
+  function update(next: typeof look) {
+    setLook(next);
+    saveMayor(next);
+  }
+  return (
+    <section className="mayor-picker" aria-label="Tu personaje">
+      <MayorFace look={look} />
+      <div className="choice-row wrap">
+        <button className={look.face === "redonda" ? "on" : ""} onClick={() => update({ ...look, face: "redonda" })}>Cara redonda</button>
+        <button className={look.face === "alargada" ? "on" : ""} onClick={() => update({ ...look, face: "alargada" })}>Cara alargada</button>
+        <button className={look.hat === "vueltiao" ? "on" : ""} onClick={() => update({ ...look, hat: "vueltiao" })}>Sombrero vueltiao</button>
+        <button className={look.hat === "aguadeno" ? "on" : ""} onClick={() => update({ ...look, hat: "aguadeno" })}>Sombrero aguadeño</button>
+        <button className={look.hat === "ninguno" ? "on" : ""} onClick={() => update({ ...look, hat: "ninguno" })}>Sin sombrero</button>
+      </div>
+      <div className="choice-row">
+        {SKINS.map((skin) => (
+          <button key={skin} className={`swatch ${look.skin === skin ? "on" : ""}`} style={{ background: skin }} aria-label="Color de piel" onClick={() => update({ ...look, skin })} />
+        ))}
+      </div>
+      <div className="choice-row">
+        {CLOTHES.map((cloth) => (
+          <button key={cloth} className={`swatch ${look.cloth === cloth ? "on" : ""}`} style={{ background: cloth }} aria-label="Color de ropa" onClick={() => update({ ...look, cloth })} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function TitleScreen({
   challenge,
   hasSave,
@@ -229,6 +301,9 @@ function TitleScreen({
   onStart,
   onResume,
   onPassport,
+  onDaily,
+  onAlbum,
+  onClass,
 }: {
   challenge: string;
   hasSave: boolean;
@@ -236,6 +311,9 @@ function TitleScreen({
   onStart: () => void;
   onResume: () => void;
   onPassport: () => void;
+  onDaily: () => void;
+  onAlbum: () => void;
+  onClass: () => void;
 }) {
   return (
     <main className="title-screen">
@@ -257,13 +335,18 @@ function TitleScreen({
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
           <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
+          <button className="cta-ghost" onClick={onDaily}>Reto diario</button>
+          <button className="cta-ghost" onClick={onAlbum}>Álbum</button>
+          <button className="cta-ghost" onClick={onClass}>Modo aula</button>
         </div>
+        <LeaderBoard />
+        <MayorPicker />
         <details className="reto-fold">
           <summary>Jugar con código</summary>
           <label className="reto-field" data-testid="start-challenge-code">
             Código de reto (opcional)
             <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
-            <span>Pegue un código como RET-76147-2026 para jugar el mismo escenario y comparar puntajes. También sirve un código de aula.</span>
+            <span>Pegue un código como RET-76147-2026, AMIGO-76147-123456 o AULA-76147-123456. Luego pulse Nuevo Mandato. El mismo código repite las mismas crisis.</span>
           </label>
         </details>
       </div>
@@ -339,7 +422,7 @@ function Game({
   const [crisisOpen, setCrisisOpen] = useState(false);
   useEffect(() => {
     let cancel = false;
-    Promise.all([loadMuniMaps(), loadPotRecords()]).then(([maps, pots]) => {
+    Promise.all([loadMuniMaps(territory), loadPotRecords(territory)]).then(([maps, pots]) => {
       if (cancel || !game.living) return;
       const focusId = territory.kind === "municipio" ? territory.id : territory.kind === "nacion" ? "11001" : `${territory.id}001`;
       const map = maps[focusId];
@@ -353,6 +436,33 @@ function Game({
       cancel = true;
     };
   }, [territory, game, onGame]);
+  useEffect(() => {
+    startRegionMusic(territory.region);
+    if (game.mode !== "explorador" || localStorage.getItem("politika-voice-v1") === "off") return;
+    const mission = missionFor(game.indicators);
+    const line = game.phase === "briefing"
+      ? `${game.crisis ?? "El despacho abre."} ${mission.title}.`
+      : game.phase === "audience"
+        ? "Alguien quiere hablar contigo. Elige una respuesta."
+        : game.phase === "obra"
+          ? `${mission.title}. Mira el costo y confirma.`
+          : game.phase === "fin"
+            ? "Terminó el mandato. Mira cómo quedó el pueblo."
+            : "";
+    if (line) speak(line, true);
+  }, [game.phase, game.quarter, game.mode, game.crisis, game.indicators, territory.region]);
+
+  useEffect(() => {
+    if (game.phase !== "fin") return;
+    let cancel = false;
+    void resolvePlaza(territory).then((resolved) => {
+      if (!cancel) awardAlbum(territory, game, resolved.photo ?? resolved.src);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [game, territory]);
+
   const toastTimer = useRef<number | null>(null);
   const guideStep = guideAck ? guideStepFor(game) : 1;
   const previousPhase = useRef(game.phase);
@@ -365,6 +475,7 @@ function Game({
     if (next.vote?.done && !game.vote?.done) playSound("gavel");
     else if (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || next.phase === "cabildo" && game.phase === "cierre") playSound("seal");
     else if (next.crisis && next.crisis !== game.crisis) playSound("crisis");
+    else if (next.projects.length > game.projects.length) playSound("build");
     else playSound("click");
     if (next.medalFlash && next.medalFlash !== game.medalFlash) {
       const medal = MEDALS.find((item) => item.id === next.medalFlash);
@@ -375,7 +486,7 @@ function Game({
     if (!message) return;
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3000);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
   }
 
   function goNext() {
@@ -437,8 +548,16 @@ function Game({
       setPolitica("medios");
     }
     if (game.phase === "cabildo" || game.phase === "periodico") onTab(game.phase === "cabildo" ? "presupuesto" : "despacho");
+    if (game.phase === "fin") onTab("despacho");
     previousPhase.current = game.phase;
   }, [game.phase, onTab]);
+
+  const debateActive = Boolean(game.debate?.active);
+  const debateWas = useRef(debateActive);
+  useEffect(() => {
+    if (debateWas.current && !debateActive) onTab("despacho");
+    debateWas.current = debateActive;
+  }, [debateActive, onTab]);
 
   useEffect(() => {
     if (game.phase === "voto" && game.vote?.done) setVoteReady(false);
@@ -468,7 +587,17 @@ function Game({
 
   return (
     <div className="mando">
-      {howTo && <HowToPlay onClose={closeHowTo} />}
+      {howTo && <HowToPlay onClose={closeHowTo} child={game.mode === "explorador"} />}
+      {game.mode === "explorador" && (
+        <aside className="guide-friend" aria-live="polite">
+          <span className="condor" aria-hidden>🦅</span>
+          <div>
+            <strong>Cóndor guía</strong>
+            <p>{missionFor(game.indicators).title}. {missionFor(game.indicators).detail}</p>
+          </div>
+          <MayorFace look={readMayor()} size={48} />
+        </aside>
+      )}
       <header className="command">
         <div className="command-compact">
           <span className="territory-pill">{territory.name}</span>
@@ -489,7 +618,7 @@ function Game({
               ["despacho", "Despacho"],
               ["gabinete", "Gabinete"],
               ["presupuesto", "Presupuesto"],
-              ["obras", "Obras y SECOP"],
+              ["obras", game.mode === "explorador" ? "Obras" : game.mode === "ciudadano" ? "Obras" : "Obras y SECOP"],
               ["seguridad", "Seguridad"],
               ["servicios", "Servicios"],
               ["politica", "Política"],
@@ -515,12 +644,25 @@ function Game({
               const next = !audioOff;
               setMuted(next);
               setAudioOff(next);
-              if (!next) playSound("click");
+              if (!next) {
+                playSound("click");
+                startRegionMusic(territory.region);
+              }
             }}
           >
             {audioOff ? "🔇" : "🔊"}
           </button>
           <button className="ghost howto-btn" onClick={() => onHowTo(true)}>? Cómo jugar</button>
+          <button className="ghost" onClick={() => {
+            const next = localStorage.getItem("politika-type-v1") !== "grande";
+            localStorage.setItem("politika-type-v1", next ? "grande" : "normal");
+            document.documentElement.dataset.type = next ? "grande" : "normal";
+          }}>Letra grande</button>
+          <button className="ghost" onClick={() => {
+            const next = document.documentElement.dataset.contrast !== "alto";
+            document.documentElement.dataset.contrast = next ? "alto" : "normal";
+            localStorage.setItem("politika-contrast-v1", next ? "alto" : "normal");
+          }}>Contraste</button>
           <button className="ghost" onClick={onSave}>{savedFlash ? "Guardado" : "Guardar"}</button>
           <button className="ghost meta-fast" onClick={() => commit(fastForward(game, territory))}>Avance rápido</button>
           <button className="ghost" onClick={onHome}>Inicio</button>
@@ -538,6 +680,20 @@ function Game({
             if (!next) playSound("click");
           }}>{audioOff ? "Activar sonido" : "Silenciar sonido"}</button>
           <button className="ghost" onClick={() => { setMenuOpen(false); onHowTo(true); }}>Cómo jugar</button>
+          <button className="ghost" onClick={() => {
+            const next = localStorage.getItem("politika-type-v1") !== "grande";
+            localStorage.setItem("politika-type-v1", next ? "grande" : "normal");
+            document.documentElement.dataset.type = next ? "grande" : "normal";
+          }}>Letra grande</button>
+          <button className="ghost" onClick={() => {
+            const off = localStorage.getItem("politika-voice-v1") !== "off";
+            localStorage.setItem("politika-voice-v1", off ? "off" : "on");
+          }}>Voz del guía</button>
+          <button className="ghost" onClick={() => {
+            const next = document.documentElement.dataset.contrast !== "alto";
+            document.documentElement.dataset.contrast = next ? "alto" : "normal";
+            localStorage.setItem("politika-contrast-v1", next ? "alto" : "normal");
+          }}>Contraste alto</button>
           <button className="ghost" onClick={() => { onSave(); setMenuOpen(false); }}>{savedFlash ? "Guardado" : "Guardar"}</button>
           <button className="ghost" onClick={() => { setMenuOpen(false); onHome(); }}>Inicio</button>
         </div>
@@ -554,16 +710,16 @@ function Game({
       )}
 
       <section className={`key-bars ${guideOn && game.quarter === 1 && guideStep === 1 ? "guide-target" : ""}`} aria-label="Indicadores clave">
-        <div><span>Aprobación</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
-        <div><span>Caja</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
+        <div><span>{game.mode === "explorador" ? "Gente contenta" : "Aprobación"}</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
+        <div><span>{game.mode === "explorador" ? "Plata" : "Caja"}</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
         <div><span>Orden</span><strong>{stability}%</strong></div>
-        <div><span><Term id="capital" /></span><strong>{game.politicalCapital ?? 4}</strong></div>
+        <div><span>{game.mode === "explorador" ? "Decisiones" : <Term id="capital" />}</span><strong>{game.politicalCapital ?? 4}</strong></div>
         <div data-testid="fiscal-hud">
-          <span>{nation ? <Term id="regla" /> : <Term id="ley617" />}</span>
+          <span>{game.mode === "explorador" ? "Cuentas" : nation ? <Term id="regla" /> : <Term id="ley617" />}</span>
           <strong className={over ? "bad" : "good"}>{nation ? fiscalLabel(game) : `${ratio.toFixed(1)}%`}</strong>
           {nation && <small className="fiscal-meta">meta &lt; {REGLA_META}% · PGN</small>}
         </div>
-        <div><span>Riesgos</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
+        <div><span>{game.mode === "explorador" ? "Alertas" : "Riesgos"}</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
         <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
         <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
       </section>
@@ -571,22 +727,22 @@ function Game({
       {guideOn && game.quarter === 1 && !howTo && (
         <aside className="guide-banner">
           <p className="kicker">Guía {guideStep}/4</p>
-          <strong>{guideCopy(guideStep, game.phase).title}</strong>
-          <p>{guideCopy(guideStep, game.phase).body}</p>
+          <strong>{guideCopy(guideStep, game.phase, game.mode).title}</strong>
+          <p>{guideCopy(guideStep, game.phase, game.mode).body}</p>
           <div className="choice-row">
             <button
               className="primary"
               onClick={() => {
                 if (guideStep === 1) setGuideAck(true);
-                onTab(guideCopy(guideStep, game.phase).tab);
-                if (guideCopy(guideStep, game.phase).pane) setPolitica(guideCopy(guideStep, game.phase).pane!);
+                onTab(guideCopy(guideStep, game.phase, game.mode).tab);
+                if (guideCopy(guideStep, game.phase, game.mode).pane) setPolitica(guideCopy(guideStep, game.phase, game.mode).pane!);
                 window.setTimeout(() => {
                   const target = guideStep === 1 ? document.querySelector(".key-bars") : document.querySelector(".decision");
                   target?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }, 40);
               }}
             >
-              {guideCopy(guideStep, game.phase).action}
+              {guideCopy(guideStep, game.phase, game.mode).action}
             </button>
             <button className="ghost" onClick={dismissGuide}>Omitir</button>
           </div>
@@ -618,7 +774,7 @@ function Game({
                   </article>
                 )}
               </div>
-              <div className="despacho-plaza">
+              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-plaza">
                 {territory.kind === "municipio" && (
                   <button
                     type="button"
@@ -626,19 +782,21 @@ function Game({
                     data-testid="emergency-launch"
                     onClick={() => onGame(openEmergency(game, territory))}
                   >
-                    Emergencia en tu municipio
+                    {game.mode === "explorador" ? "Hay una emergencia" : "Emergencia en tu municipio"}
                   </button>
                 )}
-                <Diorama territory={territory} game={game} onGame={commit} />
-              </div>
-              <div className="despacho-reto">
+                <Suspense fallback={<p className="fine">Cargando la plaza…</p>}>
+                  <Diorama territory={territory} game={game} onGame={commit} />
+                </Suspense>
+              </div>}
+              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-reto">
                 <QuarterChallenge game={game} />
-              </div>
-              <div className="despacho-redes">
+              </div>}
+              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-redes">
                 <StreetFeed game={game} />
-              </div>
+              </div>}
             </div>
-            <Cabinet game={game} territory={territory} />
+            {!(game.mode === "explorador" && game.phase === "fin") && <Cabinet game={game} territory={territory} />}
           </div>
         )}
         {tab === "obras" && (
@@ -646,7 +804,7 @@ function Game({
             {game.phase === "obra" && (
               <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
             )}
-            <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />
+            {game.mode !== "explorador" && <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />}
             <section className="panel living-obras" data-testid="obras-vivo">
               <header className="panel-head">
                 <div>
@@ -654,6 +812,7 @@ function Game({
                   <h2>Constructor del territorio</h2>
                 </div>
               </header>
+              <Suspense fallback={<p className="fine">Cargando el mapa de este territorio…</p>}>
               <LivingMap
                 territory={territory}
                 game={game}
@@ -673,6 +832,7 @@ function Game({
                 onPact={(muniId, name, department) => commit(pactGovernor(game, territory, muniId, name, department))}
                 onGame={commit}
               />
+              </Suspense>
             </section>
           </div>
         )}
@@ -742,6 +902,7 @@ function Game({
             {politica === "medios" && (
               <div className="stack">
                 <Media game={game} territory={territory} onGame={commit} />
+                <Suspense fallback={<p className="fine">Cargando el mapa del departamento…</p>}>
                 <MapView
                   territories={catalog.territories}
                   departments={catalog.departments}
@@ -751,6 +912,7 @@ function Game({
                   onLayer={onLayer}
                   onSelect={onTerritory}
                 />
+                </Suspense>
                 <CausalBoard game={game} />
               </div>
             )}
@@ -795,7 +957,7 @@ function Game({
             <li key={item.label} className={item.done ? "done" : ""}>{item.done ? "✓" : "○"} {item.label}</li>
           ))}
         </ul>
-        <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>
+        {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>}
       </footer>
       <nav className="thumb-nav" aria-label="Navegación principal" data-testid="thumb-nav">
         {([
@@ -812,7 +974,9 @@ function Game({
         <button className={moreOpen || tab === "gabinete" || tab === "seguridad" || tab === "servicios" ? "on" : ""} data-testid="thumb-more" onClick={() => setMoreOpen((open) => !open)}>Más</button>
       </nav>
       {game.emergency?.open && territory.kind === "municipio" && (
-        <EmergencyPilot territory={territory} game={game} onGame={onGame} />
+        <Suspense fallback={<p className="fine">Abriendo la emergencia…</p>}>
+          <EmergencyPilot territory={territory} game={game} onGame={onGame} />
+        </Suspense>
       )}
 
       {moreOpen && (
@@ -820,13 +984,13 @@ function Game({
           <button onClick={() => { setMoreOpen(false); onTab("gabinete"); }}>Gabinete</button>
           <button onClick={() => { setMoreOpen(false); onTab("seguridad"); }}>Seguridad</button>
           <button onClick={() => { setMoreOpen(false); onTab("servicios"); }}>Servicios</button>
-          <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>Cerrar Trimestre</button>
+          {game.phase !== "fin" && <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>Cerrar Trimestre</button>}
         </div>
       )}
       {closeAsk && (
         <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
           <div className="protect-card">
-            <p>Tienes pasos pendientes; si cierras ahora perderás −2 Capital Político. ¿Cerrar de todas formas?</p>
+            <p>{game.mode === "explorador" ? "Todavía faltan pasos. Si cierras ahora, pierdes 2 decisiones. ¿Cerrar de todas formas?" : "Tienes pasos pendientes; si cierras ahora perderás −2 Capital Político. ¿Cerrar de todas formas?"}</p>
             <div className="choice-row">
               <button className="ghost" onClick={() => setCloseAsk(false)}>Seguir el trimestre</button>
               <button className="primary" data-testid="close-anyway" onClick={closeTurn}>Cerrar de todas formas</button>
@@ -858,10 +1022,11 @@ function PhaseCard({
   if (game.phase === "fin") {
     return (
       <article className="decision">
-        <p className="kicker">Balance del cuatrienio · Fin de mandato</p>
-        <h2>Cierra el cuatrienio en {territory.name}</h2>
-        <p>Puntaje final {mandateScore(game).total} / 1.000 · {mandateScore(game).rank}. Caja final {cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.</p>
+        <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : "Balance del cuatrienio · Fin de mandato"}</p>
+        <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
+        <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje final ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Caja final ${cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.`}</p>
         <ScoreBoard game={game} territory={territory} />
+        <EndExtras game={game} territory={territory} />
         <Passport />
       </article>
     );
@@ -887,8 +1052,8 @@ function PhaseCard({
   if (game.phase === "cabildo") {
     return (
       <article className="decision">
-        <p className="kicker">Cabildo abierto · Ley 1757 de 2015</p>
-        <h2>Presupuesto participativo</h2>
+        <p className="kicker">{game.mode === "explorador" ? "La gente propone" : "Cabildo abierto · Ley 1757 de 2015"}</p>
+        <h2>{game.mode === "explorador" ? "¿Qué arreglamos primero?" : "Presupuesto participativo"}</h2>
         <div className="choice-row">
           <button onClick={() => onGame(chooseCabildo(game, "agua"))}>Agua veredal</button>
           <button onClick={() => onGame(chooseCabildo(game, "vias"))}>Vías terciarias</button>
@@ -904,8 +1069,8 @@ function PhaseCard({
     return (
       <article className="decision">
         <p className="kicker">Trimestre {game.quarter}</p>
-        <h2>{game.crisis ?? "El despacho abre sin crisis mayor"}</h2>
-        {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.forecastNote}</p>}
+        <h2>{game.mode === "explorador" ? kidText(game.crisis ?? "Hoy el pueblo abre sin un problema grande") : (game.crisis ?? "El despacho abre sin crisis mayor")}</h2>
+        {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>}
         {game.rescueOffer && (
           <div className="factcard" data-testid="rescue-offer">
             <strong>{game.rescueOffer === "findeter" ? "Crédito Findeter de rescate" : "Cofinanciación de rescate"}</strong>
@@ -917,21 +1082,27 @@ function PhaseCard({
           <div className="policy-cards" data-testid="policy-cards">
             {game.cards!.map((card) => (
               <button key={card.id} onClick={() => onGame(chooseCard(game, card.id))}>
-                <strong>{card.title}</strong>
-                <small>{card.detail}</small>
+                <strong>{game.mode === "explorador" ? kidText(card.title) : card.title}</strong>
+                <small>{game.mode === "explorador" ? kidText(card.detail) : card.detail}</small>
               </button>
             ))}
           </div>
         )}
         {game.cardPick && <p className="fine">Programa elegido: {game.cards?.find((card) => card.id === game.cardPick)?.title}.</p>}
-        {game.mode === "ciudadano" && (
+        {game.mode !== "mando" && game.mode !== "explorador" && (
           <div className="factcard">
             <strong>Pasó en Colombia · {civic.title}</strong>
             <p>{civic.fact}</p>
             <p><em>Qué competencia aplica.</em> {civic.competence}</p>
           </div>
         )}
-        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>Recibir audiencias</button>
+        {game.mode === "explorador" && (
+          <div className="factcard mission-card">
+            <strong>{missionFor(game.indicators).icon} {missionFor(game.indicators).title}</strong>
+            <p>{missionFor(game.indicators).detail}</p>
+          </div>
+        )}
+        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>{game.mode === "explorador" ? "Escuchar a la gente" : "Recibir audiencias"}</button>
       </article>
     );
   }
@@ -951,15 +1122,16 @@ function PhaseCard({
           </div>
         </div>
         <h3>{card.title}</h3>
-        <p>{card.body}</p>
+        <p>{game.mode === "explorador" ? kidText(card.body) : card.body}</p>
+        {game.mode !== "mando" && <p className="fine">{CABINET_LINES[card.character]}</p>}
         <div className="choice-row audience-choices">
           <button onClick={() => onGame(answerAudience(game, territory, "left"))}>
-            <strong>{card.left}</strong>
-            {game.challengeMode !== "realista" && card.leftHint && <small>{card.leftHint}</small>}
+            <strong>{game.mode === "explorador" ? `👂 ${kidText(card.left)}` : card.left}</strong>
+            {game.mode !== "explorador" && game.challengeMode !== "realista" && card.leftHint && <small>{card.leftHint}</small>}
           </button>
           <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
-            <strong>{card.right}</strong>
-            {game.challengeMode !== "realista" && card.rightHint && <small>{card.rightHint}</small>}
+            <strong>{game.mode === "explorador" ? `✋ ${kidText(card.right)}` : card.right}</strong>
+            {game.mode !== "explorador" && game.challengeMode !== "realista" && card.rightHint && <small>{card.rightHint}</small>}
           </button>
         </div>
       </article>
@@ -968,17 +1140,26 @@ function PhaseCard({
   if (game.phase === "obra") {
     return (
       <article className="decision">
-        <p className="kicker">Obra del trimestre</p>
-        <h2>Contratar o esperar</h2>
+        <p className="kicker">{game.mode === "explorador" ? "Misión de obra" : "Obra del trimestre"}</p>
+        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : "Contratar o esperar"}</h2>
         <div className="chip-row">
           {(["licitacion", "abreviada", "directa"] as ContractMethod[]).map((m) => (
             <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>
-              {methodLabel(m)}
+              {game.mode === "explorador" ? (m === "licitacion" ? "Concurso abierto" : m === "abreviada" ? "Compra corta" : "Atajo rápido") : methodLabel(m)}
             </button>
           ))}
         </div>
-        <WorkSheet game={game} territory={territory} method={method} onGame={onGame} />
-        <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>No abrir obra este trimestre</button>
+        {game.mode === "explorador" && method === "directa" && <p className="fine">El atajo es más rápido. Después puede salir caro y la gente se entera.</p>}
+        {game.plan?.status === "rechazado" ? (
+          <div className="factcard" data-testid="plan-rejected">
+            <strong>{game.mode === "explorador" ? "El concejo no aprobó el plan" : "El Concejo rechazó el Plan de Desarrollo"}</strong>
+            <p>{game.mode === "explorador" ? "Hasta que aprueben el plan, no se puede abrir una obra nueva. Puedes pedir que lo miren otra vez." : "No se pueden abrir obras nuevas hasta radicar y aprobar un plan ajustado."}</p>
+            <button className="primary" data-testid="resubmit-plan" onClick={() => onGame(resubmitPlan(game, territory))}>{game.mode === "explorador" ? "Pedir que miren el plan otra vez" : "Radicar plan ajustado"}</button>
+          </div>
+        ) : (
+          <WorkSheet game={game} territory={territory} method={method} onGame={onGame} />
+        )}
+        <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>{game.mode === "explorador" ? "Seguir sin obra este turno" : "No abrir obra este trimestre"}</button>
       </article>
     );
   }
@@ -989,7 +1170,7 @@ function PhaseCard({
     <article className="decision">
       <p className="kicker">Cierre</p>
       <h2>Ejecutar el trimestre</h2>
-      <p>La simulación mueve obras, caja, grupos e indicadores. {territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}</p>
+      <p>{game.mode === "explorador" ? "Al cerrar el turno ves qué cambió en el pueblo, en la plata y en la gente." : `La simulación mueve obras, caja, grupos e indicadores. ${territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}`}</p>
       <CashCloseBoard game={game} />
       <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Cerrar Trimestre →</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
@@ -1017,8 +1198,8 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
           </>
         ) : (
           <>
-            <Fact label="ICLD de referencia" value={cop(game.icld)} note={icldExplanation(territory, game.icld, Boolean(game.icldEstimated))} status={game.icldEstimated || ley?.status !== "oficial" ? "estimado" : "oficial"} />
-            <article className="fact"><span><Term id="ley617" /></span><strong>{game.operatingCap}%</strong><small>Tope de funcionamiento sobre ICLD</small></article>
+            <Fact label={game.mode === "explorador" ? "Plata de libre uso" : "ICLD de referencia"} value={cop(game.icld)} note={icldExplanation(territory, game.icld, Boolean(game.icldEstimated))} status={game.icldEstimated || ley?.status !== "oficial" ? "estimado" : "oficial"} />
+            <article className="fact"><span>{game.mode === "explorador" ? "Tope de gastos" : <Term id="ley617" />}</span><strong>{game.operatingCap}%</strong><small>{game.mode === "explorador" ? "Cuánto se puede gastar en funcionamiento. La fuente sigue en la ficha." : "Tope de funcionamiento sobre ICLD"}</small></article>
           </>
         )}
         <article className="fact"><span><Term id="sgp" /></span><strong>Destinación específica</strong><small>Educación, salud y agua no son caja libre. El desglose municipal es estimado.</small></article>
@@ -1079,9 +1260,11 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
             <span>{cop(game.operatingSpend)} · tope {game.operatingCap}% de ICLD</span>
           </label>
           <p className={fiscalOver(game) ? "bad" : "good"}>
-            {fiscalOver(game)
-              ? `Supera el tope de la Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al máximo de ${game.operatingCap}%.`
-              : `Semáforo Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al tope de ${game.operatingCap}%.`}
+            {game.mode === "explorador"
+              ? (fiscalOver(game) ? `Las cuentas se pasaron: ${fiscalRatio(game).toFixed(1)}%. El tope es ${game.operatingCap}%.` : `Cuentas en orden: ${fiscalRatio(game).toFixed(1)}%. El tope es ${game.operatingCap}%.`)
+              : fiscalOver(game)
+                ? `Supera el tope de la Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al máximo de ${game.operatingCap}%.`
+                : `Semáforo Ley 617: ${fiscalRatio(game).toFixed(1)}% frente al tope de ${game.operatingCap}%.`}
           </p>
         </>
       )}
@@ -1094,27 +1277,27 @@ function Media({ game, territory, onGame, decide }: { game: GameState; territory
     <section className="panel">
       <header className="panel-head">
         <div>
-          <p className="kicker">Termómetro mediático</p>
-          <h2>Percepción y realidad</h2>
+          <p className="kicker">{game.mode === "explorador" ? "Lo que dice la gente" : "Termómetro mediático"}</p>
+          <h2>{game.mode === "explorador" ? "Noticias del pueblo" : "Percepción y realidad"}</h2>
         </div>
       </header>
       <ul className="headlines">
         {game.headlines.map((h) => (
           <li key={h.id}>
             <span>{h.outlet}</span>
-            <strong>{h.text}</strong>
-            <em>{h.fake ? "Cadena sin verificar" : "Hecho de la simulación"} · calor {h.heat}</em>
+            <strong>{game.mode === "explorador" ? kidText(h.text) : h.text}</strong>
+            <em>{h.fake ? (game.mode === "explorador" ? "Rumor sin revisar" : "Cadena sin verificar") : (game.mode === "explorador" ? "Pasó en el juego" : "Hecho de la simulación")}{game.mode === "explorador" ? "" : ` · calor ${h.heat}`}</em>
           </li>
         ))}
       </ul>
-      <p className="fine">Brecha percepción-realidad: la cadena de WhatsApp no es un dato oficial. La aprobación real del juego es {Math.round(game.indicators.aprobacion)}.</p>
+      <p className="fine">{game.mode === "explorador" ? `Un rumor no es un dato. La gente contenta de verdad es ${Math.round(game.indicators.aprobacion)}%.` : `Brecha percepción-realidad: la cadena de WhatsApp no es un dato oficial. La aprobación real del juego es ${Math.round(game.indicators.aprobacion)}.`}</p>
       {(decide || game.phase === "medios") && (
         <div className="choice-row wrap">
-          <button onClick={() => onGame(answerMedia(game, territory, "rueda"))}>Rueda de prensa</button>
-          <button onClick={() => onGame(answerMedia(game, territory, "datos"))}>Desmentir con datos abiertos</button>
-          <button onClick={() => onGame(answerMedia(game, territory, "pedagogia"))}>Campaña pedagógica</button>
-          <button onClick={() => onGame(answerMedia(game, territory, "silencio"))}>Silencio estratégico</button>
-          <button onClick={() => onGame(answerMedia(game, territory, "pauta"))}>Pauta regulada</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "rueda"))}>{game.mode === "explorador" ? "Contar lo que pasó" : "Rueda de prensa"}</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "datos"))}>{game.mode === "explorador" ? "Mostrar los datos" : "Desmentir con datos abiertos"}</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "pedagogia"))}>{game.mode === "explorador" ? "Explicar en la radio" : "Campaña pedagógica"}</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "silencio"))}>{game.mode === "explorador" ? "No decir nada" : "Silencio estratégico"}</button>
+          <button onClick={() => onGame(answerMedia(game, territory, "pauta"))}>{game.mode === "explorador" ? "Pagar un aviso" : "Pauta regulada"}</button>
         </div>
       )}
     </section>
@@ -1143,6 +1326,7 @@ function Secop({
           <h2>Contratación y control</h2>
         </div>
       </header>
+      {game.mode === "ciudadano" && <p className="fine">Aquí ves cómo se contratan las obras. La licitación es más lenta y abierta. El atajo rápido puede salir caro después.</p>}
       {secop ? (
         <p>
           Desde 2024 la entidad registra {num(secop.contratosDesde2024)} contratos por {cop(secop.valorDesde2024)}. Fuente: {secop.source}.
@@ -1182,6 +1366,9 @@ function SecopContract({
   const chosen = PROJECTS.find((item) => item.kind === kind);
   return (
     <div className="secop-contract" data-testid="secop-contract">
+      {game.phase === "obra" ? (
+        <p className="fine">La obra de este trimestre se elige arriba. Ahí ves el costo y la fuente antes de confirmar.</p>
+      ) : (
       <div className="project-grid">
         {PROJECTS.map((project) => {
           const locked = Boolean(project.unlock && !game.reforms.includes(project.unlock));
@@ -1199,12 +1386,14 @@ function SecopContract({
           );
         })}
       </div>
+      )}
       {chosen && (
         <p className="fine" data-testid="secop-preview">
           Costo {cop(workCost(game, chosen.kind))} · fuente {fundLabel(fundFor(chosen.kind))} · plazo {workTerm(method)} trimestres · riesgo de elefante {method === "directa" ? "42%" : method === "abreviada" ? "22%" : "10%"} antes de SECOP.
           {method === "directa" ? " La directa es más rápida y el riesgo queda visible antes de firmar." : " La licitación es más lenta y más segura."}
         </p>
       )}
+      {game.phase !== "obra" && (
       <button
         className="primary"
         data-testid="secop-hire"
@@ -1213,6 +1402,7 @@ function SecopContract({
       >
         {chosen ? `Confirmar ${chosen.name}` : "Elija la obra que va a contratar"}
       </button>
+      )}
     </div>
   );
 }
@@ -1234,7 +1424,8 @@ function Cabinet({ game, territory }: { game: GameState; territory: Territory })
             <article key={c.id} className="person">
               <CharacterAvatar id={c.id} size={48} />
               <strong>{name}</strong>
-              <span>{role}</span>
+              <span>{game.mode === "explorador" && c.id === "contratista" ? "Obra pública" : role}</span>
+              <small>{CABINET_LINES[c.id]}</small>
               <meter min={0} max={100} value={rel} />
             </article>
           );
@@ -1245,23 +1436,33 @@ function Cabinet({ game, territory }: { game: GameState; territory: Territory })
 }
 
 function WorkSheet({ game, territory, method, onGame }: { game: GameState; territory: Territory; method: ContractMethod; onGame: (g: GameState) => void }) {
-  const [kind, setKind] = useState<ProjectKind | "">("");
+  const mission = missionFor(game.indicators);
+  const [kind, setKind] = useState<ProjectKind | "">(game.mode === "explorador" ? mission.work as ProjectKind : "");
+  const [allWorks, setAllWorks] = useState(game.mode !== "explorador");
   const chosen = PROJECTS.find((item) => item.kind === kind);
+  const shown = allWorks ? PROJECTS : PROJECTS.filter((project) => project.kind === mission.work || project.kind === kind || (!project.unlock && ["parque", "placa", "colegio", "mercado"].includes(project.kind)));
   return (
     <div className="work-sheet" data-testid="work-sheet">
       <div className="project-grid">
-        {PROJECTS.map((project) => (
-          <button key={project.kind} className={kind === project.kind ? "chip on" : ""} onClick={() => setKind(project.kind)}>{project.name}</button>
-        ))}
+        {shown.map((project) => {
+          const locked = Boolean(project.unlock && !game.reforms.includes(project.unlock));
+          const reform = REFORMS.find((item) => item.id === project.unlock);
+          return (
+            <button key={project.kind} className={kind === project.kind ? "chip on" : ""} data-testid={`secop-pick-${project.kind}`} disabled={locked} onClick={() => setKind(project.kind)}>
+              {game.mode === "explorador" ? `${WORK_KID[project.kind]?.icon ?? "🛠️"} ${WORK_KID[project.kind]?.name ?? project.name}` : project.name}{locked ? ` · ${game.mode === "explorador" ? "todavía no" : `falta ${reform?.name ?? "una reforma"}`}` : ` · ${cop(workCost(game, project.kind))}`}
+            </button>
+          );
+        })}
       </div>
       {chosen && (
         <article className="fact" data-testid="work-sheet-preview">
           <span>Ficha previa</span>
-          <strong>{chosen.name}</strong>
-          <small>Costo {cop(workCost(game, chosen.kind))} · fuente {fundLabel(fundFor(chosen.kind))} · plazo {workTerm(method)} trimestres · {methodLabel(method)}</small>
-          <button className="primary" data-testid="work-sheet-confirm" onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
+          <strong>{game.mode === "explorador" ? (WORK_KID[chosen.kind]?.name ?? chosen.name) : chosen.name}</strong>
+          <small>{game.mode === "explorador" ? `Cuesta ${cop(workCost(game, chosen.kind))} y tarda ${workTerm(method)} turnos.` : `Costo ${cop(workCost(game, chosen.kind))} · fuente ${fundLabel(fundFor(chosen.kind))} · plazo ${workTerm(method)} trimestres · ${methodLabel(method)}`}</small>
+          <button className="primary work-confirm" data-testid="work-sheet-confirm" onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
         </article>
       )}
+      {game.mode === "explorador" && !allWorks && <button className="ghost" onClick={() => setAllWorks(true)}>Ver todas las obras</button>}
     </div>
   );
 }
@@ -1422,7 +1623,9 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
   const fiscalOk = !fiscalOver(game) && game.treasury >= 0;
   const fiscalSeal = game.kind === "nacion"
     ? (fiscalOk ? `Regla fiscal en meta · ${deficitOf(game).toFixed(1)}% PIB` : `Alerta regla fiscal · ${deficitOf(game).toFixed(1)}% PIB`)
-    : (fiscalOk ? `Ley 617 en regla · ${fiscalRatio(game).toFixed(1)}%` : `Alerta Ley 617 · ${fiscalRatio(game).toFixed(1)}%`);
+    : game.mode === "explorador"
+      ? (fiscalOk ? "Cuentas en orden" : "Cuentas en alerta")
+      : (fiscalOk ? `Ley 617 en regla · ${fiscalRatio(game).toFixed(1)}%` : `Alerta Ley 617 · ${fiscalRatio(game).toFixed(1)}%`);
   const deck = editorialDeck(game, territory);
   const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4).map(journalLine);
   const masthead = `EL DIARIO DE ${territory.name.toLocaleUpperCase("es-CO")}`;
@@ -1473,7 +1676,7 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
       <ul className="paper-seals">
         <li><span>Aprobación</span><strong>{approval}%</strong></li>
         <li><span>Obras</span><strong>{obrasTerminadasLabel(finished)}</strong></li>
-        <li><span>Estado fiscal Ley 617</span><strong>{fiscalSeal}</strong></li>
+        <li><span>{game.mode === "explorador" ? "Cuentas" : game.kind === "nacion" ? "Regla fiscal" : "Estado fiscal Ley 617"}</span><strong>{fiscalSeal}</strong></li>
       </ul>
       <div className="paper-chronicle">
         <p className="kicker">Crónica del año</p>
@@ -1532,6 +1735,26 @@ function stampPassport(t: Territory) {
   localStorage.setItem(PASS, JSON.stringify({ stamps }));
 }
 
+function EndExtras({ game, territory }: { game: GameState; territory: Territory }) {
+  const friend = friendCode(territory.id, game.seed);
+  const aula = classroomCode(territory.id, game.seed);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (territory.kind !== "municipio") return;
+    void resolvePlaza(territory).then((scene) => setPhoto(scene.photo ?? scene.src));
+  }, [territory]);
+  const card = territory.kind === "municipio" && photo ? awardAlbum(territory, game, photo) : null;
+  return (
+    <div className="end-extras">
+      {card && <p>Ganaste la lámina de {card.name}. {card.fact} Fuente: {card.source}</p>}
+      {!card && territory.kind === "municipio" && <p className="fine">La lámina del álbum se gana con puntaje de 500 o más, caja en orden y cuentas en regla.</p>}
+      <p>Reto entre amigos: <strong>{friend}</strong></p>
+      <p>Código de aula: <strong>{aula}</strong></p>
+      <button className="ghost" onClick={() => downloadClassGuide(aula, territory.name)}>Descargar guía de clase</button>
+    </div>
+  );
+}
+
 function Passport({ detailed, medals, nation = false }: { detailed?: boolean; medals?: string[]; nation?: boolean }) {
   const stamps = readPassport();
   const earned = medals ?? readSave()?.medals ?? [];
@@ -1562,7 +1785,7 @@ function ShareCard({ code, mode, territory }: { code: string; mode: PlayMode; te
       <div>
         <p className="kicker">Reto comparativo</p>
         <strong>Polítika: El Mando</strong>
-        <p>Código {code} · {mode === "ciudadano" ? "Modo Ciudadano" : "Modo Gobernante"}{territory ? ` · ${territory}` : ""}</p>
+        <p>Código {code} · Modo {modeLabel(mode)}{territory ? ` · ${territory}` : ""}</p>
         <p className="fine">Comparta el código y el territorio para que otra sala gobierne las mismas crisis.</p>
       </div>
     </article>
@@ -1600,7 +1823,16 @@ function pendingTone(game: GameState, tab: Tab) {
   return "";
 }
 
-function guideCopy(step: number, phase: GameState["phase"]): { title: string; body: string; action: string; tab: Tab; pane?: PoliticaPane } {
+function guideCopy(step: number, phase: GameState["phase"], mode: PlayMode = "mando"): { title: string; body: string; action: string; tab: Tab; pane?: PoliticaPane } {
+  if (mode === "explorador") {
+    const kid = [
+      { title: "Mira cómo está el pueblo", body: "Arriba ves si la gente está contenta, si hay plata y si las cuentas están en orden.", action: "Ya miré", tab: "despacho" as Tab },
+      { title: "Escucha a alguien", body: "Lee el problema y elige una respuesta. El cóndor te acompaña.", action: "Ir a escuchar", tab: "despacho" as Tab },
+      { title: "Haz la misión", body: "Elige el parque, el agua, la escuela o el camino. Mira cuánto cuesta.", action: "Ir a la obra", tab: "obras" as Tab },
+      { title: "Cierra el turno", body: "Cuando termines, cierra el trimestre y mira qué cambió.", action: "Ir a cerrar", tab: "despacho" as Tab },
+    ];
+    return kid[Math.max(0, step - 1)];
+  }
   if (step === 4 && phase === "medios") {
     return {
       title: "Mira la reacción de los medios",
@@ -1617,7 +1849,7 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
   if (game.debate?.active) return { label: "Responder el debate de control político", tab: "politica", pane: "votacion" };
   if (game.phase === "briefing") return { label: "Atender crisis en Despacho", tab: "despacho" };
   if (game.phase === "audience") return { label: "Responder la audiencia", tab: "despacho" };
-  if (game.phase === "obra") return { label: "Decidir la obra en Obras y SECOP", tab: "obras" };
+  if (game.phase === "obra") return { label: game.mode === "explorador" ? "Elegir la obra" : "Decidir la obra en Obras y SECOP", tab: "obras" };
   if (game.phase === "medios") return { label: "Responder a los medios", tab: "politica", pane: "medios" };
   if (game.phase === "cierre") return { label: "Cerrar el trimestre", tab: "despacho" };
   if (game.phase === "voto") return { label: game.vote?.done ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al nuevo trimestre") : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
@@ -1676,7 +1908,7 @@ function impactToast(prev: GameState, next: GameState): ImpactToast | null {
     if (delta) bits.push({ text: `${delta > 0 ? "+" : ""}${delta}% ${label}`, tone: delta > 0 ? "good" : "bad" });
   }
   if (!bits.length && prev.phase === next.phase && prev.quarter === next.quarter) return null;
-  const lead = next.cabinet?.note && next.cabinet.note !== prev.cabinet?.note
+  const rawLead = next.cabinet?.note && next.cabinet.note !== prev.cabinet?.note
     ? next.cabinet.note
     : next.security?.note && next.security.note !== prev.security?.note
       ? next.security.note
@@ -1685,7 +1917,11 @@ function impactToast(prev: GameState, next: GameState): ImpactToast | null {
         : next.log[0] !== prev.log[0]
           ? next.log[0]
           : "Decisión registrada";
-  return { lead, bits: bits.slice(0, 4) };
+  const lead = next.mode === "explorador" ? kidText(rawLead) : rawLead;
+  const shown = next.mode === "explorador"
+    ? bits.map((bit) => ({ ...bit, text: kidText(bit.text).replace("Capital", "decisiones") }))
+    : bits;
+  return { lead, bits: shown.slice(0, 4) };
 }
 
 function NavIcon({ id }: { id: Tab }) {

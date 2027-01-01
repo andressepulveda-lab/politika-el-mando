@@ -1,4 +1,5 @@
 import type { GameState } from "../types";
+import { kidText } from "../game/ages";
 
 const TONE: Record<string, string> = {
   aplauso: "Aplauso",
@@ -17,11 +18,11 @@ export function QuarterChallenge({ game }: { game: GameState }) {
         <p className="kicker">{challenge.title}</p>
         <strong>{challenge.claimed ? "Cumplido" : challenge.done ? "Listo para cobrar" : `${challenge.progress}%`}</strong>
       </div>
-      <p>{challenge.detail}</p>
+      <p>{game.mode === "explorador" ? kidText(challenge.detail) : challenge.detail}</p>
       <div className="challenge-bar" aria-hidden>
         <i style={{ width: `${width}%` }} />
       </div>
-      <p className="fine">{challenge.claimed ? `Premio entregado: ${challenge.reward}.` : `Premio: ${challenge.reward}.`}</p>
+      <p className="fine">{challenge.claimed ? `Premio entregado: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.` : `Premio: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.`}</p>
     </article>
   );
 }

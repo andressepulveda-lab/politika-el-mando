@@ -1,5 +1,5 @@
 export type TerritoryKind = "municipio" | "departamento" | "nacion";
-export type PlayMode = "ciudadano" | "gobernante";
+export type PlayMode = "explorador" | "ciudadano" | "mando";
 export type ChallengeMode = "estandar" | "crisis" | "realista";
 export type RegionId = "andino" | "cafetero" | "caribe" | "pacifico" | "llano" | "amazonia" | "ciudad";
 export type FactStatus = "oficial" | "estimado" | "faltante";

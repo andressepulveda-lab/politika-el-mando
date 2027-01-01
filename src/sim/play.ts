@@ -224,7 +224,7 @@ export function playGame(
 ): GameResult {
   const policy = policyFor(strategy, seed);
   const random = strategy === "aleatorio";
-  let state = createGame(t, "gobernante", seed, false, difficulty);
+  let state = createGame(t, "mando", seed, false, difficulty);
   applyTight(state, rules);
   if (rules.honeymoon) state.politicalCapital = (state.politicalCapital ?? 4) + 2;
   const decisions: Record<string, number> = {};
@@ -404,7 +404,7 @@ export function playGame(
 
 export function playEnsayo(t: Territory, seed: number, strategy: StrategyId): number {
   const map = mapFor(t, seed);
-  const base = createGame(t, "gobernante", seed, false, "estandar");
+  const base = createGame(t, "mando", seed, false, "estandar");
   const run = (id: StrategyId) => {
     const policy = policyFor(id, seed);
     let state = openEmergency(structuredClone(base), t);
