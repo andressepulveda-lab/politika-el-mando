@@ -94,7 +94,7 @@ export function TownMosaic({
       }
       const placed: { x: number; y: number }[] = [];
       const placedLabels: { x: number; y: number; w: number; h: number }[] = [];
-      const base = nation ? 11 : maps.length > 80 ? 16 : 26;
+      const base = nation ? 11 : maps.length <= 4 ? 42 : maps.length > 80 ? 16 : 26;
       const size = base * Math.min(1.8, Math.max(0.7, view.current.zoom));
       for (const [id, map] of maps) {
         const [x, y] = project.xy(map.lng, map.lat);
@@ -115,7 +115,7 @@ export function TownMosaic({
           const t = (now / 1800 + id.length) % 1;
           drawPainted(ctx, car, px - 12 + t * 24, py + 8, Math.max(8, scale * 0.34));
         }
-        const reveal = selected === id || view.current.zoom >= (nation ? 1.7 : 1.28);
+        const reveal = selected === id || maps.length <= 12 || view.current.zoom >= (nation ? 1.7 : 1.28);
         if (reveal) {
           ctx.font = "12px IBM Plex Sans, sans-serif";
           const label = names.get(id) ?? id;

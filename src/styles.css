@@ -56,10 +56,14 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .reto-fold { color: var(--muted); }
 .reto-fold summary { cursor: pointer; color: var(--sky); }
 .title-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.first-decision, .comeback-banner {
+.first-decision {
   position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 46;
   max-height: min(46vh, 420px); overflow: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.comeback-banner {
+  position: relative; z-index: 2;
+  margin: 8px 0 12px;
 }
 .comeback-banner .choice-row { display: grid; }
 .first-decision .choice-row button, .comeback-banner .choice-row button { min-height: 44px; }
@@ -355,10 +359,11 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .picked-card, .nation-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
 .nation-card h2 { margin: 0 0 6px; }
 .mandate-start .choice-row { margin-top: 8px; }
-.mandate-start { padding-bottom: 72px; }
+.mandate-start { padding-bottom: 96px; }
 .mandate-go { position: sticky; bottom: 0; padding: 10px 0 12px; background: #05080f; }
 .role-card { min-height: 0; padding: 14px; }
 .turn-strip .ghost { margin-top: 6px; }
+.mosaic-towns { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 3; }
 .search { width: 100%; }
 .results { list-style: none; padding: 0; }
 .results button { width: 100%; border-radius: 10px; display: flex; justify-content: space-between; margin-top: 8px; }

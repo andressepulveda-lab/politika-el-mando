@@ -12,18 +12,18 @@ export const FIRST_CHOICES: { id: FirstPick; label: string; hint: string }[] = [
 export function firstDecisionCopy(t: Territory) {
   if (t.kind === "nacion") {
     return {
-      title: "Primera decisión, antes del primer minuto",
+      title: "Primera decisión",
       body: "Hay una fila de reclamos en la puerta. Decide ahora.",
     };
   }
   if (t.kind === "departamento") {
     return {
-      title: "Primera decisión, antes del primer minuto",
+      title: "Primera decisión",
       body: `En ${t.name} la vía amaneció rota y el hospital pide insumos. Decide ahora.`,
     };
   }
   return {
-    title: "Primera decisión, antes del primer minuto",
+    title: "Primera decisión",
     body: `En ${t.name} hay un hueco en la vía y una fila en la alcaldía. Decide ahora.`,
   };
 }

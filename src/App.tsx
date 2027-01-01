@@ -826,8 +826,8 @@ function Game({
       {game.comebackOffer && game.phase !== "fin" && (
         <aside className="guide-banner comeback-banner" data-testid="remontada">
           <p className="kicker">Remontada</p>
-          <strong>El mandato se puede recuperar</strong>
-          <p>La aprobación bajó o la caja quedó en rojo. Una decisión visible puede devolverte aire. No es un rescate automático.</p>
+          <strong>Todavía se puede recuperar</strong>
+          <p>Una decisión visible puede devolverte aire.</p>
           <div className="choice-row wrap">
             <button className="primary" onClick={() => onGame(applyComeback(game, territory, "barrios"))}>Recorrer barrios y cumplir</button>
             <button onClick={() => onGame(applyComeback(game, territory, "concejo"))}>Pactar una agenda corta</button>

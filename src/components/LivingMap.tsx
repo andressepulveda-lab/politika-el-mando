@@ -205,6 +205,15 @@ export function LivingMap({
             onSelect={setInspectId}
           />
         )}
+        {maps && scoped.length > 0 && scoped.length <= 8 && (
+          <div className="chip-row mosaic-towns" data-testid="mosaic-towns">
+            {scoped.map(([id, map]) => (
+              <button key={id} type="button" className="chip" data-testid={`mosaic-town-${id}`} onClick={() => setInspectId(id)}>
+                {map.nombre}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     );
   }
