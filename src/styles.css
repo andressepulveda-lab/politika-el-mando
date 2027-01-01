@@ -1050,6 +1050,9 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .mision-local { position: absolute; left: 8px; right: 8px; top: 96px; z-index: 5; background: rgba(26, 38, 56, 0.92); color: #f8f1e6; border-radius: 10px; padding: 6px 8px; display: grid; gap: 2px; font-size: 12px; }
 .hablar-pueblo { position: absolute; right: 8px; bottom: 108px; z-index: 6; }
 .dialogo-local { position: absolute; left: 8px; right: 8px; top: 148px; z-index: 47; background: #1a2638; color: #f8f1e6; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
+.rural-panel { position: absolute; left: 8px; right: 8px; top: 148px; z-index: 47; max-height: 42dvh; overflow: auto; background: #1a2638; color: #f8f1e6; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
+.rural-card { display: grid; gap: 3px; background: rgba(15, 23, 36, 0.7); border-radius: 10px; padding: 6px; }
+.rural-panel input { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #0f1724; color: #f8f1e6; padding: 8px; }
 .drone-flight { position: absolute; inset: 0; z-index: 20; background: #0b1220; }
 .drone-map, .drone-map .maplibregl-map, .drone-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .drone-caption { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; background: rgba(15, 23, 36, 0.9); color: #f8f1e6; border-radius: 12px; padding: 10px; display: grid; gap: 6px; }

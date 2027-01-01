@@ -1120,6 +1120,15 @@ function PhaseCard({
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
+          <p className="fine" data-testid="mdm-comparar">
+            Desempeño real de {territory.name}: MDM {territory.facts.mdm?.value ?? "sin dato"}
+            {territory.facts.mdm?.year ? ` (${territory.facts.mdm.year})` : ""}.
+            Fuente: {territory.facts.mdm?.source ?? "DNP, Medición de Desempeño Municipal"}.
+            El IDM no está en la ficha cargada; no se inventó.
+            Tu cierre de juego: aprobación {Math.round(game.indicators.aprobacion)}, educación {Math.round(game.indicators.educacion)}, vías {Math.round(game.indicators.vias)}. Esas cifras son del mandato, no el MDM.
+          </p>
+        )}
+        {game.mode !== "explorador" && (
           <p className="fine" data-testid="factura-final">
             Factura del mandato: invertido {cop(facturaMandato(game).invertido)}, perdido en obras paradas {cop(facturaMandato(game).perdidoParadas)}, crisis {cop(facturaMandato(game).costoCrisis)}. Lo de obras paradas y crisis es estimación del juego.
           </p>

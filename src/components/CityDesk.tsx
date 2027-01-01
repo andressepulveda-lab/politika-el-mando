@@ -30,6 +30,8 @@ import { misionLocal } from "../game/mision";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 import { DialogoLocal } from "./DialogoLocal";
+import { buscarBarrio, type BarrioHit } from "../game/barrio";
+import { loadVeredas, type VeredaSitio } from "../game/veredas";
 
 const DroneFlight = lazy(() => import("./DroneFlight").then((mod) => ({ default: mod.DroneFlight })));
 
@@ -109,6 +111,12 @@ export function CityDesk({
   const [drone, setDrone] = useState(false);
   const [talk, setTalk] = useState(false);
   const [cine, setCine] = useState(false);
+  const [veredas, setVeredas] = useState<VeredaSitio[] | null>(null);
+  const [veredaOpen, setVeredaOpen] = useState(false);
+  const [barrioOpen, setBarrioOpen] = useState(false);
+  const [barrioQ, setBarrioQ] = useState("");
+  const [barrioHits, setBarrioHits] = useState<BarrioHit[]>([]);
+  const [barrioNote, setBarrioNote] = useState("");
   const seenWork = useRef<string>("");
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -352,6 +360,12 @@ export function CityDesk({
           <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng)}>Huellas mapeadas</button>
         )}
         {adult && !readOnly && <button type="button" className="chip" data-testid="hablar-pueblo" onClick={() => setTalk(true)}>Hablar</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-veredas" onClick={() => {
+          setVeredaOpen((value) => !value);
+          if (!map || veredas) return;
+          void loadVeredas(map, identity).then(setVeredas).catch(() => setVeredas([]));
+        }}>Veredas</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => setBarrioOpen((value) => !value)}>Mi barrio</button>}
         <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
       </header>
       {panel && (
@@ -542,6 +556,72 @@ export function CityDesk({
         </aside>
       )}
       {talk && <DialogoLocal pueblo={territory.name} onClose={() => setTalk(false)} />}
+      {veredaOpen && (
+        <aside className="rural-panel" data-testid="panel-veredas">
+          <strong>Veredas y corregimientos</strong>
+          {!veredas && <span>Buscando lugares con nombre en OpenStreetMap…</span>}
+          {veredas && veredas.length === 0 && <span>OSM no publicó una vereda o un corregimiento con nombre cerca de esta cabecera. No se inventó ninguno.</span>}
+          {veredas?.map((sitio) => (
+            <article key={sitio.id} className="rural-card">
+              <button type="button" onClick={() => canvasRef.current?.lookAt(sitio.lat, sitio.lng, 1.2)}>{sitio.name}</button>
+              <span>Escuela: {sitio.escuela ?? "sin escuela nombrada cerca en OSM"}</span>
+              <span>Vía: {sitio.via ?? "sin vía destapada mapeada cerca"}</span>
+              <span>Cultivo: {sitio.cultivo ?? "sin dato de cultivo publicado"}</span>
+              <span className="fine">{sitio.fuente}</span>
+              {!readOnly && onGame && (
+                <div className="choice-row wrap">
+                  <button type="button" disabled={!sitio.escuela} onClick={() => {
+                    const next = structuredClone(game);
+                    next.indicators.educacion = Math.min(100, next.indicators.educacion + 2);
+                    next.log.unshift(`Visita a la escuela de ${sitio.name}. El efecto es del juego.`);
+                    onGame(next);
+                  }}>Ir a la escuela</button>
+                  <button type="button" disabled={!sitio.via} onClick={() => {
+                    const next = structuredClone(game);
+                    next.indicators.vias = Math.min(100, next.indicators.vias + 2);
+                    next.log.unshift(`Recorrido de la vía de ${sitio.name}. El efecto es del juego.`);
+                    onGame(next);
+                  }}>Recorrer la vía</button>
+                  <button type="button" disabled={!sitio.cultivo} onClick={() => {
+                    const next = structuredClone(game);
+                    next.indicators.empleo = Math.min(100, next.indicators.empleo + 1);
+                    next.log.unshift(`Visita a los cultivos de ${sitio.name}. El efecto es del juego.`);
+                    onGame(next);
+                  }}>Ver cultivos</button>
+                </div>
+              )}
+            </article>
+          ))}
+        </aside>
+      )}
+      {barrioOpen && (
+        <aside className="rural-panel" data-testid="panel-barrio">
+          <strong>Mi barrio</strong>
+          <span>Busca un barrio, una cuadra o una dirección. El punto sale de OpenStreetMap.</span>
+          <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio o dirección" />
+          <button type="button" data-testid="barrio-buscar" onClick={() => {
+            const local = [
+              ...(map?.places ?? []).map((place) => ({ name: place.name, lat: place.lat, lng: place.lng, fuente: "Lugar OSM ya cargado" })),
+              ...(map?.pois ?? []).map((poi) => ({ name: poi.name, lat: poi.lat, lng: poi.lng, fuente: "Punto OSM ya cargado" })),
+              ...(city?.sectors ?? []).filter((sector) => !sector.approx).map((sector) => ({ name: sector.name, lat: sector.lat, lng: sector.lng, fuente: "Sector del mapa" })),
+            ].filter((item) => item.name.toLowerCase().includes(barrioQ.trim().toLowerCase()));
+            setBarrioHits(local.slice(0, 5));
+            setBarrioNote(local.length ? "" : "Buscando la dirección…");
+            void buscarBarrio(barrioQ, territory.name).then((hits) => {
+              if (hits.length) {
+                setBarrioHits(hits);
+                setBarrioNote("");
+              } else if (!local.length) setBarrioNote("No apareció ese barrio ni esa dirección. No se inventó un punto.");
+            }).catch(() => {
+              if (!local.length) setBarrioNote("No se pudo consultar la dirección. Prueba con un barrio que ya esté en el mapa.");
+            });
+          }}>Buscar</button>
+          {barrioNote && <span className="fine">{barrioNote}</span>}
+          {barrioHits.map((hit) => (
+            <button key={`${hit.lat}-${hit.lng}-${hit.name}`} type="button" onClick={() => canvasRef.current?.lookAt(hit.lat, hit.lng, 1.45)}>{hit.name} · {hit.fuente}</button>
+          ))}
+        </aside>
+      )}
       {game.pueblo?.divipola === territory.id && (
         <aside className="pueblo-live" data-testid="pueblo-live">
           {identity && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
