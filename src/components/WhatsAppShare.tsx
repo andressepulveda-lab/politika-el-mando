@@ -61,8 +61,17 @@ export function WhatsAppShare({ game, territory }: { game: GameState; territory:
     setNote("Abrí WhatsApp con el resultado y descargué la tarjeta.");
   }
 
+  const score = mandateScore(game);
   return (
     <div className="whatsapp-share" data-testid="whatsapp-share">
+      <article className="share-card-final" data-testid="tarjeta-cierre">
+        <p className="kicker">Polítika: El Mando</p>
+        <strong>{territory.name}</strong>
+        <span>{score.total} / 1.000 · {score.rank}</span>
+        <span>Aprobación {Math.round(game.indicators.aprobacion)}% · {game.mandateSpan === 4 ? "Mandato corto" : "Cuatrienio"}</span>
+        <span>{score.total >= 700 ? "El año se movió y la plaza lo vio." : score.total >= 520 ? "Quedó a mitad de camino. El cierre no perdona lo que faltó." : "El cierre pesa. Esta tarjeta no esconde lo que no se hizo."}</span>
+        <em>¿Tú lo harías mejor?</em>
+      </article>
       <button className="primary" onClick={() => void share()}>Compartir por WhatsApp</button>
       {note && <p className="fine">{note}</p>}
     </div>

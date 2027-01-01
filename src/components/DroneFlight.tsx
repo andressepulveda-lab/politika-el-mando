@@ -1,10 +1,28 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import maplibreWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { UrbanMap } from "../game/osmUrban";
+import { metersBetween, type UrbanMap } from "../game/osmUrban";
 
 setWorkerUrl(maplibreWorker);
+
+function droneFocus(map: UrbanMap) {
+  const squares = map.pois.filter((poi) => poi.kind === "square" && Number.isFinite(poi.lat) && Number.isFinite(poi.lng));
+  const scored = squares.map((poi) => {
+    let near = 0;
+    for (const building of map.buildings) {
+      const point = building.coords[0];
+      if (!point) continue;
+      if (metersBetween({ lat: point[1], lng: point[0] }, poi) < 380) near += 1;
+      if (near >= 18) break;
+    }
+    return { poi, near, dist: metersBetween(poi, map.center) };
+  }).sort((a, b) => b.near - a.near || a.dist - b.dist);
+  const best = scored[0];
+  if (best && best.near >= 8 && best.dist < 1800) return { lat: best.poi.lat, lng: best.poi.lng };
+  return map.center;
+}
 
 function ring(coords: [number, number][]) {
   if (coords.length < 3) return null;
@@ -21,8 +39,7 @@ export function DroneFlight({ map, name, onDone }: { map: UrbanMap; name: string
 
   useEffect(() => {
     if (!host.current) return;
-    const plaza = map.pois.find((poi) => poi.kind === "square") ?? map.center;
-    const focus = plaza;
+    const focus = droneFocus(map);
     const cap = window.innerWidth < 500 ? 280 : 640;
     const near = [...map.buildings].sort((a, b) => {
       const da = Math.hypot((a.coords[0]?.[1] ?? 0) - focus.lat, (a.coords[0]?.[0] ?? 0) - focus.lng);
@@ -39,12 +56,16 @@ export function DroneFlight({ map, name, onDone }: { map: UrbanMap; name: string
         geometry: { type: "Polygon" as const, coordinates: [closed] },
       }];
     });
-    const roads = map.roads.slice(0, 420).flatMap((road) => road.coords.length < 2 ? [] : [{
+    const roadDist = (coords: [number, number][]) => {
+      const mid = coords[Math.floor(coords.length / 2)] ?? coords[0];
+      return mid ? Math.hypot(mid[1] - focus.lat, mid[0] - focus.lng) : 99;
+    };
+    const roads = [...map.roads].sort((a, b) => roadDist(a.coords) - roadDist(b.coords)).slice(0, 420).flatMap((road) => road.coords.length < 2 ? [] : [{
       type: "Feature" as const,
       properties: {},
       geometry: { type: "LineString" as const, coordinates: road.coords },
     }]);
-    const waters = map.waters.slice(0, 80).flatMap((water) => water.coords.length < 2 ? [] : [{
+    const waters = [...map.waters].sort((a, b) => roadDist(a.coords) - roadDist(b.coords)).slice(0, 80).flatMap((water) => water.coords.length < 2 ? [] : [{
       type: "Feature" as const,
       properties: {},
       geometry: { type: "LineString" as const, coordinates: water.coords },
@@ -100,7 +121,7 @@ export function DroneFlight({ map, name, onDone }: { map: UrbanMap; name: string
     gl.on("load", resize);
     window.setTimeout(resize, 80);
     const start = window.setTimeout(() => {
-      gl.easeTo({ center: [plaza.lng, plaza.lat], zoom: 16.4, pitch: 52, bearing: 12, duration: 5200 });
+      gl.easeTo({ center: [focus.lng, focus.lat], zoom: 16.4, pitch: 52, bearing: 12, duration: 5200 });
     }, 400);
     const end = window.setTimeout(() => done.current(), 6200);
     return () => {
@@ -110,14 +131,15 @@ export function DroneFlight({ map, name, onDone }: { map: UrbanMap; name: string
     };
   }, [map]);
 
-  return (
+  return createPortal(
     <div className="drone-flight" data-testid="drone-flight">
       <div ref={host} className="drone-map" />
       <div className="drone-caption">
         <strong>Vuelo sobre {name}</strong>
         <span>Terreno abierto y huellas del municipio. Baja hasta la plaza.</span>
-        <button className="primary" data-testid="drone-skip" onClick={onDone}>Omitir vuelo</button>
+        <button type="button" className="primary" data-testid="drone-skip" onClick={onDone}>Omitir vuelo</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

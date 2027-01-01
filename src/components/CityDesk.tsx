@@ -101,7 +101,12 @@ export function CityDesk({
   const [trayOpen, setTrayOpen] = useState(false);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [boardNight, setBoardNight] = useState(night);
-  const [board, setBoard] = useState(true);
+  const boardKey = `politika-city-open:${territory.id}`;
+  const [board, setBoard] = useState(() => {
+    if (game.phase !== "briefing" && game.phase !== "obra") return false;
+    try { return sessionStorage.getItem(boardKey) !== "0"; } catch { return true; }
+  });
+  const [loadSlow, setLoadSlow] = useState(false);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [drawTool, setDrawTool] = useState<TraceKind | null>(null);
@@ -109,6 +114,8 @@ export function CityDesk({
   const [identity, setIdentity] = useState<Identidad | null>(null);
   const [party, setParty] = useState<string | null>(null);
   const [drone, setDrone] = useState(false);
+  const droneSeen = useRef("");
+  const phaseSeen = useRef(game.phase);
   const [talk, setTalk] = useState(false);
   const [cine, setCine] = useState(false);
   const [veredas, setVeredas] = useState<VeredaSitio[] | null>(null);
@@ -129,6 +136,10 @@ export function CityDesk({
     let cancel = false;
     setMap(null);
     setError(null);
+    setLoadSlow(false);
+    const slow = window.setTimeout(() => {
+      if (!cancel) setLoadSlow(true);
+    }, 7000);
     loadMuniMaps(territory).then(async (maps) => {
       try {
         const urban = await loadUrbanMap(territory, maps[territory.id], gameRef.current.seed);
@@ -139,12 +150,15 @@ export function CityDesk({
         }
       } catch (err) {
         if (!cancel) setError(err instanceof Error ? err.message : "No cargó la ciudad");
+      } finally {
+        window.clearTimeout(slow);
       }
     });
     return () => {
       cancel = true;
+      window.clearTimeout(slow);
     };
-  }, [territory]);
+  }, [territory.id, territory.lat, territory.lon, territory.name]);
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
@@ -229,7 +243,7 @@ export function CityDesk({
 
   useEffect(() => {
     const alert = game.pueblo?.alert;
-    if (!alert?.open || game.pueblo?.festival?.open || !map || !onGame || readOnly || paused) return;
+    if (!alert?.open || game.pueblo?.festival?.open || !map || !onGame || readOnly || paused || party) return;
     if (!alert.endsAt) {
       onGame(armAlert(gameRef.current));
       return;
@@ -244,7 +258,7 @@ export function CityDesk({
       onGame(tickAlert(current, territory, sectors));
     }, 250);
     return () => window.clearInterval(timer);
-  }, [game.pueblo?.alert?.open, game.pueblo?.alert?.endsAt, game.pueblo?.festival?.open, map, onGame, readOnly, paused, territory]);
+  }, [game.pueblo?.alert?.open, game.pueblo?.alert?.endsAt, game.pueblo?.festival?.open, map, onGame, readOnly, paused, party, territory]);
 
   useEffect(() => {
     const pueblo = game.pueblo;
@@ -259,18 +273,19 @@ export function CityDesk({
       setCine(true);
       window.setTimeout(() => setCine(false), 2400);
       if (map) {
-        let best = map.center;
-        let bestD = Infinity;
-        for (const water of map.waters) {
-          for (const coord of water.coords) {
-            const d = metersBetween({ lat: coord[1], lng: coord[0] }, map.center);
-            if (d < bestD) {
-              bestD = d;
-              best = { lat: coord[1], lng: coord[0] };
+        const civic = map.buildings
+          .map((building) => {
+            const point = building.coords[0];
+            return point ? { lat: point[1], lng: point[0] } : null;
+          })
+          .filter((point): point is { lat: number; lng: number } => Boolean(point) && metersBetween(point!, map.center) < 320);
+        const built = civic.length >= 12
+          ? {
+              lat: civic.reduce((sum, point) => sum + point.lat, 0) / civic.length,
+              lng: civic.reduce((sum, point) => sum + point.lng, 0) / civic.length,
             }
-          }
-        }
-        canvasRef.current?.lookAt(best.lat, best.lng, 1.35);
+          : map.center;
+        canvasRef.current?.lookAt(built.lat, built.lng, 1.05);
       }
     }
   }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map]);
@@ -294,16 +309,31 @@ export function CityDesk({
     if (!open || seenWork.current === open.id) return;
     seenWork.current = open.id;
     playSound("obra");
-    canvasRef.current?.lookAt(open.lat, open.lng);
+    try { sessionStorage.setItem(boardKey, "1"); } catch { /* private mode */ }
+    setBoard(true);
+    window.setTimeout(() => canvasRef.current?.lookAt(open.lat, open.lng, 1.35), 120);
     setParty(open.name);
-    window.setTimeout(() => setParty(null), 2800);
+    window.setTimeout(() => setParty(null), 6400);
     if (onGame && !readOnly) {
       const next = structuredClone(gameRef.current);
       const work = next.city?.works.find((item) => item.id === open.id);
       if (work) work.celebrated = true;
       onGame(next);
     }
-  }, [city, onGame, readOnly]);
+  }, [city, onGame, readOnly, boardKey]);
+  const partyWas = useRef(false);
+  useEffect(() => {
+    if (partyWas.current && !party && onGame && !readOnly) {
+      const current = gameRef.current;
+      const alert = current.pueblo?.alert;
+      if (alert?.open && alert.endsAt) {
+        const next = structuredClone(current);
+        next.pueblo!.alert!.endsAt = Date.now() + Math.max(1, alert.left) * 1000;
+        onGame(next);
+      }
+    }
+    partyWas.current = Boolean(party);
+  }, [party, onGame, readOnly]);
   const sector = city?.sectors.find((item) => item.id === sectorId) ?? null;
   const preview = map && workKind && lot ? previewWork(game, map, workKind, lot.lat, lot.lng) : null;
   const fabricHint = useMemo(() => {
@@ -325,14 +355,48 @@ export function CityDesk({
   const mision = adult ? misionLocal(territory, identity, game.pueblo ?? null) : null;
 
   useEffect(() => {
-    if (!map || !adult || readOnly) return;
+    if (!map || !adult || readOnly || map.buildings.length < 12) return;
+    const droneKey = `politika-drone:${territory.id}`;
+    if (droneSeen.current === territory.id) return;
+    try {
+      if (sessionStorage.getItem(droneKey) === "1") {
+        droneSeen.current = territory.id;
+        return;
+      }
+    } catch { /* private mode */ }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    droneSeen.current = territory.id;
+    try { sessionStorage.setItem(droneKey, "1"); } catch { /* private mode */ }
     if (reduce) return;
     setDrone(true);
   }, [map, adult, readOnly, territory.id]);
 
+  useEffect(() => {
+    if (readOnly || phaseSeen.current === game.phase) return;
+    phaseSeen.current = game.phase;
+    if (game.phase === "obra") {
+      try { sessionStorage.setItem(boardKey, "1"); } catch { /* private mode */ }
+      setBoard(true);
+      return;
+    }
+    const opening = game.city?.works.some((work) => work.stage === "apertura" && work.openedQuarter === game.quarter);
+    if (opening) {
+      try { sessionStorage.setItem(boardKey, "1"); } catch { /* private mode */ }
+      setBoard(true);
+      return;
+    }
+    try { sessionStorage.setItem(boardKey, "0"); } catch { /* private mode */ }
+    setBoard(false);
+  }, [game.phase, readOnly, boardKey]);
+
+  const closeBoard = () => {
+    try { sessionStorage.setItem(boardKey, "0"); } catch { /* private mode */ }
+    setBoard(false);
+    onExit?.();
+  };
+
   if (!board) {
-    return <button type="button" className="primary" data-testid="city-reopen" onClick={() => setBoard(true)}>Abrir ciudad</button>;
+    return <button type="button" className="primary" data-testid="city-reopen" onClick={() => { try { sessionStorage.setItem(boardKey, "1"); } catch { /* private mode */ } setBoard(true); }}>Abrir ciudad</button>;
   }
 
   return (
@@ -366,7 +430,8 @@ export function CityDesk({
           void loadVeredas(map, identity).then(setVeredas).catch(() => setVeredas([]));
         }}>Veredas</button>}
         {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => setBarrioOpen((value) => !value)}>Mi barrio</button>}
-        <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
+        <button type="button" className="chip" data-testid="city-exit" onClick={closeBoard}>Salir</button>
+        <button type="button" className="chip on" data-testid="city-seguir" onClick={closeBoard}>Seguir el mandato</button>
       </header>
       {panel && (
         <div className="city-toolbar city-float-tools">
@@ -393,7 +458,7 @@ export function CityDesk({
       {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
       {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
       {!panel && fabricHint && fabricHint.near < 18 && <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p>}
-      {!panel && map?.centerSource === "osm" && <p className="fine city-float-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
+      {sourceOpen && map?.centerSource === "osm" && <p className="fine city-panel-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
       <div
         className="city-stage"
         ref={stageRef}
@@ -401,7 +466,7 @@ export function CityDesk({
           if (workKind) setGhost({ x: event.clientX, y: event.clientY });
         }}
       >
-        {!map && !error && <div className="emergency-loading">Cargando la cabecera…</div>}
+        {!map && !error && <div className="emergency-loading">{loadSlow ? "La cabecera real está tardando. Siguen cargando calles y huellas." : "Cargando la cabecera…"}</div>}
         {error && <div className="emergency-loading">{error}</div>}
         {map && (
           <CityCanvas
@@ -411,7 +476,7 @@ export function CityDesk({
             city={city}
             night={nightOn}
             rain={rainy}
-            paused={paused}
+            paused={paused || drone}
             speed={cine ? 0.35 : speed}
             drawTool={readOnly ? null : drawTool}
             kid={game.mode === "explorador"}
@@ -423,7 +488,7 @@ export function CityDesk({
                 choice: game.pueblo.festival.choice,
               } : null,
               crop: game.pueblo?.harvest?.tipo ?? identity?.producto?.tipo ?? null,
-              alert: game.pueblo?.alert?.open && !game.pueblo.festival?.open ? { tipo: game.pueblo.alert.tipo, left: game.pueblo.alert.left, evacuated: game.pueblo.alert.evacuated } : null,
+              alert: game.pueblo?.alert?.open && !game.pueblo.festival?.open && !party ? { tipo: game.pueblo.alert.tipo, left: game.pueblo.alert.left, evacuated: game.pueblo.alert.evacuated } : null,
               paramo: identity?.piso === "páramo",
               celebrate: Boolean(party),
               sectors: city?.sectors.map((sector) => ({ id: sector.id, lat: sector.lat, lng: sector.lng, name: sector.name })) ?? [],
@@ -455,9 +520,29 @@ export function CityDesk({
             }}
           />
         )}
+        <div className="city-hud">
+          {game.pueblo?.alert?.open && !game.pueblo.festival?.open && !party && (
+            <div className="pueblo-alerta-fija" data-testid="pueblo-alerta">
+              <strong>{game.pueblo.alert.label} · {game.pueblo.alert.left} s</strong>
+              <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
+            </div>
+          )}
+          {factura && (
+            <p className="factura-viva" data-testid="factura-viva">
+              Factura · invertido {cop(factura.invertido)} · perdido en obras paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}
+              <span> Cifras de obra parada y de crisis: estimación del juego.</span>
+            </p>
+          )}
+          {mision && !game.pueblo?.festival?.open && !party && (
+            <aside className="mision-local" data-testid="mision-local">
+              <strong>{mision.hecha ? "Misión cumplida" : "Misión"} · {mision.titulo}</strong>
+              <span>{mision.historia}</span>
+            </aside>
+          )}
+        </div>
       </div>
       {!readOnly && (
-        <div className={`city-works city-tray ${trayOpen || workKind ? "open" : ""}`} data-testid="city-works">
+        <div className={`city-works city-tray ${trayOpen || workKind ? "open" : ""} ${workKind && !lot ? "placing" : ""}`} data-testid="city-works">
           <p className="kicker">Obras del mapa · mismo sistema que SECOP</p>
           <div className="chip-row">
             {TRACE_TOOLS.map((item) => (
@@ -505,14 +590,14 @@ export function CityDesk({
               </button>
             ))}
           </div>
-          <p className="fine">Arrastre para trazar vía, andén o ciclorruta. La obra se ubica con un fantasma verde si el lote sirve, o rojo si cae en protección.</p>
+          <p className="fine">{workKind ? "Toque el mapa para ubicar la obra. El fantasma se pone verde si el lote sirve y rojo si cae en protección." : "Arrastre para trazar vía, andén o ciclorruta. Elija una obra y toque el mapa para ubicarla."}</p>
           {preview && workKind && lot && map && (
             <article className="city-preview" data-testid="city-work-preview">
               <strong>Antes de aprobar</strong>
               <span>Cobertura estimada: {preview.coverage}% de la cabecera</span>
               <span>Costo: {cop(preview.cost)}</span>
               <span>Fuente: {fundLabel(fundFor(CITY_WORKS.find((item) => item.kind === workKind)?.project ?? "parque"))}</span>
-              <span>Plazo: 4 trimestres · licitación pública</span>
+              <span>Plazo: {game.mandateSpan === 4 ? 2 : 4} trimestres · licitación pública</span>
               <span>Acceso vial: {preview.road ? "hay vía cerca" : "lejos de una vía"}</span>
               <span>Suelo: {preview.soil}{preview.risk ? " · riesgo en protección" : ""}</span>
               <button
@@ -536,25 +621,7 @@ export function CityDesk({
         </div>
       )}
       {readOnly && cofinanced && <p className="pot-ok" data-testid="city-cofinanced">Esta ciudad muestra la obra cofinanciada. Vista de solo lectura.</p>}
-      {party && <p className="obra-fiesta" data-testid="obra-fiesta">¡Obra abierta! {party}</p>}
-      {game.pueblo?.alert?.open && !game.pueblo.festival?.open && (
-        <div className="pueblo-alerta-fija" data-testid="pueblo-alerta">
-          <strong>{game.pueblo.alert.label} · {game.pueblo.alert.left} s</strong>
-          <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
-        </div>
-      )}
-      {factura && (
-        <p className="factura-viva" data-testid="factura-viva">
-          Factura · invertido {cop(factura.invertido)} · perdido en obras paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}
-          <span> Cifras de obra parada y de crisis: estimación del juego.</span>
-        </p>
-      )}
-      {mision && !game.pueblo?.festival?.open && (
-        <aside className="mision-local" data-testid="mision-local">
-          <strong>{mision.hecha ? "Misión cumplida" : "Misión"} · {mision.titulo}</strong>
-          <span>{mision.historia}</span>
-        </aside>
-      )}
+      {party && <p className="obra-fiesta" data-testid="obra-fiesta">¡Obra abierta! {party}. La gente ya puede usarla.</p>}
       {talk && <DialogoLocal pueblo={territory.name} onClose={() => setTalk(false)} />}
       {veredaOpen && (
         <aside className="rural-panel" data-testid="panel-veredas">
@@ -600,20 +667,34 @@ export function CityDesk({
           <span>Busca un barrio, una cuadra o una dirección. El punto sale de OpenStreetMap.</span>
           <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio o dirección" />
           <button type="button" data-testid="barrio-buscar" onClick={() => {
+            const query = barrioQ.trim();
+            if (query.length < 3) {
+              setBarrioHits([]);
+              setBarrioNote("Escribe al menos 3 letras.");
+              return;
+            }
+            const wantsPlaza = /^(la\s+)?(plaza|parque)(\s+principal)?$/i.test(query);
+            const square = wantsPlaza ? map?.pois.find((poi) => poi.kind === "square") : null;
+            if (square) {
+              setBarrioHits([{ name: square.name || "Plaza", lat: square.lat, lng: square.lng, fuente: "Plaza OSM ya cargada" }]);
+              setBarrioNote("");
+              canvasRef.current?.lookAt(square.lat, square.lng, 1.35);
+              return;
+            }
             const local = [
               ...(map?.places ?? []).map((place) => ({ name: place.name, lat: place.lat, lng: place.lng, fuente: "Lugar OSM ya cargado" })),
               ...(map?.pois ?? []).map((poi) => ({ name: poi.name, lat: poi.lat, lng: poi.lng, fuente: "Punto OSM ya cargado" })),
               ...(city?.sectors ?? []).filter((sector) => !sector.approx).map((sector) => ({ name: sector.name, lat: sector.lat, lng: sector.lng, fuente: "Sector del mapa" })),
-            ].filter((item) => item.name.toLowerCase().includes(barrioQ.trim().toLowerCase()));
+            ].filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
             setBarrioHits(local.slice(0, 5));
             setBarrioNote(local.length ? "" : "Buscando la dirección…");
-            void buscarBarrio(barrioQ, territory.name).then((hits) => {
+            void buscarBarrio(query, territory.name).then((hits) => {
               if (hits.length) {
                 setBarrioHits(hits);
                 setBarrioNote("");
               } else if (!local.length) setBarrioNote("No apareció ese barrio ni esa dirección. No se inventó un punto.");
             }).catch(() => {
-              if (!local.length) setBarrioNote("No se pudo consultar la dirección. Prueba con un barrio que ya esté en el mapa.");
+              if (!local.length) setBarrioNote("El mapa de este municipio no tiene ese nombre y la búsqueda en línea no respondió. Prueba con la alcaldía, la iglesia u otro lugar que ya se vea en el mapa.");
             });
           }}>Buscar</button>
           {barrioNote && <span className="fine">{barrioNote}</span>}

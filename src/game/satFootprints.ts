@@ -77,7 +77,7 @@ function nearCenterCount(map: UrbanMap, radius: number, focus = map.center) {
 function fillFocus(map: UrbanMap) {
   const marks = LANDMARKS.filter((item) => item.divipola === map.divipola);
   const church = marks.find((item) => /catedral|bas[ií]lica|iglesia|parroquia|templo/i.test(item.name));
-  if (church && metersBetween(church, map.center) < 650) return { lat: church.lat, lng: church.lng };
+  if (church && metersBetween(church, map.center) < 1800) return { lat: church.lat, lng: church.lng };
   return map.center;
 }
 
@@ -101,7 +101,8 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
   const osmCount = map.buildings.filter((building) => !building.source || building.source === "osm").length;
   const focus = fillFocus(map);
   const centerCount = nearCenterCount(map, 280, focus);
-  if (osmCount >= 36 && centerCount >= 120) {
+  const civicCount = nearCenterCount(map, 280, map.center);
+  if (osmCount >= 36 && centerCount >= 160 && civicCount >= 160) {
     return {
       ...map,
       footprints: { osm: osmCount, google: 0, microsoft: 0 },
@@ -115,26 +116,28 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
   const buckets = indexBuildings(kept);
   let google = 0;
   let microsoft = 0;
-  const cap = 16000;
+  const cap = 18000;
   const reach = map.radiusM + 200;
 
-  let centerFilled = centerCount;
-  const absorb = (rows: SatFile["google"], source: SatSource) => {
+  let civicFilled = civicCount;
+  const absorb = (rows: SatFile["google"], source: SatSource, around: { lat: number; lng: number }, boxM = reach) => {
     const ranked = rows
       .map((row, index) => ({ row, index, c: row[1] && row[1].length >= 3 ? centroid(row[1]) : null }))
       .filter((item) => item.c)
-      .sort((a, b) => metersBetween(a.c!, focus) - metersBetween(b.c!, focus));
+      .sort((a, b) => metersBetween(a.c!, around) - metersBetween(b.c!, around));
     for (const item of ranked) {
       const ring = item.row[1];
       const c = item.c!;
-      const dist = metersBetween(c, focus);
-      if (metersBetween(c, map.center) > reach && dist > 900) continue;
-      if (kept.length >= cap && !(centerFilled < 120 && dist < 500)) continue;
-      if (kept.length >= cap + 800) continue;
+      const civicDist = metersBetween(c, map.center);
+      const aroundDist = metersBetween(c, around);
+      if (aroundDist > boxM) continue;
+      if (civicDist > reach && metersBetween(c, focus) > 900) continue;
+      if (kept.length >= cap && !(civicFilled < 220 && civicDist < 700) && !(aroundDist < 700 && kept.length < cap + 1600)) continue;
+      if (kept.length >= cap + 1600) continue;
       if (overlaps(buckets, c.lat, c.lng)) continue;
       const building = toBuilding(map.divipola, source, ring, item.row[2], item.index);
       kept.push(building);
-      if (dist < 280) centerFilled += 1;
+      if (civicDist < 280) civicFilled += 1;
       const key = cellKey(c.lat, c.lng);
       const list = buckets.get(key) ?? [];
       list.push(building);
@@ -144,8 +147,14 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
     }
   };
 
-  absorb(file.google ?? [], "google");
-  absorb(file.microsoft ?? [], "microsoft");
+  absorb(file.google ?? [], "google", map.center, 800);
+  absorb(file.microsoft ?? [], "microsoft", map.center, 800);
+  if (metersBetween(focus, map.center) > 180) {
+    absorb(file.google ?? [], "google", focus, 800);
+    absorb(file.microsoft ?? [], "microsoft", focus, 800);
+  }
+  absorb(file.google ?? [], "google", map.center);
+  absorb(file.microsoft ?? [], "microsoft", map.center);
 
   return {
     ...map,

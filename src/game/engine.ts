@@ -859,7 +859,8 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
   }
   next.treasury -= cost;
   const risk = method === "directa" ? 0.42 : method === "abreviada" ? 0.22 : 0.1;
-  const speed = projectSpeed(next, method, method === "directa" ? 2 : method === "abreviada" ? 3 : 4);
+  const baseTerm = method === "directa" ? 2 : method === "abreviada" ? 3 : 4;
+  const speed = projectSpeed(next, method, next.mandateSpan === 4 ? Math.min(baseTerm, 2) : baseTerm);
   const project: Project = {
     id: `${kind}-${next.quarter}-${Math.floor(nextRng(next) * 999)}`,
     kind,

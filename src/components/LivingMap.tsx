@@ -107,6 +107,7 @@ export function LivingMap({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [paintNote, setPaintNote] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(false);
+  const [mosaicOpen, setMosaicOpen] = useState(game.phase !== "fin");
 
   useEffect(() => {
     if (!picked || mode !== "obras") return;
@@ -127,6 +128,11 @@ export function LivingMap({
         ? "Seguimiento POT municipal (Asistencia técnica)"
         : "Ordenar suelo (POT)";
   const canPaint = territory.kind === "municipio";
+  const nestedCity = useMemo(() => {
+    if (territory.kind === "municipio" || !inspectId || !maps?.[inspectId]) return null;
+    const focus = maps[inspectId];
+    return cityTerritory(territory, inspectId, focus.nombre, focus.lat, focus.lng);
+  }, [territory, inspectId, maps]);
 
   useEffect(() => {
     let cancel = false;
@@ -163,6 +169,10 @@ export function LivingMap({
     return () => window.clearTimeout(timer);
   }, [updated]);
 
+  useEffect(() => {
+    if (game.phase === "fin") setMosaicOpen(false);
+  }, [game.phase]);
+
   const scoped = useMemo(() => (maps ? mapsForTerritory(territory, maps) : []), [maps, territory]);
   const focusId = territory.kind === "municipio" ? territory.id : inspectId;
   const focusMap = focusId && maps ? maps[focusId] : undefined;
@@ -172,7 +182,7 @@ export function LivingMap({
 
   if (!town) return null;
 
-  if (territory.kind !== "municipio" && !inspectId) {
+  if (territory.kind !== "municipio" && !inspectId && mosaicOpen) {
     return (
       <section className="city-desk city-board mosaic-board" data-testid="mosaic-board">
         <header className="city-board-bar">
@@ -182,7 +192,8 @@ export function LivingMap({
               ? "Toque un municipio del mapa nacional para entrar a su ciudad viva."
               : "Toque un municipio del departamento para entrar a su ciudad viva."}
           </span>
-          <button type="button" className="chip" data-testid="city-exit" onClick={() => onExit?.()}>Salir</button>
+          <button type="button" className="chip on" data-testid="city-seguir" onClick={() => setMosaicOpen(false)}>Seguir el mandato</button>
+          <button type="button" className="chip" data-testid="city-exit" onClick={() => { setMosaicOpen(false); onExit?.(); }}>Salir</button>
         </header>
         {loadError && <p className="pot-alert">{loadError}</p>}
         {!maps && !loadError && <div className="emergency-loading">Cargando el mapa oficial…</div>}
@@ -200,6 +211,11 @@ export function LivingMap({
 
   return (
     <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""} ${celebrate ? "pot-celebrate" : ""}`} data-testid="living-map">
+      {territory.kind !== "municipio" && !inspectId && (
+        <button type="button" className="primary" data-testid="mosaic-reopen" onClick={() => setMosaicOpen(true)}>
+          {territory.kind === "nacion" ? "Abrir mapa nacional" : "Abrir mapa del departamento"}
+        </button>
+      )}
       <div className="living-toolbar">
         <strong data-testid="living-level">{townLevelLabel(territory.kind, town.level, territory.facts.population.value ?? 0)}</strong>
         <div className="chip-row">
@@ -260,9 +276,9 @@ export function LivingMap({
       {territory.kind === "municipio" && (
         <CityDesk territory={territory} game={game} night={night} onGame={onGame} onNight={onNight} onExit={onExit} />
       )}
-      {territory.kind !== "municipio" && focusId && focusMap && (
+      {territory.kind !== "municipio" && nestedCity && (
         <CityDesk
-          territory={cityTerritory(territory, focusId, focusMap.nombre, focusMap.lat, focusMap.lng)}
+          territory={nestedCity}
           game={game}
           night={night}
           readOnly

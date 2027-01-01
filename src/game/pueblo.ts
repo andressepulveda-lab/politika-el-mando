@@ -110,7 +110,8 @@ export function ensurePueblo(game: GameState, territory: Territory, identity: Id
   const prev = product ? priceFor(territory.id, Math.max(1, game.quarter - 1), base) : 0;
   const risks = identity?.riesgos ?? [];
   const risk = risks[0] ?? null;
-  const alertOn = Boolean(risk && map && (hash(`${territory.id}:${game.quarter}:riesgo`) % 3 !== 0 || game.climate === "nina" || game.climate === "nino"));
+  const openedLast = (game.city?.works ?? []).some((work) => work.stage === "apertura" && work.openedQuarter === game.quarter - 1);
+  const alertOn = Boolean(!openedLast && risk && map && (hash(`${territory.id}:${game.quarter}:riesgo`) % 3 !== 0 || game.climate === "nina" || game.climate === "nino"));
   next.pueblo = {
     divipola: territory.id,
     quarter: game.quarter,

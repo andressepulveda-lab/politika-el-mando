@@ -237,7 +237,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
     method: "licitacion",
     stage: "licitacion",
     progress: 8,
-    quartersLeft: 4,
+    quartersLeft: cloned.mandateSpan === 4 ? 2 : 4,
     risk: cloned.reforms.includes("secop") ? 0.06 : 0.1,
   };
   cloned.projects.push(project);
@@ -256,7 +256,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
   });
   cloned.quarterFlags = cloned.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
   cloned.quarterFlags.licensed = true;
-  cloned.log.unshift(`Se aprobó ${project.name} por licitación pública. Costo ${cost.toLocaleString("es-CO")} pesos, fuente ${fundLabel(fundFor(spec.project))}, plazo 4 trimestres. En el mapa empieza el cerramiento.`);
+  cloned.log.unshift(`Se aprobó ${project.name} por licitación pública. Costo ${cost.toLocaleString("es-CO")} pesos, fuente ${fundLabel(fundFor(spec.project))}, plazo ${project.quartersLeft} trimestres. En el mapa empieza el cerramiento.`);
   if (soil === "proteccion") cloned.log.unshift("El lote está en suelo de protección. La obra queda con riesgo ambiental.");
   void territory;
   return cloned;

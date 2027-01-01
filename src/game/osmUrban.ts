@@ -720,7 +720,7 @@ export function buildApproxMap(territory: Territory, muni: MuniMap | undefined, 
 
 async function pullMap(url: string, territory: Territory, center: { lat: number; lng: number }, radiusM: number, dane: { lat: number; lng: number }): Promise<UrbanMap> {
   const ctrl = new AbortController();
-  const timer = globalThis.setTimeout(() => ctrl.abort(), 28000);
+  const timer = globalThis.setTimeout(() => ctrl.abort(), 14000);
   try {
     const data = await postOverpass(url, overpassQuery(center.lat, center.lng, radiusM), ctrl.signal);
     globalThis.clearTimeout(timer);
@@ -734,7 +734,7 @@ async function pullMap(url: string, territory: Territory, center: { lat: number;
       let detailOk = false;
       for (const detailUrl of detailUrls) {
         const detailCtrl = new AbortController();
-        const detailTimer = globalThis.setTimeout(() => detailCtrl.abort(), 55000);
+        const detailTimer = globalThis.setTimeout(() => detailCtrl.abort(), 22000);
         try {
           const detail = await postOverpass(detailUrl, cityDetailQuery(center.lat, center.lng, detailRadius), detailCtrl.signal);
           globalThis.clearTimeout(detailTimer);
@@ -776,7 +776,7 @@ async function fetchOsm(territory: Territory, dane: { lat: number; lng: number }
         const detailUrls = [url, ...ENDPOINTS.filter((item) => item !== url)];
         for (const detailUrl of detailUrls) {
           const detailCtrl = new AbortController();
-          const detailTimer = globalThis.setTimeout(() => detailCtrl.abort(), 55000);
+          const detailTimer = globalThis.setTimeout(() => detailCtrl.abort(), 22000);
           try {
             const detail = await postOverpass(detailUrl, cityDetailQuery(fabric.lat, fabric.lng, Math.min(radiusM, 1800)), detailCtrl.signal);
             globalThis.clearTimeout(detailTimer);

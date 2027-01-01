@@ -330,6 +330,14 @@ export const CityCanvas = forwardRef<CityHandle, {
       let focus = town;
       framedRiver.current = false;
       spanRef.current = largeFrame ? (mobileFrame ? 360 : 460) : mobileFrame ? 340 : 440;
+      let civicNear = 0;
+      for (const building of map.buildings) {
+        const point = building.coords[0];
+        if (!point) continue;
+        if (metersBetween({ lat: point[1], lng: point[0] }, map.center) < 280) civicNear += 1;
+        if (civicNear >= 220) break;
+      }
+      if (civicNear < 220) spanRef.current = Math.max(spanRef.current, mobileFrame ? 560 : 680);
       if (!focusRisk) {
         let best: [number, number] | null = null;
         let bestD = Infinity;
@@ -872,7 +880,9 @@ export const CityCanvas = forwardRef<CityHandle, {
       const ground = project(map.center.lat, map.center.lng);
       const pattern = ctx.createPattern(dark ? groundNight : flood ? groundFlood : groundDay, "repeat");
       ctx.fillStyle = pattern ?? (dark ? "#243024" : "#8a9454");
-      ctx.fillRect(-w, -h, w * 3, h * 3);
+      const groundLeft = (-w / 2 - cam.current.x) / zoom - 120;
+      const groundTop = (-h / 2 - cam.current.y) / zoom - 120;
+      ctx.fillRect(groundLeft, groundTop, w / zoom + 240, h / zoom + 240);
       ctx.beginPath();
       ctx.ellipse(ground.x, ground.y, map.radiusM * fitRef.current * 1.45, map.radiusM * fitRef.current * 0.84, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -987,14 +997,49 @@ export const CityCanvas = forwardRef<CityHandle, {
         ranked.sort((a, b) => a.dist - b.dist);
         const drawn = ranked.slice(0, cap).sort((a, b) => a.y - b.y);
         const flat = far || zoom < 0.58;
-        const windows = !flat && zoom > 0.82;
+        const windows = !flat && zoom > 0.82 && w >= 520;
+        const stamp = (ground: { x: number; y: number }[]) => {
+          if (!far || ground.length < 3) return ground;
+          let minX = Infinity;
+          let maxX = -Infinity;
+          let minY = Infinity;
+          let maxY = -Infinity;
+          for (const point of ground) {
+            minX = Math.min(minX, point.x);
+            maxX = Math.max(maxX, point.x);
+            minY = Math.min(minY, point.y);
+            maxY = Math.max(maxY, point.y);
+          }
+          const minW = 5.4 / zoom;
+          const minH = 3.8 / zoom;
+          if (maxX - minX >= minW && maxY - minY >= minH) return ground;
+          const cx = (minX + maxX) / 2;
+          const cy = (minY + maxY) / 2;
+          const sx = Math.max(maxX - minX, minW);
+          const sy = Math.max(maxY - minY, minH);
+          return [
+            { x: cx - sx / 2, y: cy - sy / 2 },
+            { x: cx + sx / 2, y: cy - sy / 2 },
+            { x: cx + sx / 2, y: cy + sy / 2 },
+            { x: cx - sx / 2, y: cy + sy / 2 },
+          ];
+        };
         for (const row of drawn) {
           const building = row.item;
           if (!building.coords.length) continue;
-          const ground = building.coords.map(([lng, lat]) => project(lat, lng));
+          const ground = stamp(building.coords.map(([lng, lat]) => project(lat, lng)));
           const lift = building.heightM * ppm * 0.72;
           const style = massStyle(climate, building.use, building.kind, dark, building.variant);
           drawMass(ctx, ground, lift, style, dark, windows, building.variant + building.levels, flat);
+        }
+        if (far && ranked.length > drawn.length) {
+          for (const row of ranked.slice(drawn.length)) {
+            const building = row.item;
+            if (building.coords.length < 3) continue;
+            const ground = stamp(building.coords.map(([lng, lat]) => project(lat, lng)));
+            const style = massStyle(climate, building.use, building.kind, dark, building.variant);
+            drawMass(ctx, ground, 0, style, dark, false, building.variant, true);
+          }
         }
         const marks = landmarkRef.current;
         if (marks.length && zoom > 0.7) {

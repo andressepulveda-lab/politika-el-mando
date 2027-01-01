@@ -515,7 +515,7 @@ function Game({
     onGame(next);
     if (next.vote?.done && !game.vote?.done) playSound("gavel");
     else if (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || next.phase === "cabildo" && game.phase === "cierre") playSound("seal");
-    if (territory.kind === "municipio" && game.phase !== "cierre" && (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || (next.phase === "cabildo" && game.phase !== "cabildo"))) {
+    if (next.phase !== "fin" && territory.kind === "municipio" && game.phase !== "cierre" && (next.quarter !== game.quarter || (next.phase === "cabildo" && game.phase !== "cabildo"))) {
       setVecinos({ quarter: game.quarter, score: next.score, approval: next.indicators.aprobacion });
     }
     else if (next.crisis && next.crisis !== game.crisis) playSound("crisis");
@@ -592,7 +592,12 @@ function Game({
       setPolitica("medios");
     }
     if (game.phase === "cabildo" || game.phase === "periodico") onTab(game.phase === "cabildo" ? "presupuesto" : "despacho");
-    if (game.phase === "fin") onTab("despacho");
+    if (game.phase === "fin") {
+      onTab("despacho");
+      window.setTimeout(() => {
+        document.querySelector("[data-testid='tarjeta-cierre']")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 120);
+    }
     previousPhase.current = game.phase;
   }, [game.phase, onTab]);
 
@@ -853,7 +858,7 @@ function Game({
                   </article>
                 )}
               </div>
-              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-plaza">
+              {game.phase !== "fin" && <div className="despacho-plaza">
                 {territory.kind === "municipio" && (
                   <button
                     type="button"
@@ -868,14 +873,14 @@ function Game({
                   <Diorama territory={territory} game={game} onGame={commit} />
                 </Suspense>
               </div>}
-              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-reto">
+              {game.phase !== "fin" && <div className="despacho-reto">
                 <QuarterChallenge game={game} />
               </div>}
-              {!(game.mode === "explorador" && game.phase === "fin") && <div className="despacho-redes">
+              {game.phase !== "fin" && <div className="despacho-redes">
                 <StreetFeed game={game} />
               </div>}
             </div>
-            {!(game.mode === "explorador" && game.phase === "fin") && <Cabinet game={game} territory={territory} />}
+            {game.phase !== "fin" && <Cabinet game={game} territory={territory} />}
           </div>
         )}
         {tab === "obras" && (
@@ -1115,16 +1120,16 @@ function PhaseCard({
         <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : game.mandateSpan === 4 ? "Balance del mandato corto" : "Balance del cuatrienio · Fin de mandato"}</p>
         <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : game.mandateSpan === 4 ? `Cierra el mandato corto en ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
         <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje final ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Caja final ${cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.`}</p>
-        <ScoreBoard game={game} territory={territory} />
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
+        <ScoreBoard game={game} territory={territory} />
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
           <p className="fine" data-testid="mdm-comparar">
             Desempeño real de {territory.name}: MDM {territory.facts.mdm?.value ?? "sin dato"}
             {territory.facts.mdm?.year ? ` (${territory.facts.mdm.year})` : ""}.
-            Fuente: {territory.facts.mdm?.source ?? "DNP, Medición de Desempeño Municipal"}.
-            El IDM no está en la ficha cargada; no se inventó.
+            Fuente: {territory.facts.mdm?.source ?? "DNP, Medición de Desempeño Municipal"}.{" "}
+            {territory.kind === "municipio" ? "El DNP publica la Medición de Desempeño Municipal. No hay un IDM aparte en datos abiertos; no se inventó." : "La MDM es municipal. La Presidencia y el departamento no tienen un IDM aparte en datos abiertos; no se inventó."}
             Tu cierre de juego: aprobación {Math.round(game.indicators.aprobacion)}, educación {Math.round(game.indicators.educacion)}, vías {Math.round(game.indicators.vias)}. Esas cifras son del mandato, no el MDM.
           </p>
         )}
@@ -1176,6 +1181,14 @@ function PhaseCard({
     return (
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? `Turno ${game.quarter}` : `Trimestre ${game.quarter}`}</p>
+        {game.mandateSpan === 4 && game.mode !== "explorador" && (
+          <p className="fine" data-testid="ritmo-corto">
+            {game.quarter === 1 && "Arranque: la plaza ya está mirando. Decide ya y deja una obra en marcha."}
+            {game.quarter === 2 && "Sube la tensión: lo que dejaste quieto vuelve en titulares."}
+            {game.quarter === 3 && "Si la obra abre, hay alivio. Si no, el último trimestre llega sin nada que mostrar."}
+            {game.quarter >= 4 && "Último trimestre. Lo que se vea hoy es lo que la gente va a contar, y la tarjeta se puede compartir."}
+          </p>
+        )}
         <h2>{game.mode === "explorador" ? kidText(game.crisis ?? "Hoy el pueblo abre sin un problema grande") : (game.crisis ?? "El despacho abre sin crisis mayor")}</h2>
         {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>}
         {game.rescueOffer && (
@@ -1597,7 +1610,7 @@ function WorkSheet({ game, territory, method, onGame }: { game: GameState; terri
         <article className="fact" data-testid="work-sheet-preview">
           <span>Ficha previa</span>
           <strong>{game.mode === "explorador" ? (WORK_KID[chosen.kind]?.name ?? chosen.name) : chosen.name}</strong>
-          <small>{game.mode === "explorador" ? `Cuesta ${cop(workCost(game, chosen.kind))} y tarda ${workTerm(method)} turnos.` : `Costo ${cop(workCost(game, chosen.kind))} · fuente ${fundLabel(fundFor(chosen.kind))} · plazo ${workTerm(method)} trimestres · ${methodLabel(method)}`}</small>
+          <small>{game.mode === "explorador" ? `Cuesta ${cop(workCost(game, chosen.kind))} y tarda ${workTerm(method)} turnos.` : `Costo ${cop(workCost(game, chosen.kind))} · fuente ${fundLabel(fundFor(chosen.kind))} · plazo ${game.mandateSpan === 4 ? Math.min(workTerm(method), 2) : workTerm(method)} trimestres · ${methodLabel(method)}`}</small>
           <button className="primary work-confirm" data-testid="work-sheet-confirm" onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
         </article>
       )}
@@ -2001,8 +2014,8 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
 function quarterChecks(game: GameState) {
   if (game.phase === "voto") {
     return [
-      { label: "Crisis", done: false },
-      { label: "Gabinete/Obras", done: false },
+      { label: "Crisis", done: true },
+      { label: "Gabinete/Obras", done: true },
       { label: "Votación", done: Boolean(game.vote?.done) },
     ];
   }
