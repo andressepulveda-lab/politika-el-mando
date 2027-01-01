@@ -1,0 +1,352 @@
+[
+  {
+    "id": "63272-iglesia-maria-inmaculada",
+    "divipola": "63272",
+    "name": "Iglesia María Inmaculada",
+    "lat": 4.6749193,
+    "lng": -75.6576745,
+    "spanM": 36,
+    "file": "63272-iglesia-maria-inmaculada.webp",
+    "credit": "Iglesia María Inmaculada, Filandia · coordenada node/13463076501 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Bernard Gagnon · sprite pintado"
+  },
+  {
+    "id": "63130-parroquia-san-jose",
+    "divipola": "63130",
+    "name": "Parroquia San José",
+    "lat": 4.5302221,
+    "lng": -75.6400345,
+    "spanM": 36,
+    "file": "63130-parroquia-san-jose.webp",
+    "credit": "Parroquia San José, Calarcá · coordenada way/303695827 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  },
+  {
+    "id": "17174-basilica-menor-de-nuestra-senora-de-las-mercedes",
+    "divipola": "17174",
+    "name": "Basílica Menor de Nuestra Señora de las Mercedes",
+    "lat": 4.9826509,
+    "lng": -75.6046955,
+    "spanM": 36,
+    "file": "17174-basilica-nuestra-senora-de-las-mercedes.webp",
+    "credit": "Basílica Menor de Nuestra Señora de las Mercedes, Chinchiná · coordenada way/556169261 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Arcano73 · sprite pintado"
+  },
+  {
+    "id": "76306-nuestra-senora-del-rosario",
+    "divipola": "76306",
+    "name": "Nuestra Señora del Rosario",
+    "lat": 3.7241035,
+    "lng": -76.2684065,
+    "spanM": 36,
+    "file": "76306-iglesia-nuestra-senora-del-rosario.webp",
+    "credit": "Nuestra Señora del Rosario, Ginebra · coordenada node/4412241447 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Yesid Drada Plaza · sprite pintado"
+  },
+  {
+    "id": "76318-parroquia-san-juan-bautista",
+    "divipola": "76318",
+    "name": "Parroquia San Juan Bautista",
+    "lat": 3.7629465,
+    "lng": -76.335257,
+    "spanM": 36,
+    "file": "76318-parroquia-san-juan-bautista.webp",
+    "credit": "Parroquia San Juan Bautista, Guacarí · coordenada way/236348462 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Remux · sprite pintado"
+  },
+  {
+    "id": "76246-nuestra-senora-del-carmen",
+    "divipola": "76246",
+    "name": "Nuestra Señora del Carmen",
+    "lat": 4.761726,
+    "lng": -76.2209176,
+    "spanM": 36,
+    "file": "76246-iglesia-nuestra-senora-del-carmen.webp",
+    "credit": "Nuestra Señora del Carmen, El Cairo · coordenada node/13424336721 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Herrero Enrique · sprite pintado"
+  },
+  {
+    "id": "76377-iglesia-catolica-san-jose",
+    "divipola": "76377",
+    "name": "Iglesia Catolica San José",
+    "lat": 3.6485952,
+    "lng": -76.5681068,
+    "spanM": 36,
+    "file": "76377-iglesia-san-jose.webp",
+    "credit": "Iglesia Catolica San José, La Cumbre · coordenada way/503232809 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CalinkaPF · sprite pintado"
+  },
+  {
+    "id": "76400-iglesia-san-jose",
+    "divipola": "76400",
+    "name": "Iglesia San Jose",
+    "lat": 4.5313064,
+    "lng": -76.1034907,
+    "spanM": 36,
+    "file": "76400-iglesia-san-jose.webp",
+    "credit": "Iglesia San Jose, La Unión · coordenada node/3601663793 · foto de referencia Wikimedia Commons, CC BY 2.0, getruve · sprite pintado"
+  },
+  {
+    "id": "17873-iglesia-de-nuestra-senora-del-rosario",
+    "divipola": "17873",
+    "name": "Iglesia de Nuestra Señora del Rosario",
+    "lat": 5.0449641,
+    "lng": -75.5122549,
+    "spanM": 36,
+    "file": "17873-iglesia-nuestra-senora-del-rosario.webp",
+    "credit": "Iglesia de Nuestra Señora del Rosario, Villamaría · coordenada way/538548884 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "63594-parroquia-jesus-maria-y-jose",
+    "divipola": "63594",
+    "name": "Parroquia Jesús, María y José",
+    "lat": 4.6222679,
+    "lng": -75.7625427,
+    "spanM": 36,
+    "file": "63594-parroquia-jesus-maria-y-jose.webp",
+    "credit": "Parroquia Jesús, María y José, Quimbaya · coordenada way/396101846 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "66440-parroquia-la-inmaculada",
+    "divipola": "66440",
+    "name": "Parroquia La Inmaculada",
+    "lat": 4.9368429,
+    "lng": -75.7396847,
+    "spanM": 36,
+    "file": "66440-parroquia-la-inmaculada.webp",
+    "credit": "Parroquia La Inmaculada, Marsella · coordenada way/626020929 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Darthvader2 · sprite pintado"
+  },
+  {
+    "id": "17042-parroquia-de-santa-barbara",
+    "divipola": "17042",
+    "name": "Parroquia de Santa Bárbara",
+    "lat": 5.2301013,
+    "lng": -75.7877552,
+    "spanM": 36,
+    "file": "17042-parroquia-santa-barbara.webp",
+    "credit": "Parroquia de Santa Bárbara, Anserma · coordenada node/13685831915 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Pauan23 · sprite pintado"
+  },
+  {
+    "id": "66045-parroquia-nuestra-senora-del-rosario",
+    "divipola": "66045",
+    "name": "Parroquia Nuestra Señora del Rosario",
+    "lat": 5.1072371,
+    "lng": -75.9426468,
+    "spanM": 36,
+    "file": "66045-parroquia-nuestra-senora-del-rosario.webp",
+    "credit": "Parroquia Nuestra Señora del Rosario, Apía · coordenada way/527060811 · foto de referencia Wikimedia Commons, CC BY 2.0, DuDu Sam · sprite pintado"
+  },
+  {
+    "id": "17653-inmaculada-concepcion",
+    "divipola": "17653",
+    "name": "Inmaculada Concepción",
+    "lat": 5.4086165,
+    "lng": -75.4882097,
+    "spanM": 36,
+    "file": "17653-iglesia-inmaculada-concepcion.webp",
+    "credit": "Inmaculada Concepción, Salamina · coordenada way/348421269 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Sallender · sprite pintado"
+  },
+  {
+    "id": "17486-parroquia-san-juan-bautista",
+    "divipola": "17486",
+    "name": "Parroquia San Juan Bautista",
+    "lat": 5.1674989,
+    "lng": -75.5216116,
+    "spanM": 36,
+    "file": "17486-parroquia-san-juan-bautista.webp",
+    "credit": "Parroquia San Juan Bautista, Neira · coordenada way/1072733181 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Jumrg · sprite pintado"
+  },
+  {
+    "id": "76248-iglesia-de-nuestra-senora-del-rosario-de-chiquinquira",
+    "divipola": "76248",
+    "name": "Iglesia de Nuestra Señora del Rosario de Chiquinquirá",
+    "lat": 3.684219,
+    "lng": -76.3117046,
+    "spanM": 36,
+    "file": "76248-iglesia-rosario-chiquinquira.webp",
+    "credit": "Iglesia de Nuestra Señora del Rosario de Chiquinquirá, El Cerrito · coordenada way/552963278 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Diego Carrejo Murillo · sprite pintado"
+  },
+  {
+    "id": "66088-parroquia-santa-rosa-de-lima",
+    "divipola": "66088",
+    "name": "Parroquia Santa Rosa de Lima",
+    "lat": 5.200364,
+    "lng": -75.8687147,
+    "spanM": 36,
+    "file": "66088-parroquia-santa-rosa-de-lima.webp",
+    "credit": "Parroquia Santa Rosa de Lima, Belén de Umbría · coordenada way/575074011 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Camiloo.97 · sprite pintado"
+  },
+  {
+    "id": "76890-parroquia-inmaculada-concepcion",
+    "divipola": "76890",
+    "name": "Parroquia Inmaculada Concepción",
+    "lat": 3.8612679,
+    "lng": -76.3844864,
+    "spanM": 36,
+    "file": "76890-parroquia-inmaculada-concepcion.webp",
+    "credit": "Parroquia Inmaculada Concepción, Yotoco · coordenada node/3591114383 · foto de referencia Wikimedia Commons, CC0, Juanes016 · sprite pintado"
+  },
+  {
+    "id": "76869-iglesia-principal-de-vijes",
+    "divipola": "76869",
+    "name": "Iglesia principal de Vijes",
+    "lat": 3.700304,
+    "lng": -76.4433674,
+    "spanM": 36,
+    "file": "76869-iglesia-principal.webp",
+    "credit": "Iglesia principal de Vijes, Vijes · coordenada way/1571240227 · foto de referencia Wikimedia Commons, CC0, Juanes016 · sprite pintado"
+  },
+  {
+    "id": "66682-basilica-menor-nuestra-senora-de-las-victorias",
+    "divipola": "66682",
+    "name": "Basilica Menor Nuestra Señora de las Victorias",
+    "lat": 4.8645929,
+    "lng": -75.6210874,
+    "spanM": 36,
+    "file": "66682-basilica-nuestra-senora-de-las-victorias.webp",
+    "credit": "Basilica Menor Nuestra Señora de las Victorias, Santa Rosa de Cabal · coordenada node/5253309723 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, ~~×α£đ~~es · sprite pintado"
+  },
+  {
+    "id": "17380-catedral-de-nuestra-senora-del-carmen",
+    "divipola": "17380",
+    "name": "Catedral de Nuestra Señora del Carmen",
+    "lat": 5.4540211,
+    "lng": -74.6639334,
+    "spanM": 42,
+    "file": "17380-catedral-nuestra-senora-del-carmen.webp",
+    "credit": "Catedral de Nuestra Señora del Carmen, La Dorada · coordenada way/1072719596 · foto de referencia Wikimedia Commons, CC BY 3.0, ~~×α£đ~~es · sprite pintado"
+  },
+  {
+    "id": "17013-templo-de-la-inmaculada-concepcion",
+    "divipola": "17013",
+    "name": "Templo de la Inmaculada Concepción",
+    "lat": 5.6129428,
+    "lng": -75.4581785,
+    "spanM": 36,
+    "file": "17013-templo-inmaculada-concepcion.webp",
+    "credit": "Templo de la Inmaculada Concepción, Aguadas · coordenada node/9799168367 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "63470-parroquia-san-jose",
+    "divipola": "63470",
+    "name": "Parroquia San José",
+    "lat": 4.5672084,
+    "lng": -75.7499496,
+    "spanM": 36,
+    "file": "63470-parroquia-san-jose.webp",
+    "credit": "Parroquia San José, Montenegro · coordenada way/436483007 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  },
+  {
+    "id": "17614-parroquia-nuestra-senora-de-la-candelaria",
+    "divipola": "17614",
+    "name": "Parroquia Nuestra Señora de la Candelaria",
+    "lat": 5.4200611,
+    "lng": -75.7020749,
+    "spanM": 36,
+    "file": "17614-parroquia-nuestra-senora-de-la-candelaria.webp",
+    "credit": "Parroquia Nuestra Señora de la Candelaria, Riosucio · coordenada way/1074278308 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, rothware · sprite pintado"
+  },
+  {
+    "id": "17050-parroquia-nuestra-senora-del-rosario",
+    "divipola": "17050",
+    "name": "Parroquia Nuestra Señora del Rosario",
+    "lat": 5.2725717,
+    "lng": -75.4906527,
+    "spanM": 36,
+    "file": "17050-parroquia-nuestra-senora-del-rosario.webp",
+    "credit": "Parroquia Nuestra Señora del Rosario, Aranzazu · coordenada way/373708918 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Axel Ivan Garcia · sprite pintado"
+  },
+  {
+    "id": "17088-iglesia-maria-inmaculada",
+    "divipola": "17088",
+    "name": "Iglesia María Inmaculada",
+    "lat": 4.9950976,
+    "lng": -75.8121619,
+    "spanM": 36,
+    "file": "17088-iglesia-maria-inmaculada.webp",
+    "credit": "Iglesia María Inmaculada, Belalcázar · coordenada way/1083567346 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, phavyo · sprite pintado"
+  },
+  {
+    "id": "17433-basilica-menor-de-san-antonio-de-padua",
+    "divipola": "17433",
+    "name": "Basílica Menor de San Antonio de Padua",
+    "lat": 5.2533981,
+    "lng": -75.153822,
+    "spanM": 36,
+    "file": "17433-basilica-san-antonio-de-padua.webp",
+    "credit": "Basílica Menor de San Antonio de Padua, Manzanares · coordenada way/1073553134 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, J Sebastian Escobar · sprite pintado"
+  },
+  {
+    "id": "17513-iglesia-de-san-jose",
+    "divipola": "17513",
+    "name": "Iglesia de San José",
+    "lat": 5.5268292,
+    "lng": -75.4594183,
+    "spanM": 36,
+    "file": "17513-iglesia-san-jose.webp",
+    "credit": "Iglesia de San José, Pácora · coordenada way/1068032323 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "17524-parroquia-santa-barbara",
+    "divipola": "17524",
+    "name": "Parroquia Santa Bárbara",
+    "lat": 5.0206972,
+    "lng": -75.6219573,
+    "spanM": 36,
+    "file": "17524-parroquia-santa-barbara.webp",
+    "credit": "Parroquia Santa Bárbara, Palestina · coordenada way/555317165 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "17616-iglesia-san-joaquin",
+    "divipola": "17616",
+    "name": "Iglesia San Joaquin",
+    "lat": 5.1632514,
+    "lng": -75.7677124,
+    "spanM": 36,
+    "file": "17616-iglesia-san-joaquin.webp",
+    "credit": "Iglesia San Joaquin, Risaralda · coordenada way/509475947 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, rothware · sprite pintado"
+  },
+  {
+    "id": "63111-parroquia-nuestra-senora-del-carmen",
+    "divipola": "63111",
+    "name": "Parroquia Nuestra Señora del Carmen",
+    "lat": 4.3598281,
+    "lng": -75.7384731,
+    "spanM": 36,
+    "file": "63111-parroquia-nuestra-senora-del-carmen.webp",
+    "credit": "Parroquia Nuestra Señora del Carmen, Buenavista · coordenada way/463927499 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  },
+  {
+    "id": "63302-parroquia-san-jose",
+    "divipola": "63302",
+    "name": "Parroquia San José",
+    "lat": 4.205943,
+    "lng": -75.7910752,
+    "spanM": 36,
+    "file": "63302-parroquia-san-jose.webp",
+    "credit": "Parroquia San José, Génova · coordenada way/452798766 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  },
+  {
+    "id": "17272-iglesia-san-pedro-apostol",
+    "divipola": "17272",
+    "name": "Iglesia San Pedro Apóstol",
+    "lat": 5.2961199,
+    "lng": -75.5628789,
+    "spanM": 36,
+    "file": "17272-iglesia-san-pedro-apostol.webp",
+    "credit": "Iglesia San Pedro Apóstol, Filadelfia · coordenada way/909862858 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "66383-parroquia-nuestra-senora-del-carmen",
+    "divipola": "66383",
+    "name": "Parroquia Nuestra Señora del Carmen",
+    "lat": 5.0038705,
+    "lng": -76.0036008,
+    "spanM": 36,
+    "file": "66383-parroquia-nuestra-senora-del-carmen.webp",
+    "credit": "Parroquia Nuestra Señora del Carmen, La Celia · coordenada way/1049776466 · foto de referencia Wikimedia Commons, CC0, PanamaWikiprome · sprite pintado"
+  },
+  {
+    "id": "63212-parroquia-san-jose",
+    "divipola": "63212",
+    "name": "Parroquia San José",
+    "lat": 4.3898256,
+    "lng": -75.6850408,
+    "spanM": 36,
+    "file": "63212-parroquia-san-jose.webp",
+    "credit": "Parroquia San José, Córdoba · coordenada way/313629761 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  }
+]

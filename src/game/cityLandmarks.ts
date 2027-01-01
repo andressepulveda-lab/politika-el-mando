@@ -933,6 +933,8 @@ export const LANDMARKS: LandmarkDef[] = [
 ];
 
 const cache = new Map<string, Promise<LandmarkSprite[]>>();
+let extraDefs: Promise<LandmarkDef[]> | null = null;
+let extraReady: LandmarkDef[] = [];
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -943,24 +945,66 @@ function loadImage(src: string) {
   });
 }
 
+function isLandmarkDef(value: unknown): value is LandmarkDef {
+  if (!value || typeof value !== "object") return false;
+  const item = value as LandmarkDef;
+  return Boolean(item.id && item.divipola && item.name && item.file && item.credit && Number.isFinite(item.lat) && Number.isFinite(item.lng) && Number.isFinite(item.spanM));
+}
+
+function loadExtraLandmarks() {
+  if (!extraDefs) {
+    extraDefs = fetch("/sprites/hitos/manifest.json")
+      .then(async (res) => (res.ok ? res.json() : []))
+      .then((rows) => {
+        extraReady = Array.isArray(rows) ? rows.filter(isLandmarkDef) : [];
+        return extraReady;
+      })
+      .catch(() => {
+        extraReady = [];
+        return extraReady;
+      });
+  }
+  return extraDefs;
+}
+
+async function defsFor(divipola: string) {
+  const extra = await loadExtraLandmarks();
+  const known = new Set(LANDMARKS.map((item) => item.id));
+  const files = new Set(LANDMARKS.map((item) => item.file));
+  const base = LANDMARKS.filter((item) => item.divipola === divipola);
+  return [
+    ...base,
+    ...extra.filter((item) => {
+      if (item.divipola !== divipola || known.has(item.id) || files.has(item.file)) return false;
+      return !base.some((knownItem) => Math.hypot(knownItem.lat - item.lat, knownItem.lng - item.lng) < 0.0004);
+    }),
+  ];
+}
+
 export function landmarkFor(divipola: string, name: string | null | undefined) {
   if (!name) return null;
   const fold = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  return LANDMARKS.find((item) => item.divipola === divipola && fold.includes(item.name.slice(0, 12).toLowerCase())) ?? null;
+  return [...LANDMARKS, ...extraReady].find((item) => item.divipola === divipola && fold.includes(item.name.slice(0, 12).toLowerCase())) ?? null;
 }
 
 export function landmarkCredits(divipola: string) {
-  return LANDMARKS.filter((item) => item.divipola === divipola).map((item) => item.credit);
+  return [...LANDMARKS, ...extraReady].filter((item) => item.divipola === divipola).map((item) => item.credit);
 }
 
 export function loadLandmarks(divipola: string) {
   const hit = cache.get(divipola);
   if (hit) return hit;
-  const defs = LANDMARKS.filter((item) => item.divipola === divipola);
-  const pending = Promise.all(defs.map(async (item) => {
-    const image = await loadImage(`/sprites/hitos/${item.file}`);
-    return { id: item.id, name: item.name, lat: item.lat, lng: item.lng, spanM: item.spanM, image, credit: item.credit };
-  })).catch(() => [] as LandmarkSprite[]);
+  const pending = defsFor(divipola).then(async (defs) => {
+    const loaded = await Promise.all(defs.map(async (item) => {
+      try {
+        const image = await loadImage(`/sprites/hitos/${item.file}`);
+        return { id: item.id, name: item.name, lat: item.lat, lng: item.lng, spanM: item.spanM, image, credit: item.credit };
+      } catch {
+        return null;
+      }
+    }));
+    return loaded.filter((item): item is LandmarkSprite => item != null);
+  });
   cache.set(divipola, pending);
   return pending;
 }

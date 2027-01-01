@@ -58,7 +58,7 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .title-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .first-decision {
   position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 46;
-  max-height: min(46vh, 420px); overflow: auto;
+  max-height: min(58vh, 460px); overflow: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 .comeback-banner {
@@ -1083,7 +1083,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   .city-hud .factura-viva span { display: none; }
   .pueblo-alerta-fija { padding: 6px 8px; }
 }
-.obra-fiesta { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 8; margin: 0; background: #facc15; color: #1c1917; border-radius: 12px; padding: 10px; font-weight: 700; text-align: center; animation: pueblo-salto 0.7s ease; }
+.obra-fiesta { position: absolute; top: auto; bottom: 78px; left: 8px; right: 8px; z-index: 8; margin: 0; background: #facc15; color: #1c1917; border-radius: 12px; padding: 10px; font-weight: 700; text-align: center; animation: pueblo-salto 0.7s ease; pointer-events: none; }
 .share-card-final { display: grid; gap: 4px; margin: 0 0 10px; padding: 16px; border-radius: 16px; background: linear-gradient(180deg, #132033, #0b1220); border: 1px solid rgba(234, 179, 8, 0.45); scroll-margin-bottom: 96px; }
 @media (max-width: 767px) {
   .share-card-final { padding: 12px; }

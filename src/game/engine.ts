@@ -1170,6 +1170,17 @@ function quarterlyInvestment(state: GameState, t: Territory) {
   return Math.round(Math.max(0, state.annualIncome - state.operatingSpend) * 0.88 / 4);
 }
 
+export function previewQuarterTreasury(state: GameState, t: Territory) {
+  const incomeQ = Math.round(state.annualIncome / 4);
+  const operatingQ = Math.round(state.operatingSpend / 4);
+  const debtQ = quarterlyDebtService(t);
+  const investmentQ = quarterlyInvestment(state, t);
+  let closing = state.treasury + incomeQ - operatingQ - debtQ - investmentQ;
+  const floor = -Math.round(state.annualIncome * 0.1);
+  if (closing < floor) closing = floor;
+  return { closing, incomeQ, spendQ: operatingQ + debtQ + investmentQ };
+}
+
 function settleQuarter(state: GameState, t: Territory) {
   const incomeQ = Math.round(state.annualIncome / 4);
   const operatingQ = Math.round(state.operatingSpend / 4);

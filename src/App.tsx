@@ -47,6 +47,7 @@ import {
   caseForTerritory,
   chooseCabildo,
   closeQuarter,
+  previewQuarterTreasury,
   continueBriefing,
   assistPotMunicipality,
   cofinanceMunicipality,
@@ -1071,6 +1072,9 @@ function Game({
           ))}
         </ul>
         {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>}
+        {game.mode !== "explorador" && game.phase !== "fin" && previewQuarterTreasury(game, territory).closing < 0 && (
+          <p className="bad" data-testid="caja-alerta">Si cierras ahora, la caja queda en {cop(previewQuarterTreasury(game, territory).closing)}. El trimestre puede terminar bajo cero.</p>
+        )}
         {game.mode !== "explorador" && game.phase !== "fin" && quarterChecks(game).some((item) => !item.done) && (
           <button className="ghost" data-testid="close-skip" onClick={() => setCloseAsk(true)}>Cerrar sin terminar</button>
         )}

@@ -104,15 +104,50 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
   const focus = fillFocus(map);
   const centerCount = nearCenterCount(map, 280, focus);
   const civicCount = nearCenterCount(map, 280, map.center);
-  if (osmCount >= 36 && centerCount >= 160 && civicCount >= 160) {
-    return {
-      ...map,
-      footprints: { osm: osmCount, google: 0, microsoft: 0 },
-    };
-  }
+  const dense = osmCount >= 36 && centerCount >= 160 && civicCount >= 160;
   const file = await loadSat(map.divipola);
   if (!file) {
     return { ...map, footprints: { osm: osmCount, google: 0, microsoft: 0 } };
+  }
+  if (dense) {
+    const kept: UrbanBuilding[] = map.buildings.map((building) => ({ ...building, source: building.source ?? "osm" }));
+    const buckets = indexBuildings(kept);
+    let google = 0;
+    let microsoft = 0;
+    const absorbNear = (rows: SatFile["google"], source: SatSource, around: { lat: number; lng: number }) => {
+      for (let index = 0; index < rows.length; index++) {
+        const ring = rows[index][1];
+        if (!ring || ring.length < 3) continue;
+        const c = centroid(ring);
+        if (metersBetween(c, around) > 700) continue;
+        if (kept.length >= 18000) break;
+        if (overlaps(buckets, c.lat, c.lng)) continue;
+        const building = toBuilding(map.divipola, source, ring, rows[index][2], index);
+        kept.push(building);
+        const key = cellKey(c.lat, c.lng);
+        const list = buckets.get(key) ?? [];
+        list.push(building);
+        buckets.set(key, list);
+        if (source === "google") google += 1;
+        else microsoft += 1;
+      }
+    };
+    absorbNear(file.google ?? [], "google", map.center);
+    absorbNear(file.microsoft ?? [], "microsoft", map.center);
+    if (metersBetween(focus, map.center) > 180) {
+      absorbNear(file.google ?? [], "google", focus);
+      absorbNear(file.microsoft ?? [], "microsoft", focus);
+    }
+    if (!google && !microsoft) {
+      return { ...map, footprints: { osm: osmCount, google: 0, microsoft: 0 } };
+    }
+    return {
+      ...map,
+      buildings: kept,
+      buildingsFound: Math.max(map.buildingsFound, kept.length),
+      footprints: { osm: osmCount, google, microsoft },
+      attribution: `${map.attribution}. Huellas satelitales: Google Open Buildings v3 y Microsoft Global ML Building Footprints, solo donde OSM no se traslapa`,
+    };
   }
   const kept: UrbanBuilding[] = map.buildings.map((building) => ({ ...building, source: building.source ?? "osm" }));
   const buckets = indexBuildings(kept);

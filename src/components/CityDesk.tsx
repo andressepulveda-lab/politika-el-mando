@@ -305,7 +305,7 @@ export function CityDesk({
     setBoard(true);
     window.setTimeout(() => canvasRef.current?.lookAt(open.lat, open.lng, 1.35), 120);
     setParty(open.name);
-    window.setTimeout(() => setParty(null), 6400);
+    window.setTimeout(() => setParty(null), 2800);
     if (onGame && !readOnly) {
       const next = structuredClone(gameRef.current);
       const work = next.city?.works.find((item) => item.id === open.id);

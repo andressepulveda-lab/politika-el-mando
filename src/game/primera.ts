@@ -5,9 +5,30 @@ export type FirstPick = "escuchar" | "obra" | "aplazar";
 
 export const FIRST_CHOICES: { id: FirstPick; label: string; hint: string }[] = [
   { id: "escuchar", label: "Salir a la plaza y escuchar", hint: "La gente ve que el despacho abre la puerta. Sube la aprobación." },
-  { id: "obra", label: "Mandar la cuadrilla al hueco de la vía", hint: "Se gasta caja hoy y la vía mejora un poco." },
+  { id: "obra", label: "Mandar la cuadrilla a la vía", hint: "Se gasta caja hoy y la vía mejora un poco." },
   { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
 ];
+
+function factLine(t: Territory) {
+  const irca = t.facts.irca;
+  if (irca?.value != null && irca.status !== "faltante") {
+    const nivel = irca.nivel ? `, ${irca.nivel}` : "";
+    const year = irca.year ? ` ${irca.year}` : "";
+    return `Agua: IRCA ${irca.value.toLocaleString("es-CO")}${nivel} (INS${year}).`;
+  }
+  const mdm = t.facts.mdm;
+  if (mdm?.value != null && mdm.status !== "faltante") {
+    const grupo = mdm.grupo ? `, grupo ${mdm.grupo}` : "";
+    const year = mdm.year ? ` ${mdm.year}` : "";
+    return `Desempeño municipal ${mdm.value}${grupo} (DNP${year}).`;
+  }
+  const pop = t.facts.population;
+  if (pop?.value != null && pop.status !== "faltante") {
+    const year = pop.year ? ` ${pop.year}` : "";
+    return `Población ${Math.round(pop.value).toLocaleString("es-CO")} (DANE${year}).`;
+  }
+  return "La ficha de este territorio no trae un indicador oficial para el arranque.";
+}
 
 export function firstDecisionCopy(t: Territory) {
   if (t.kind === "nacion") {
@@ -19,12 +40,13 @@ export function firstDecisionCopy(t: Territory) {
   if (t.kind === "departamento") {
     return {
       title: "Primera decisión",
-      body: `En ${t.name} la vía amaneció rota y el hospital pide insumos. Decide ahora.`,
+      body: `En ${t.name}. ${factLine(t)} Decide ahora qué se atiende primero.`,
     };
   }
+  const pdet = t.pdet ? " Es municipio PDET." : "";
   return {
     title: "Primera decisión",
-    body: `En ${t.name}, ${t.departmentName}, hay un hueco en la vía y una fila en la alcaldía. Decide ahora.`,
+    body: `En ${t.name}, ${t.departmentName}. ${factLine(t)}${pdet} Decide ahora qué se atiende primero.`,
   };
 }
 
