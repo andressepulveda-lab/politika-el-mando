@@ -58,7 +58,9 @@ function overlaps(buckets: Map<string, UrbanBuilding[]>, lat: number, lng: numbe
       if (!list) continue;
       for (const building of list) {
         const c = centroid(building.coords);
-        if (metersBetween(c, { lat, lng }) < 11) return true;
+        // OSM ya ocupa el lote. Entre huellas satelitales el casco urbano deja casas más juntas.
+        const gap = !building.source || building.source === "osm" ? 9 : 4.8;
+        if (metersBetween(c, { lat, lng }) < gap) return true;
       }
     }
   }

@@ -1152,8 +1152,8 @@ function PhaseCard({
     return (
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : game.mandateSpan === 4 ? "Balance del mandato corto" : "Balance del cuatrienio · Fin de mandato"}</p>
-        <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : game.mandateSpan === 4 ? `Cierra el mandato corto en ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
-        <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje final ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Caja final ${cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.`}</p>
+        <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : game.mandateSpan === 4 ? `Así cerraste ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
+        <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Aprobación ${Math.round(game.indicators.aprobacion)}%. Manda la tarjeta y reta a alguien a hacerlo mejor.`}</p>
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
         <ScoreBoard game={game} territory={territory} />
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}

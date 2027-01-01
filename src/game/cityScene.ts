@@ -120,7 +120,9 @@ export function civicFocus(map: UrbanMap) {
   const churchNear = church ? footprintsNear(map, church, 260) : 0;
   const largeCity = map.buildings.length > 2500;
   const churchWins = Boolean(church) && (largeCity ? churchNear >= 16 : churchNear >= 3 || Boolean(cathedral));
-  const civicChurch = churchWins ? church : null;
+  // En Quibdó la catedral queda sobre el malecón y el casco denso está tierra adentro.
+  const fabricDenser = Boolean(church) && fabricNear >= churchNear + 36 && metersBetween(fabric, church!) < 1400;
+  const civicChurch = churchWins && !fabricDenser ? church : null;
   const civicPlaza = civicChurch
     ? [...squares].sort((a, b) => metersBetween(a, civicChurch) - metersBetween(b, civicChurch))[0]
     : plaza;
@@ -232,7 +234,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
       if (building.coords.length < 3) continue;
       const c = centroid(building.coords);
       const seed = hash(building.id);
-      const downtown = metersBetween(c, civic) < 520;
+      const downtown = metersBetween(c, civic) < 520 || metersBetween(c, map.center) < 520;
       const heightM = estimateHeightM({
         heightM: building.heightM,
         heightKnown: building.heightKnown,
@@ -243,6 +245,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
         downtown,
         population,
         seed,
+        urbanCore: population >= 80000 && downtown,
       });
       addMass({
         id: building.id,
@@ -392,7 +395,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
             const deep = 3.4 + ((seed >> 3) % 5) * 0.7;
             const dLat = deep / 110540;
             const dLng = wide / kx;
-            const downtown = metersBetween(spot, civic) < 520;
+            const downtown = metersBetween(spot, civic) < 520 || metersBetween(spot, map.center) < 520;
             const heightM = estimateHeightM({
               levels: 1,
               use: seed % 7 === 0 ? "commercial" : "residential",
@@ -400,6 +403,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
               downtown,
               population,
               seed,
+              urbanCore: population >= 80000 && downtown,
             });
             addMass({
               id: `approx-${road.id}-${i}-${s}-${side}`,

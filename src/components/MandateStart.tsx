@@ -155,7 +155,13 @@ function TerritoryStep({
         .filter((t) => !deptFilter || t.departmentId === deptFilter)
         .filter((t) => !q || fold(t.name).includes(q) || t.id.includes(q) || fold(t.departmentName).includes(q))
         .slice()
-        .sort((a, b) => a.name.localeCompare(b.name, "es"));
+        .sort((a, b) => {
+          const exactA = q.length >= 2 && fold(a.name) === q ? 1 : 0;
+          const exactB = q.length >= 2 && fold(b.name) === q ? 1 : 0;
+          if (exactA !== exactB) return exactB - exactA;
+          if (exactA && exactB) return (b.facts.population.value ?? 0) - (a.facts.population.value ?? 0);
+          return a.name.localeCompare(b.name, "es");
+        });
     }
     return [];
   }, [catalog, departments, deptFilter, query, role]);

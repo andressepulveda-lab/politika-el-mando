@@ -38,6 +38,7 @@ export interface PuebloState {
   };
   voice: { who: string; text: string } | null;
   jump: { text: string; tone: "up" | "down" } | null;
+  held?: boolean;
 }
 
 const RISK_LABEL: Record<RiesgoTipo, string> = {
@@ -99,7 +100,19 @@ function priceFor(id: string, quarter: number, base: number) {
 }
 
 export function ensurePueblo(game: GameState, territory: Territory, identity: Identidad | null, map: UrbanMap | null): GameState {
-  if (game.pueblo && game.pueblo.divipola === territory.id && game.pueblo.quarter === game.quarter) return game;
+  if (game.pueblo && game.pueblo.divipola === territory.id && game.pueblo.quarter === game.quarter) {
+    if (!game.pueblo.held || !game.tutorialDone || game.mode === "explorador") return game;
+    const released = structuredClone(game);
+    const pueblo = released.pueblo!;
+    pueblo.held = false;
+    if (pueblo.alert && !pueblo.alert.result) {
+      pueblo.alert.open = true;
+      pueblo.alert.endsAt = null;
+      pueblo.alert.left = 16;
+    }
+    if (pueblo.festival && !pueblo.festival.choice) pueblo.festival.open = true;
+    return released;
+  }
   const next = structuredClone(game);
   const fest = identity?.fiesta ? festivalQuarter(territory.id, identity.fiesta) : null;
   const yearQuarter = ((game.quarter - 1) % 4) + 1;
@@ -112,6 +125,7 @@ export function ensurePueblo(game: GameState, territory: Territory, identity: Id
   const risk = risks[0] ?? null;
   const openedLast = (game.city?.works ?? []).some((work) => work.stage === "apertura" && work.openedQuarter === game.quarter - 1);
   const alertOn = Boolean(!openedLast && risk && map && (hash(`${territory.id}:${game.quarter}:riesgo`) % 3 !== 0 || game.climate === "nina" || game.climate === "nino"));
+  const held = game.mode !== "explorador" && !game.tutorialDone;
   next.pueblo = {
     divipola: territory.id,
     quarter: game.quarter,
@@ -119,7 +133,7 @@ export function ensurePueblo(game: GameState, territory: Territory, identity: Id
       nombre: identity.fiesta.nombre,
       fuente: identity.fiesta.fuente,
       mesEstimado: fest.mesEstimado,
-      open: true,
+      open: !held,
       choice: null,
       result: null,
     } : null,
@@ -136,14 +150,16 @@ export function ensurePueblo(game: GameState, territory: Territory, identity: Id
       tipo: risk.tipo,
       label: RISK_LABEL[risk.tipo],
       fuente: `${risk.fuente}. ${risk.eventos} eventos de ese tipo en el municipio`,
-      open: true,
+      open: !held,
       left: 16,
       endsAt: null,
       evacuated: [],
       hit: [],
       result: null,
     } : null,
-    voice: festivalOn
+    voice: held
+      ? localVoice(territory.region, "jac", "Primero decide en la plaza. El resto del trimestre viene después.")
+      : festivalOn
       ? localVoice(territory.region, "jac", "Si no hay baños, la fiesta se nos vuelve un reclamo.")
       : alertOn
         ? localVoice(territory.region, "moto", "Toque los barrios de la orilla antes de que llegue el agua.")
@@ -151,6 +167,7 @@ export function ensurePueblo(game: GameState, territory: Territory, identity: Id
           ? localVoice(territory.region, "tendero", price >= prev ? "Hoy la cosecha se paga mejor que el trimestre pasado." : "El precio bajó y en la tienda ya lo están comentando.")
           : null,
     jump: null,
+    held,
   };
   return next;
 }

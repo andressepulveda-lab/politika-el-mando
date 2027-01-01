@@ -83,7 +83,13 @@ export function estimateHeightM(input: {
   downtown: boolean;
   population: number;
   seed: number;
+  urbanCore?: boolean;
 }) {
+  const tallEnough = Boolean(input.heightKnown && input.heightM && input.heightM >= 6.2)
+    || Boolean(input.levelsKnown && input.levels >= 2);
+  if (input.urbanCore && !tallEnough && input.use !== "church" && input.use !== "civic") {
+    return 6.4 + (input.seed % 3) * 2.9;
+  }
   if (input.heightKnown && input.heightM && input.heightM >= 2.4) return Math.min(48, input.heightM);
   if (input.levelsKnown && input.levels > 0) return Math.min(48, Math.max(3, input.levels * 3.05));
   const name = (input.name ?? "").toLowerCase();

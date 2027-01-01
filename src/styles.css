@@ -1093,6 +1093,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .share-card-final strong { font-size: 28px; }
 .share-card-final span { color: #f8fafc; }
 .share-card-final em { color: #eab308; font-style: normal; }
+.share-card-final .share-score { color: #eab308; font-size: 28px; font-weight: 700; }
 .vecinos-modal { position: fixed; inset: 0; z-index: 48; background: rgba(7, 12, 20, 0.72); display: grid; place-items: center; padding: 16px; }
 .vecinos-card { width: min(420px, 100%); background: #1a2638; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
 .pueblo-live button, .pueblo-event, .pueblo-voice, .pueblo-ficha, .pueblo-plaza { pointer-events: auto; }

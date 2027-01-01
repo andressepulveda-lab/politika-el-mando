@@ -224,7 +224,10 @@ export function CityDesk({
 
   useEffect(() => {
     if (!map || !onGame || readOnly) return;
-    if (game.pueblo?.divipola === territory.id && game.pueblo.quarter === game.quarter) return;
+    if (game.pueblo?.divipola === territory.id && game.pueblo.quarter === game.quarter) {
+      if (game.pueblo.held && game.tutorialDone && game.mode !== "explorador") onGame(ensurePueblo(game, territory, identity, map));
+      return;
+    }
     onGame(ensurePueblo(game, territory, identity, map));
   }, [map, identity, game, onGame, readOnly, territory]);
 
@@ -273,19 +276,8 @@ export function CityDesk({
       setCine(true);
       window.setTimeout(() => setCine(false), 2400);
       if (map) {
-        const civic = map.buildings
-          .map((building) => {
-            const point = building.coords[0];
-            return point ? { lat: point[1], lng: point[0] } : null;
-          })
-          .filter((point): point is { lat: number; lng: number } => Boolean(point) && metersBetween(point!, map.center) < 320);
-        const built = civic.length >= 12
-          ? {
-              lat: civic.reduce((sum, point) => sum + point.lat, 0) / civic.length,
-              lng: civic.reduce((sum, point) => sum + point.lng, 0) / civic.length,
-            }
-          : map.center;
-        canvasRef.current?.lookAt(built.lat, built.lng, 1.05);
+        const civic = civicFocus(map).focus;
+        canvasRef.current?.lookAt(civic.lat, civic.lng, 1.05);
       }
     }
   }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map]);
@@ -406,7 +398,7 @@ export function CityDesk({
           <DroneFlight map={map} name={territory.name} onDone={() => setDrone(false)} />
         </Suspense>
       )}
-      {(cine || game.pueblo?.alert?.open) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
+      {(cine || (game.pueblo?.alert?.open && (game.mode === "explorador" || game.tutorialDone))) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
       <header className="city-board-bar">
         <strong>{territory.name}</strong>
         {game.mode !== "explorador" && !game.tutorialDone ? null : <>
@@ -523,7 +515,7 @@ export function CityDesk({
           />
         )}
         <div className="city-hud">
-          {game.pueblo?.alert?.open && !game.pueblo.festival?.open && !party && (
+          {game.pueblo?.alert?.open && !game.pueblo.festival?.open && !party && (game.mode === "explorador" || game.tutorialDone) && (
             <div className="pueblo-alerta-fija" data-testid="pueblo-alerta">
               <strong>{game.pueblo.alert.label} · {game.pueblo.alert.left} s</strong>
               <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
@@ -732,7 +724,7 @@ export function CityDesk({
             </div>
           )}
           {game.pueblo.festival?.result && !game.pueblo.festival.open && <p className="fine">{game.pueblo.festival.result}</p>}
-          {game.pueblo.harvest && !game.pueblo.harvest.choice && !readOnly && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
+          {game.pueblo.harvest && !game.pueblo.harvest.choice && !readOnly && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (game.mode === "explorador" || game.tutorialDone) && (
             <div className="pueblo-event" data-testid="pueblo-cosecha">
               <strong>Cosecha de {game.pueblo.harvest.producto}</strong>
               <span>Precio del juego {game.pueblo.harvest.price}, antes {game.pueblo.harvest.prev}. {game.pueblo.harvest.price > game.pueblo.harvest.prev ? "Subió." : game.pueblo.harvest.price < game.pueblo.harvest.prev ? "Bajó." : "Quedó igual."} Producto: {game.pueblo.harvest.fuente}.</span>
