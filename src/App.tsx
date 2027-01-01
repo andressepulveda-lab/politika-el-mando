@@ -10,6 +10,7 @@ import { Hemicycle } from "./components/Hemicycle";
 import { downloadScoreCard, ScoreBoard } from "./components/ScoreBoard";
 import { HowToPlay } from "./components/HowToPlay";
 import { MiniTest } from "./components/MiniTest";
+import { DesafiosDesk } from "./components/DesafiosDesk";
 import { WhatsAppShare } from "./components/WhatsAppShare";
 import { MedalCase } from "./components/MedalCase";
 import { QuarterChallenge, StreetFeed } from "./components/StreetDesk";
@@ -76,7 +77,7 @@ const PASS = "politika-passport-v1";
 const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
-type Screen = "inicio" | "mando" | "juego" | "pasaporte" | "diario" | "album" | "aula" | "test";
+type Screen = "inicio" | "mando" | "juego" | "pasaporte" | "diario" | "album" | "aula" | "test" | "desafios";
 type Tab = "despacho" | "gabinete" | "presupuesto" | "obras" | "seguridad" | "servicios" | "politica";
 type PoliticaPane = "votacion" | "reformas" | "medios" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
@@ -195,6 +196,7 @@ export function App() {
           setTestWhich("before");
           setScreen("test");
         }}
+        onDesafios={() => setScreen("desafios")}
         onAlbum={() => {
           void ensureCatalog().then(() => setScreen("album"));
         }}
@@ -207,6 +209,7 @@ export function App() {
 
   if (screen === "diario") return <DailyChallenge onBack={() => setScreen("inicio")} />;
   if (screen === "test") return <MiniTest which={testWhich} onClose={() => setScreen(testWhich === "after" && game ? "juego" : "inicio")} />;
+  if (screen === "desafios") return <DesafiosDesk onBack={() => setScreen("inicio")} />;
   if (!catalog) return <main className="boot">Cargando el índice de municipios…</main>;
   if (screen === "album") return <AlbumBook catalog={catalog} onBack={() => setScreen("inicio")} />;
   if (screen === "aula") return <ClassroomDesk catalog={catalog} onBack={() => setScreen("inicio")} />;
@@ -328,6 +331,7 @@ function TitleScreen({
   onAlbum,
   onClass,
   onTest,
+  onDesafios,
 }: {
   challenge: string;
   hasSave: boolean;
@@ -339,6 +343,7 @@ function TitleScreen({
   onAlbum: () => void;
   onClass: () => void;
   onTest: () => void;
+  onDesafios: () => void;
 }) {
   const racha = readRacha();
   return (
@@ -366,6 +371,7 @@ function TitleScreen({
           <button className="cta-ghost" onClick={onAlbum}>Álbum</button>
           <button className="cta-ghost" onClick={onClass}>Modo aula</button>
           <button className="cta-ghost" onClick={onTest}>Mini test</button>
+          <button className="cta-ghost" data-testid="abrir-desafios" onClick={onDesafios}>Desafíos</button>
         </div>
         <LeaderBoard />
         <MayorPicker />

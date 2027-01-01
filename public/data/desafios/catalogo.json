@@ -1,0 +1,1009 @@
+{
+ "meta": {
+  "descripcion": "Catálogo de desafíos de política pública para Polítika: El Mando",
+  "generado": "2027-01-01",
+  "nota_costos": "Todos los costos son rangos estimados para el juego, no cifras oficiales.",
+  "total_desafios": 11
+ },
+ "desafios": [
+  {
+   "id": "violencia_genero",
+   "titulo": "Violencias contra las mujeres",
+   "problema": "Muchas mujeres sufren violencia por parte de su pareja o expareja, o violencia sexual. Muchas no denuncian porque no saben a dónde ir, tienen miedo o dependen económicamente del agresor.",
+   "problema_ninos": "A veces en una casa alguien trata mal, grita o golpea a una mujer. Eso está mal y ella tiene derecho a pedir ayuda. El alcalde puede hacer que haya lugares seguros y personas que la escuchen.",
+   "indicadores": [
+    "violencia_pareja_medicinalegal_casos_2025",
+    "violencia_pareja_medicinalegal_tasa_2025",
+    "examenes_presunto_delito_sexual_medicinalegal_tasa_2025",
+    "delitos_sexuales_policia_tasa_2025",
+    "violencia_intrafamiliar_policia_tasa_2025"
+   ],
+   "opciones": [
+    {
+     "opcion": "Línea de atención y orientación 24 horas",
+     "descripcion": "Línea telefónica y WhatsApp con psicólogas y abogadas que orientan y activan la ruta.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Baja el tiempo de respuesta; sube la denuncia (los casos registrados pueden subir al principio)."
+    },
+    {
+     "opcion": "Casa de acogida o refugio",
+     "descripcion": "Alojamiento temporal protegido para mujeres y sus hijos en riesgo.",
+     "costo_estimado_cop": {
+      "min": 200000000,
+      "max": 900000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Reduce feminicidios y reincidencias."
+    },
+    {
+     "opcion": "Fortalecer la Comisaría de Familia",
+     "descripcion": "Más profesionales, atención permanente y medidas de protección rápidas.",
+     "costo_estimado_cop": {
+      "min": 150000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más medidas de protección a tiempo."
+    },
+    {
+     "opcion": "Prevención en colegios y comunidad",
+     "descripcion": "Talleres sobre relaciones sanas, nuevas masculinidades y derechos.",
+     "costo_estimado_cop": {
+      "min": 40000000,
+      "max": 200000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Efecto lento pero duradero en casos nuevos."
+    },
+    {
+     "opcion": "Autonomía económica para víctimas",
+     "descripcion": "Capital semilla, formación y empleo para mujeres víctimas.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos dependencia del agresor; menos reincidencia."
+    },
+    {
+     "opcion": "Patrulla o dupla especializada de atención",
+     "descripcion": "Equipo policía + psicología para casos de violencia de pareja.",
+     "costo_estimado_cop": {
+      "min": 120000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor atención en la emergencia."
+    }
+   ],
+   "actores": [
+    "Secretaría de la Mujer o de Desarrollo Social",
+    "Comisaría de Familia",
+    "Policía Nacional",
+    "Fiscalía",
+    "ICBF",
+    "Secretaría de Salud",
+    "Personería",
+    "EPS y hospitales"
+   ],
+   "marco_legal": [
+    "Ley 1257 de 2008 (sensibilización, prevención y sanción de violencias contra las mujeres)",
+    "Ley 1761 de 2015 (feminicidio, Ley Rosa Elvira Cely)",
+    "Ley 2126 de 2021 (Comisarías de Familia)",
+    "Ley 294 de 1996 (violencia intrafamiliar)",
+    "Ley 1719 de 2014 (acceso a la justicia de víctimas de violencia sexual)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Bogotá",
+     "caso": "Línea Púrpura Distrital",
+     "resultado": "Línea gratuita 24 horas de la Secretaría Distrital de la Mujer que da orientación psicosocial y jurídica a mujeres víctimas de violencias y remite al 123 si hay riesgo de feminicidio.",
+     "url": "https://bogota.gov.co/mi-ciudad/mujer/asi-funciona-la-linea-purpura-distrital-para-mujeres-en-bogota"
+    },
+    {
+     "lugar": "Bogotá",
+     "caso": "Casas de Igualdad de Oportunidades para las Mujeres",
+     "resultado": "En 2025, con corte al 30 de septiembre, 50.959 mujeres fueron atendidas por temas de violencias en las 19 Casas de Igualdad, según el Observatorio de Mujeres y Equidad de Género.",
+     "url": "https://bogota.gov.co/mi-ciudad/mujer/casas-de-igualdad-de-oportunidades-para-prevencion-de-violencias-2025"
+    }
+   ]
+  },
+  {
+   "id": "embarazo_adolescente_desercion",
+   "titulo": "Embarazo adolescente y deserción escolar",
+   "problema": "Cuando una niña o adolescente queda embarazada, muchas veces deja el colegio. La falta de educación sexual, la pobreza y la distancia al colegio aumentan el riesgo de embarazo y de abandono escolar.",
+   "problema_ninos": "Algunas niñas y niños dejan de ir al colegio, y algunas niñas quedan embarazadas muy jóvenes. El alcalde puede ayudar para que todos sigan estudiando y conozcan cómo cuidarse.",
+   "indicadores": [
+    "fecundidad_10_14_2023",
+    "fecundidad_15_19_2023",
+    "desercion_escolar_2024",
+    "cobertura_neta_educacion_2024",
+    "cobertura_bruta_educacion_2024"
+   ],
+   "opciones": [
+    {
+     "opcion": "Servicios amigables de salud para jóvenes",
+     "descripcion": "Consulta confidencial de salud sexual y reproductiva y anticoncepción para adolescentes.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 350000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Baja la fecundidad adolescente."
+    },
+    {
+     "opcion": "Educación sexual integral en colegios",
+     "descripcion": "Formación a docentes y proyectos pedagógicos de educación sexual.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Prevención a mediano plazo."
+    },
+    {
+     "opcion": "Transporte y alimentación escolar",
+     "descripcion": "Rutas escolares y comedor para estudiantes rurales.",
+     "costo_estimado_cop": {
+      "min": 200000000,
+      "max": 1200000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Baja la deserción."
+    },
+    {
+     "opcion": "Transferencias condicionadas a familias",
+     "descripcion": "Apoyo económico a familias pobres condicionado a asistencia escolar y controles de salud.",
+     "costo_estimado_cop": {
+      "min": 150000000,
+      "max": 800000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más matrícula y menos embarazo adolescente, sobre todo en zona rural."
+    },
+    {
+     "opcion": "Jornada única y actividades extracurriculares",
+     "descripcion": "Deporte, arte y refuerzo escolar en la tarde.",
+     "costo_estimado_cop": {
+      "min": 150000000,
+      "max": 700000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos deserción y menos tiempo sin supervisión."
+    },
+    {
+     "opcion": "Búsqueda activa de estudiantes desertores",
+     "descripcion": "Equipo que visita casas de quienes dejaron de asistir.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 100000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Recupera estudiantes."
+    }
+   ],
+   "actores": [
+    "Secretaría de Educación",
+    "Secretaría de Salud",
+    "ICBF",
+    "Hospital o ESE municipal",
+    "Rectores y docentes",
+    "Comisaría de Familia",
+    "Familias y asociaciones de padres"
+   ],
+   "marco_legal": [
+    "Ley 1098 de 2006 (Código de Infancia y Adolescencia)",
+    "Ley 115 de 1994 (Ley General de Educación)",
+    "Ley 1620 de 2013 (convivencia escolar)",
+    "Ley 1146 de 2007 (prevención de violencia sexual contra niños, niñas y adolescentes)",
+    "Ley 2294 de 2023 (Plan Nacional de Desarrollo 2022-2026)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Colombia (programa nacional)",
+     "caso": "Familias en Acción, evaluación de impacto del DNP (2019)",
+     "resultado": "La evaluación encontró que el programa disminuye en 2 puntos porcentuales la probabilidad de embarazo adolescente en mujeres de 14 a 19 años (4 p.p. en zona rural) y aumenta la probabilidad de estar matriculado entre 12 y 14 p.p. según la zona.",
+     "url": "https://colaboracion.dnp.gov.co/CDT/Sinergia/Documentos/Evaluacion_Impacto_FEA_Informe_Resultado.pdf"
+    }
+   ]
+  },
+  {
+   "id": "empleo_juvenil_informalidad",
+   "titulo": "Empleo juvenil e informalidad",
+   "problema": "Muchos jóvenes no consiguen su primer empleo y muchos trabajadores viven del rebusque, sin seguridad social ni pensión. Sin oportunidades, algunos jóvenes terminan en actividades ilegales.",
+   "problema_ninos": "Algunos jóvenes terminan el colegio y no encuentran trabajo. Otros adultos venden cosas en la calle sin un trabajo estable. El alcalde puede ayudar a crear empleos y a enseñar oficios.",
+   "indicadores": [
+    "pct_ocupados_formales_2025",
+    "ipm_censo_2018",
+    "nbi_2018",
+    "poblacion_2025"
+   ],
+   "nota_indicadores": "pct_ocupados_formales_2025 solo existe para 23 ciudades; en los demás municipios se puede usar IPM/NBI como contexto.",
+   "opciones": [
+    {
+     "opcion": "Formación técnica con el SENA",
+     "descripcion": "Cursos cortos y técnicos según lo que piden las empresas locales.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más jóvenes formados y empleados."
+    },
+    {
+     "opcion": "Programa de primer empleo",
+     "descripcion": "Incentivos a empresas que contraten jóvenes sin experiencia.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más empleo formal juvenil."
+    },
+    {
+     "opcion": "Apoyo a emprendimientos",
+     "descripcion": "Capital semilla, acompañamiento y ferias para negocios locales.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más ingresos, aunque no siempre formales."
+    },
+    {
+     "opcion": "Formalización de vendedores informales",
+     "descripcion": "Reubicación digna, crédito y seguridad social subsidiada.",
+     "costo_estimado_cop": {
+      "min": 60000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos conflicto en el espacio público."
+    },
+    {
+     "opcion": "Obras públicas con empleo local",
+     "descripcion": "Exigir contratación de mano de obra del municipio en obras.",
+     "costo_estimado_cop": {
+      "min": 0,
+      "max": 100000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Empleo temporal visible."
+    }
+   ],
+   "actores": [
+    "Secretaría de Desarrollo Económico",
+    "SENA",
+    "Cámara de Comercio",
+    "Empresas locales",
+    "Prosperidad Social",
+    "Cajas de compensación"
+   ],
+   "marco_legal": [
+    "Ley 1622 de 2013 (Estatuto de Ciudadanía Juvenil) modificada por la Ley 1885 de 2018",
+    "Ley 1780 de 2016 (promoción del empleo y el emprendimiento juvenil)",
+    "Ley 1429 de 2010 (formalización y generación de empleo)",
+    "Ley 2294 de 2023 (Plan Nacional de Desarrollo 2022-2026)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Colombia (programa nacional)",
+     "caso": "Jóvenes en Acción, evaluación experimental de largo plazo (Banco de la República, 2015)",
+     "resultado": "Hasta diez años después, los beneficiarios tenían más probabilidad de trabajar en el sector formal y ganaban 11,8 % más; la tasa interna de retorno estimada fue de al menos 22,1 %.",
+     "url": "https://www.banrep.gov.co/sites/default/files/publicaciones/archivos/be_896.pdf"
+    }
+   ]
+  },
+  {
+   "id": "seguridad_convivencia",
+   "titulo": "Seguridad y convivencia",
+   "problema": "Los homicidios, hurtos y peleas afectan la vida diaria. La violencia suele concentrarse en pocos lugares, horas y grupos, así que las soluciones funcionan mejor cuando se enfocan ahí.",
+   "problema_ninos": "A veces hay robos o peleas en el pueblo. El alcalde puede trabajar con la Policía y con la comunidad para que las calles sean seguras y la gente resuelva los problemas hablando.",
+   "indicadores": [
+    "homicidios_casos_2025",
+    "homicidios_tasa_2025",
+    "hurto_personas_tasa_2025",
+    "lesiones_personales_tasa_2025",
+    "tasa_violencia_interpersonal_terridata_2025"
+   ],
+   "opciones": [
+    {
+     "opcion": "Mediadores comunitarios de conflictos",
+     "descripcion": "Líderes del barrio que interrumpen peleas y venganzas antes de que escalen.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos homicidios y lesiones en zonas focalizadas."
+    },
+    {
+     "opcion": "Cámaras, alarmas e iluminación",
+     "descripcion": "Tecnología y mejor alumbrado en puntos críticos.",
+     "costo_estimado_cop": {
+      "min": 150000000,
+      "max": 900000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos hurto en zonas iluminadas."
+    },
+    {
+     "opcion": "Más pie de fuerza y cuadrantes",
+     "descripcion": "Coordinación con la Policía y planes por cuadrante.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Respuesta más rápida."
+    },
+    {
+     "opcion": "Oportunidades para jóvenes en riesgo",
+     "descripcion": "Educación, empleo y deporte para jóvenes vulnerables.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos jóvenes reclutados por bandas."
+    },
+    {
+     "opcion": "Frentes de seguridad y convivencia ciudadana",
+     "descripcion": "Organización de vecinos y resolución pacífica de conflictos.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 100000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más confianza y denuncia."
+    },
+    {
+     "opcion": "Control de horarios y consumo de alcohol",
+     "descripcion": "Aplicar normas de convivencia en zonas de rumba.",
+     "costo_estimado_cop": {
+      "min": 10000000,
+      "max": 80000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos riñas."
+    }
+   ],
+   "actores": [
+    "Secretaría de Gobierno o de Seguridad",
+    "Policía Nacional",
+    "Fiscalía",
+    "Jueces de paz y conciliadores",
+    "Juntas de Acción Comunal",
+    "Secretaría de Educación"
+   ],
+   "marco_legal": [
+    "Ley 1801 de 2016 (Código Nacional de Seguridad y Convivencia Ciudadana)",
+    "Ley 62 de 1993 (Policía Nacional)",
+    "Ley 2197 de 2022 (seguridad ciudadana)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Cali",
+     "caso": "Programa Abriendo Caminos (adaptación de Cure Violence)",
+     "resultado": "La evaluación de impacto de la Universidad ICESI (2020) encontró que en Charco Azul hubo 74 % menos homicidios frente al periodo previo y a las zonas de control; en Comuneros los resultados fueron mixtos (más homicidios pero menos lesiones y amenazas).",
+     "url": "https://peaceinourcities.org/wp-content/uploads/2024/12/Bank-of-Insights-Cali-Updated-12.20.24.pdf"
+    },
+    {
+     "lugar": "Medellín",
+     "caso": "Metrocable e inversión en barrios (2004)",
+     "resultado": "Estudio publicado en American Journal of Epidemiology (2012): la caída de la tasa de homicidios fue 66 % mayor en los barrios intervenidos que en los barrios de control.",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3353133/"
+    }
+   ]
+  },
+  {
+   "id": "agua_saneamiento",
+   "titulo": "Agua potable y saneamiento",
+   "problema": "En muchos municipios, sobre todo en zonas rurales, hay casas sin acueducto ni alcantarillado, o el agua llega contaminada. Esto causa enfermedades, especialmente en niños.",
+   "problema_ninos": "Hay lugares donde el agua de la llave no es limpia o no llega todos los días. Tomar agua sucia enferma. El alcalde puede arreglar el acueducto y cuidar las quebradas.",
+   "indicadores": [
+    "cobertura_acueducto_rec_2024",
+    "cobertura_alcantarillado_rec_2024",
+    "cobertura_acueducto_censo_2018",
+    "cobertura_alcantarillado_censo_2018",
+    "irca_2025",
+    "irca_nivel_riesgo_2025"
+   ],
+   "opciones": [
+    {
+     "opcion": "Ampliar redes de acueducto y alcantarillado",
+     "descripcion": "Obras para conectar barrios y veredas.",
+     "costo_estimado_cop": {
+      "min": 500000000,
+      "max": 5000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Sube la cobertura."
+    },
+    {
+     "opcion": "Planta de tratamiento o mejoras",
+     "descripcion": "Mejorar el tratamiento para bajar el IRCA.",
+     "costo_estimado_cop": {
+      "min": 300000000,
+      "max": 3000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor calidad del agua."
+    },
+    {
+     "opcion": "Fortalecer acueductos comunitarios rurales",
+     "descripcion": "Asistencia técnica, equipos y formación a juntas administradoras.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor servicio rural."
+    },
+    {
+     "opcion": "Protección de cuencas",
+     "descripcion": "Compra o conservación de predios y reforestación en nacimientos de agua.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 800000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más agua disponible y de mejor calidad."
+    },
+    {
+     "opcion": "Soluciones individuales (pozos, filtros, cosecha de agua)",
+     "descripcion": "Para viviendas dispersas donde no llega la red.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Agua segura en zonas dispersas."
+    }
+   ],
+   "actores": [
+    "Secretaría de Planeación",
+    "Empresa de servicios públicos",
+    "Juntas de acueductos comunitarios",
+    "Plan Departamental de Agua",
+    "Corporación Autónoma Regional (CAR)",
+    "Secretaría de Salud (vigilancia IRCA)",
+    "Superservicios"
+   ],
+   "marco_legal": [
+    "Ley 142 de 1994 (servicios públicos domiciliarios)",
+    "Decreto 1575 de 2007 (calidad del agua para consumo humano)",
+    "Ley 1176 de 2007 (Sistema General de Participaciones, agua potable)",
+    "Decreto 1898 de 2016 (esquemas diferenciales rurales)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Supía, Caldas",
+     "caso": "Estrategia de gestión comunitaria del agua (Premios Portafolio 2026)",
+     "resultado": "Reconocimiento en Gestión Pública Sostenible por fortalecer sus 32 acueductos comunitarios rurales; la alcaldía estimó un alcance de unas 9.800 personas, aclarando que no todas recibieron agua potable de forma permanente.",
+     "url": "https://www.portafolio.co/negocios/empresas/supia-gana-los-premios-portafolio-2026-por-llevar-agua-potable-a-9-800-habitantes-rurales-502945"
+    }
+   ]
+  },
+  {
+   "id": "migracion_venezolana",
+   "titulo": "Migración venezolana",
+   "problema": "Muchos municipios recibieron familias venezolanas que necesitan salud, educación, empleo y regularización. La integración funciona mejor que la exclusión, pero requiere organización y recursos.",
+   "problema_ninos": "Algunas familias vinieron de Venezuela a vivir a Colombia. Los niños de esas familias también tienen derecho a estudiar e ir al médico. El alcalde puede ayudar a que todos vivan bien juntos.",
+   "indicadores": [
+    "migrantes_venezolanos_2021",
+    "pct_migrantes_venezolanos_2021",
+    "poblacion_2025"
+   ],
+   "opciones": [
+    {
+     "opcion": "Jornadas de regularización y orientación",
+     "descripcion": "Apoyo para acceder al PPT y al Sisbén.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 120000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más migrantes con acceso a servicios."
+    },
+    {
+     "opcion": "Cupos escolares y afiliación en salud",
+     "descripcion": "Garantizar matrícula y atención sin importar el estatus.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más niños migrantes estudiando y atendidos."
+    },
+    {
+     "opcion": "Centro de atención e integración",
+     "descripcion": "Un solo lugar con oferta de empleo, salud, educación y asesoría.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor integración."
+    },
+    {
+     "opcion": "Campañas contra la xenofobia",
+     "descripcion": "Actividades culturales y comunitarias de integración.",
+     "costo_estimado_cop": {
+      "min": 10000000,
+      "max": 80000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor convivencia."
+    },
+    {
+     "opcion": "Emprendimiento e inclusión laboral",
+     "descripcion": "Formación y apoyo a negocios de migrantes y locales.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más ingresos y formalidad."
+    }
+   ],
+   "actores": [
+    "Migración Colombia",
+    "Secretaría de Gobierno",
+    "Secretaría de Educación",
+    "Secretaría de Salud",
+    "Personería",
+    "ACNUR y cooperación internacional",
+    "ICBF"
+   ],
+   "marco_legal": [
+    "Ley 2136 de 2021 (Política Integral Migratoria)",
+    "Decreto 216 de 2021 (Estatuto Temporal de Protección para Migrantes Venezolanos)",
+    "Ley 1098 de 2006 (derechos de niños, niñas y adolescentes)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Colombia (nacional)",
+     "caso": "Estatuto Temporal de Protección para Migrantes Venezolanos",
+     "resultado": "Migración Colombia reportó más de 2.320.356 Permisos por Protección Temporal entregados y la integración de más de 50.000 familias migrantes con acceso a salud, educación, bancarización y empleo (julio de 2026).",
+     "url": "https://www.migracioncolombia.gov.co/detalle-noticia/agenda-migcol/comunicaciones-y-prensa/migracion-colombia-regularizo-cerca-de-un-millon-y-medio-de-ciudadanos-venezolanos-desde-agosto-de-2022"
+    }
+   ]
+  },
+  {
+   "id": "clima_riesgo",
+   "titulo": "Cambio climático y gestión del riesgo",
+   "problema": "Inundaciones, derrumbes, incendios y sequías afectan viviendas, vías y cultivos. Muchas familias viven en zonas de riesgo. Prevenir cuesta menos que atender la emergencia.",
+   "problema_ninos": "A veces llueve tanto que el río se crece o la montaña se derrumba. El alcalde puede avisar a tiempo, hacer obras para proteger y ayudar a las familias a vivir en lugares seguros.",
+   "indicadores": [
+    "emergencias_ungrd_2025",
+    "eventos_naturales_ungrd_2025"
+   ],
+   "opciones": [
+    {
+     "opcion": "Plan municipal de gestión del riesgo actualizado",
+     "descripcion": "Identificar amenazas y preparar la respuesta.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor preparación."
+    },
+    {
+     "opcion": "Sistema de alertas tempranas",
+     "descripcion": "Monitoreo de ríos y lluvias con alarmas comunitarias.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 400000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos víctimas."
+    },
+    {
+     "opcion": "Obras de mitigación",
+     "descripcion": "Muros, drenajes, estabilización de laderas y limpieza de cauces.",
+     "costo_estimado_cop": {
+      "min": 300000000,
+      "max": 4000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos daños."
+    },
+    {
+     "opcion": "Reubicación de familias en alto riesgo",
+     "descripcion": "Vivienda nueva para familias en zonas no mitigables.",
+     "costo_estimado_cop": {
+      "min": 500000000,
+      "max": 6000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Familias fuera de peligro."
+    },
+    {
+     "opcion": "Guardianes comunitarios y reforestación",
+     "descripcion": "Comunidades que cuidan laderas y cuencas.",
+     "costo_estimado_cop": {
+      "min": 40000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Prevención y empleo local."
+    },
+    {
+     "opcion": "Fortalecer bomberos y defensa civil",
+     "descripcion": "Dotación y capacitación.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor respuesta."
+    }
+   ],
+   "actores": [
+    "Consejo Municipal de Gestión del Riesgo",
+    "Oficina de gestión del riesgo",
+    "Bomberos",
+    "Defensa Civil",
+    "Cruz Roja",
+    "CAR",
+    "UNGRD",
+    "Secretaría de Planeación"
+   ],
+   "marco_legal": [
+    "Ley 1523 de 2012 (Política Nacional de Gestión del Riesgo de Desastres)",
+    "Ley 388 de 1997 (ordenamiento territorial)",
+    "Ley 1931 de 2018 (cambio climático)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Manizales",
+     "caso": "Modelo de gestión del riesgo y Guardianas de la Ladera",
+     "resultado": "La ONU certificó a Manizales como Nodo de Resiliencia de Making Cities Resilient 2030 (2026). La alcaldía reporta una reducción cercana al 87 % de las zonas de alto riesgo por movimientos en masa y ningún fallecido por movimientos en masa entre 2024 y lo corrido de 2026.",
+     "url": "https://centrodeinformacion.manizales.gov.co/manizales-convirtio-la-gestion-del-riesgo-en-un-escudo-para-protege"
+    },
+    {
+     "lugar": "Manizales",
+     "caso": "Certificación de la ONU",
+     "resultado": "La Oficina de la ONU para la Reducción del Riesgo de Desastres destacó su sistema de alerta multiamenaza y más de 1.000 obras de mitigación.",
+     "url": "https://colombiaone.com/2026/02/20/colombia-manizales-un-resilience-node-certification"
+    }
+   ]
+  },
+  {
+   "id": "salud_mental_drogas",
+   "titulo": "Salud mental y consumo de sustancias",
+   "problema": "La depresión, la ansiedad, el suicidio y el consumo problemático de alcohol y drogas afectan a jóvenes y familias. Muchas veces no hay atención cercana ni se habla del tema por pena.",
+   "problema_ninos": "A veces las personas se sienten muy tristes o preocupadas durante mucho tiempo. Pedir ayuda está bien. El alcalde puede hacer que haya personas que escuchen y ayuden.",
+   "indicadores": [],
+   "nota_indicadores": "No se encontró un indicador municipal limpio de salud mental o consumo de sustancias en esta ronda. Se puede usar como contexto tasa_violencia_interpersonal_terridata_2025.",
+   "opciones": [
+    {
+     "opcion": "Línea de escucha y centros de escucha",
+     "descripcion": "Atención emocional comunitaria y orientación.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Detección temprana."
+    },
+    {
+     "opcion": "Equipos de salud mental en atención primaria",
+     "descripcion": "Psicólogos en centros de salud y colegios.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más personas atendidas."
+    },
+    {
+     "opcion": "Prevención en colegios",
+     "descripcion": "Habilidades para la vida y prevención del consumo.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos inicio temprano de consumo."
+    },
+    {
+     "opcion": "Zonas de Orientación Escolar y universitaria",
+     "descripcion": "Espacios de escucha dentro de instituciones educativas.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 120000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Acompañamiento a estudiantes."
+    },
+    {
+     "opcion": "Deporte, arte y cultura para jóvenes",
+     "descripcion": "Uso del tiempo libre como factor protector.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Bienestar juvenil."
+    }
+   ],
+   "actores": [
+    "Secretaría de Salud",
+    "Hospital o ESE",
+    "EPS",
+    "Secretaría de Educación",
+    "ICBF",
+    "Comisaría de Familia",
+    "Organizaciones juveniles"
+   ],
+   "marco_legal": [
+    "Ley 1616 de 2013 (salud mental)",
+    "Ley 1566 de 2012 (atención al consumo de sustancias psicoactivas)",
+    "Ley 1620 de 2013 (convivencia escolar)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Bogotá",
+     "caso": "Centros de Escucha y Línea 106",
+     "resultado": "La Secretaría Distrital de Salud describe los Centros de Escucha y la Línea 106 como dispositivos comunitarios que ofrecen apoyo emocional y orientación en salud mental mediante la escucha activa.",
+     "url": "https://bogota.gov.co/mi-ciudad/salud/prevencion-de-la-salud-mental-bogota-te-escucha-conoce-atencion-2025"
+    }
+   ]
+  },
+  {
+   "id": "catastro_finanzas",
+   "titulo": "Catastro y finanzas municipales",
+   "problema": "Si el catastro está desactualizado, el municipio cobra menos impuesto predial y tiene menos plata para obras. Actualizarlo aumenta los ingresos, pero puede molestar a quienes pagan más.",
+   "problema_ninos": "El municipio recibe dinero de los impuestos de las casas y los terrenos. Con ese dinero arregla calles, escuelas y parques. Si la lista de predios está vieja, se recoge menos dinero.",
+   "indicadores": [
+    "estado_catastro_urbano_2024",
+    "estado_catastro_rural_2024",
+    "predial_per_capita_2024"
+   ],
+   "opciones": [
+    {
+     "opcion": "Actualización catastral",
+     "descripcion": "Actualizar avalúos y predios con el gestor catastral.",
+     "costo_estimado_cop": {
+      "min": 300000000,
+      "max": 2500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más recaudo predial a mediano plazo; baja aprobación al inicio."
+    },
+    {
+     "opcion": "Cobro persuasivo y acuerdos de pago",
+     "descripcion": "Facilidades de pago para deudores.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 100000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más recaudo sin subir tarifas."
+    },
+    {
+     "opcion": "Cultura tributaria",
+     "descripcion": "Explicar en qué se invierten los impuestos y rifas o incentivos.",
+     "costo_estimado_cop": {
+      "min": 10000000,
+      "max": 80000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más pago voluntario."
+    },
+    {
+     "opcion": "Fiscalización de industria y comercio",
+     "descripcion": "Revisar grandes contribuyentes.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más ingresos propios."
+    },
+    {
+     "opcion": "Presupuesto participativo",
+     "descripcion": "Que la comunidad decida parte de la inversión.",
+     "costo_estimado_cop": {
+      "min": 10000000,
+      "max": 60000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más confianza en el pago."
+    }
+   ],
+   "actores": [
+    "Secretaría de Hacienda",
+    "Gestor catastral (IGAC u otro)",
+    "Concejo Municipal",
+    "DNP"
+   ],
+   "marco_legal": [
+    "Ley 14 de 1983 (impuesto predial)",
+    "Ley 44 de 1990",
+    "Ley 1955 de 2019 (catastro multipropósito)",
+    "Ley 2294 de 2023 (Plan Nacional de Desarrollo 2022-2026)",
+    "Ley 617 de 2000 (límites de gasto)"
+   ],
+   "casos_exito": [],
+   "nota_casos": "No se incluyó un caso de éxito verificado de actualización catastral municipal en esta ronda."
+  },
+  {
+   "id": "victimas_pdet",
+   "titulo": "Víctimas del conflicto, PDET y paz",
+   "problema": "Millones de personas fueron víctimas del conflicto armado. Los municipios deben atenderlas, repararlas y, en los 170 municipios PDET, cerrar brechas de vías, salud, educación y tierras.",
+   "problema_ninos": "En Colombia hubo muchos años de guerra y algunas familias tuvieron que dejar sus casas. El alcalde debe ayudarlas y trabajar para que haya paz en el territorio.",
+   "indicadores": [
+    "pdet",
+    "pdet_subregion",
+    "zomac",
+    "victimas_ubicadas_2025",
+    "victimas_desplazamiento_ubicadas_2025",
+    "victimas_por_ocurrencia_2025",
+    "categoria_iica_2023"
+   ],
+   "opciones": [
+    {
+     "opcion": "Centro de atención a víctimas",
+     "descripcion": "Orientación, ayuda humanitaria y acompañamiento.",
+     "costo_estimado_cop": {
+      "min": 50000000,
+      "max": 300000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor atención."
+    },
+    {
+     "opcion": "Proyectos productivos para víctimas",
+     "descripcion": "Apoyo a emprendimientos y empleo rural.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Más ingresos y reparación."
+    },
+    {
+     "opcion": "Obras PDET priorizadas por la comunidad",
+     "descripcion": "Vías terciarias, escuelas y puestos de salud priorizados en los PATR.",
+     "costo_estimado_cop": {
+      "min": 500000000,
+      "max": 8000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Cierre de brechas rurales."
+    },
+    {
+     "opcion": "Memoria y reconciliación",
+     "descripcion": "Actos de memoria, museos y encuentros comunitarios.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 150000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Cohesión social."
+    },
+    {
+     "opcion": "Apoyo a la restitución y formalización de tierras",
+     "descripcion": "Acompañar procesos con la Unidad de Restitución y la ANT.",
+     "costo_estimado_cop": {
+      "min": 30000000,
+      "max": 200000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Seguridad jurídica rural."
+    }
+   ],
+   "actores": [
+    "Unidad para las Víctimas",
+    "Agencia de Renovación del Territorio",
+    "Personería",
+    "Enlace municipal de víctimas",
+    "Agencia Nacional de Tierras",
+    "Unidad de Restitución de Tierras",
+    "Organizaciones de víctimas"
+   ],
+   "marco_legal": [
+    "Ley 1448 de 2011 (víctimas y restitución de tierras)",
+    "Decreto Ley 893 de 2017 (PDET)",
+    "Decreto 1650 de 2017 (ZOMAC)",
+    "Ley 2078 de 2021 (prórroga de la Ley 1448)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Magdalena Medio",
+     "caso": "Programa de Desarrollo y Paz del Magdalena Medio (apoyado por el Banco Mundial)",
+     "resultado": "La evaluación independiente del Banco Mundial (IEG) calificó el resultado del proyecto como Moderadamente Satisfactorio; fue un programa de desarrollo y paz de base comunitaria en una región muy afectada por el conflicto.",
+     "url": "https://documents1.worldbank.org/curated/en/875351533645481102/pdf/127212-PPAR-P051306-P166612.pdf"
+    }
+   ]
+  },
+  {
+   "id": "movilidad",
+   "titulo": "Movilidad y seguridad vial",
+   "problema": "Las motos son el medio de transporte más común en muchos municipios, y los accidentes de tránsito dejan muchos muertos y heridos. También hay problemas de andenes, transporte público y congestión.",
+   "problema_ninos": "En las calles andan carros, motos, bicicletas y personas caminando. Usar casco y cruzar con cuidado salva vidas. El alcalde puede poner señales, semáforos y andenes seguros.",
+   "indicadores": [],
+   "nota_indicadores": "No se incluyó un indicador municipal de siniestralidad vial en esta ronda.",
+   "opciones": [
+    {
+     "opcion": "Campañas de casco y cultura vial",
+     "descripcion": "Educación y control para motociclistas y peatones.",
+     "costo_estimado_cop": {
+      "min": 20000000,
+      "max": 120000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos muertes y lesiones."
+    },
+    {
+     "opcion": "Señalización, semáforos y reductores",
+     "descripcion": "Infraestructura en puntos críticos.",
+     "costo_estimado_cop": {
+      "min": 80000000,
+      "max": 600000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos accidentes."
+    },
+    {
+     "opcion": "Andenes y ciclorrutas",
+     "descripcion": "Espacio seguro para peatones y ciclistas.",
+     "costo_estimado_cop": {
+      "min": 200000000,
+      "max": 2000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Movilidad segura y sostenible."
+    },
+    {
+     "opcion": "Transporte público organizado",
+     "descripcion": "Rutas formales y regulación del mototaxismo.",
+     "costo_estimado_cop": {
+      "min": 100000000,
+      "max": 1500000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Menos informalidad y accidentes."
+    },
+    {
+     "opcion": "Mejoramiento de vías urbanas y rurales",
+     "descripcion": "Pavimento y mantenimiento.",
+     "costo_estimado_cop": {
+      "min": 300000000,
+      "max": 5000000000,
+      "nota": "Rango estimado para el juego, no es una cifra oficial"
+     },
+     "efecto_esperado_en_el_juego": "Mejor conectividad."
+    }
+   ],
+   "actores": [
+    "Secretaría de Tránsito y Transporte",
+    "Agencia Nacional de Seguridad Vial",
+    "Policía de Tránsito",
+    "Secretaría de Planeación",
+    "Transportadores"
+   ],
+   "marco_legal": [
+    "Ley 769 de 2002 (Código Nacional de Tránsito)",
+    "Ley 1702 de 2013 (Agencia Nacional de Seguridad Vial)",
+    "Ley 1503 de 2011 (seguridad vial y hábitos seguros)"
+   ],
+   "casos_exito": [
+    {
+     "lugar": "Medellín",
+     "caso": "Metrocable",
+     "resultado": "El sistema de cable conectó barrios aislados de bajos ingresos con el centro desde 2004, acompañado de inversión en infraestructura barrial; el estudio de Cerdá y Morenoff (2012) encontró mayor reducción de homicidios en los barrios intervenidos.",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3353133/"
+    }
+   ]
+  }
+ ]
+}

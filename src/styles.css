@@ -65,6 +65,17 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .first-decision .choice-row button, .comeback-banner .choice-row button { min-height: 44px; }
 .whatsapp-share { margin: 12px 0; }
 .mini-test .choice-row button { min-height: 44px; }
+.challenge-grid { display: grid; gap: 8px; }
+.indicator-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.indicator-list li { background: var(--card); border-radius: 12px; padding: 10px; display: grid; gap: 4px; }
+.desafio-mapa { display: flex; align-items: end; gap: 8px; min-height: 140px; margin: 12px 0; }
+.desafio-mapa button { flex: 1; background: #3f2a1d; color: var(--ink); border: 1px solid var(--line); border-radius: 10px 10px 4px 4px; display: grid; align-content: end; }
+.desafio-mapa button.on { background: #1d4d3a; border-color: var(--gold); }
+.desafio-barrios { display: flex; align-items: end; gap: 8px; min-height: 110px; margin: 8px 0 12px; }
+.desafio-barrios i { flex: 1; display: grid; align-items: end; background: #245c45; border-radius: 8px 8px 2px 2px; font-style: normal; }
+.desafio-barrios span { font-size: 11px; padding: 4px; }
+.ruta-violencia { border: 1px solid #f8fafc; border-radius: 12px; padding: 12px; margin: 12px 0; background: #1a1020; }
+.ruta-violencia ul { margin: 8px 0 0; padding-left: 18px; }
 .emergency-launch { width: 100%; margin-bottom: 8px; }
 .cta-gold, .cta-ghost, .primary, .ghost, .chip, .choice-row button, .project-grid button, .tree button, .results button, .feature, .mode-toggle button {
   border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 10px 14px;
