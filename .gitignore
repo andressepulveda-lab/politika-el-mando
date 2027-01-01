@@ -4,3 +4,4 @@ data/raw
 .DS_Store
 *.local
 public/data/play
+public/__cursor/assets

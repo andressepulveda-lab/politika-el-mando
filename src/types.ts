@@ -376,6 +376,7 @@ export interface GameState {
   rescueDebt?: number;
   synergyOn?: boolean;
   scoreTrail?: number[];
+  pueblo?: import("./game/pueblo").PuebloState | null;
 }
 
 export type EmergencyStep = "detectar" | "disenar" | "revisar" | "impacto" | "responder" | "informe";

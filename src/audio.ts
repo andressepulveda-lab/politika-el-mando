@@ -1,6 +1,6 @@
 const KEY = "politika-audio-v1";
 
-type Sound = "click" | "gavel" | "medal" | "crisis" | "seal" | "harvest" | "build";
+type Sound = "click" | "gavel" | "medal" | "crisis" | "seal" | "harvest" | "build" | "fiesta" | "salto" | "obra";
 
 type RegionMusic = "andino" | "cafetero" | "caribe" | "pacifico" | "llano" | "amazonia" | "ciudad";
 
@@ -131,6 +131,23 @@ export function playSound(kind: Sound) {
     if (kind === "harvest") {
       tone(audio, 660, now, 0.08, "triangle", 0.045);
       tone(audio, 990, now + 0.07, 0.12, "sine", 0.035);
+      return;
+    }
+    if (kind === "fiesta") {
+      tone(audio, 392, now, 0.1, "triangle", 0.04);
+      tone(audio, 523, now + 0.1, 0.12, "triangle", 0.04);
+      tone(audio, 659, now + 0.22, 0.16, "sine", 0.035);
+      return;
+    }
+    if (kind === "salto") {
+      tone(audio, 880, now, 0.07, "sine", 0.04);
+      tone(audio, 1174, now + 0.06, 0.1, "triangle", 0.03);
+      return;
+    }
+    if (kind === "obra") {
+      tone(audio, 523, now, 0.1, "triangle", 0.045);
+      tone(audio, 659, now + 0.1, 0.12, "triangle", 0.04);
+      tone(audio, 784, now + 0.22, 0.18, "sine", 0.04);
       return;
     }
     if (kind === "build") {

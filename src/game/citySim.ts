@@ -2,6 +2,7 @@ import type { GameState, Project, ProjectKind, Territory } from "../types";
 import { PROJECTS } from "./content";
 import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { metersBetween, type UrbanMap } from "./osmUrban";
+import { nearWater } from "./waterNear";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
 export type CityStage = "cerramiento" | "maquinaria" | "estructura" | "apertura" | "parada";
@@ -37,6 +38,8 @@ export interface CityWork {
   risk: boolean;
   beforeHouses: number;
   beforeClosed: number;
+  openedQuarter?: number;
+  celebrated?: boolean;
 }
 
 export interface CityState {
@@ -69,8 +72,7 @@ export const STAGE_LABEL: Record<CityStage, string> = {
 const SECTOR_NAMES = ["Centro", "La Estación", "El Río", "San José", "La Esperanza", "Villa Nueva"];
 
 export function soilAt(map: UrbanMap, lat: number, lng: number): SoilBand {
-  const nearWater = map.waters.some((water) => water.coords.some(([wlng, wlat]) => metersBetween({ lat, lng }, { lat: wlat, lng: wlng }) < 90));
-  if (nearWater) return "proteccion";
+  if (nearWater(map, lat, lng, 90, "any")) return "proteccion";
   const d = metersBetween(map.center, { lat, lng });
   if (d < map.radiusM * 0.28) return "urbano";
   if (d < map.radiusM * 0.48) return "expansion";
@@ -156,7 +158,15 @@ export function neighborVoice(state: GameState, sector: CitySector): string {
 
 export function layerNote(layer: CityLayer, map: UrbanMap): string {
   const when = map.osmTimestamp ?? map.fetchedAt;
-  if (layer === "ciudad") return `Vías, ríos, colegios y hospitales: OSM ${when}. Edificios ${map.buildingsApprox ? "aproximados: OSM no trajo huellas suficientes" : `huellas OSM (${map.buildings.length}${map.buildingsTruncated ? ` de ${map.buildingsFound}` : ""})`}. Barrios ${map.places.length >= 3 ? "nombres OSM" : "sectores aproximados"}. Centro ${map.centerSource === "osm" ? "urbano OSM; la cabecera DANE queda aparte" : "cabecera DANE"}.`;
+  if (layer === "ciudad") {
+    const counts = map.footprints;
+    const huellas = map.buildingsApprox
+      ? "casas aproximadas solo donde no hubo huella OSM ni satelital"
+      : counts
+        ? `huellas OSM ${counts.osm}, Google Open Buildings ${counts.google}, Microsoft ${counts.microsoft}`
+        : `huellas OSM (${map.buildings.length}${map.buildingsTruncated ? ` de ${map.buildingsFound}` : ""})`;
+    return `Vías, ríos, colegios y hospitales: OSM ${when}. Edificios: ${huellas}. Google Open Buildings v3, CC BY 4.0 / ODbL. Microsoft Building Footprints, CDLA Permissive 2.0. Barrios ${map.places.length >= 3 ? "nombres OSM" : "sectores aproximados"}. Centro ${map.centerSource === "osm" ? "urbano OSM; la cabecera DANE queda aparte" : "cabecera DANE"}.`;
+  }
   if (layer === "suelo") return "Zonas urbano, expansión, rural y protección: modelo del mandato alineado al POT. No es el plano oficial IGAC predio a predio.";
   if (layer === "riesgo") return `Riesgo junto a ríos OSM (${when}) y suelo de protección del juego. La mancha de inundación es simulada.`;
   return "La capa pinta el indicador simulado del trimestre sobre barrios reales o aproximados. No es un censo DANE por barrio.";
@@ -300,10 +310,17 @@ export function tickCity(state: GameState) {
       continue;
     }
     if (!project) {
-      if (work.stage !== "apertura" && work.stage !== "parada") work.stage = NEXT_STAGE[work.stage];
+      if (work.stage !== "apertura" && work.stage !== "parada") {
+        const nextStage = NEXT_STAGE[work.stage];
+        if (nextStage === "apertura") work.openedQuarter = state.quarter;
+        work.stage = nextStage;
+      }
       continue;
     }
-    if (project.stage === "terminada") work.stage = "apertura";
+    if (project.stage === "terminada") {
+      if (work.stage !== "apertura") work.openedQuarter = state.quarter;
+      work.stage = "apertura";
+    }
     else if (project.progress >= 52) work.stage = "estructura";
     else if (project.progress >= 28) work.stage = "maquinaria";
     else work.stage = "cerramiento";

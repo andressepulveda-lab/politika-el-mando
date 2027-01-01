@@ -12,7 +12,7 @@ export interface CityHandle {
   capture: () => string | null;
   dropAt: (clientX: number, clientY: number) => { lat: number; lng: number } | null;
   zoomBy: (delta: number) => void;
-  lookAt: (lat: number, lng: number) => void;
+  lookAt: (lat: number, lng: number, zoom?: number) => void;
 }
 
 interface Camera {
@@ -92,8 +92,16 @@ export const CityCanvas = forwardRef<CityHandle, {
   drawTool?: TraceKind | null;
   kid?: boolean;
   population?: number;
+  live?: {
+    festival?: { lat: number; lng: number; choice: "banos" | "seguridad" | "pasar" | null } | null;
+    crop?: string | null;
+    alert?: { tipo: string; left: number; evacuated: string[] } | null;
+    paramo?: boolean;
+    celebrate?: boolean;
+    sectors?: { id: string; lat: number; lng: number; name: string }[];
+  } | null;
   onTap?: (point: { lat: number; lng: number }) => void;
-  onInspect?: (hit: { lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean }) => void;
+  onInspect?: (hit: { lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean }) => void;
   onTrace?: (points: { lat: number; lng: number }[]) => void;
   onRoad?: (point: { lat: number; lng: number }) => void;
   onSchool?: (school: UrbanMap["pois"][number]) => void;
@@ -119,6 +127,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   drawTool = null,
   kid = false,
   population = 0,
+  live = null,
   onTap,
   onInspect,
   onTrace,
@@ -154,6 +163,8 @@ export const CityCanvas = forwardRef<CityHandle, {
   const speedRef = useRef(speed);
   const drawToolRef = useRef(drawTool);
   const kidRef = useRef(kid);
+  const liveRef = useRef(live);
+  const alertOriginRef = useRef<{ lat: number; lng: number } | null>(null);
   const traceRef = useRef<{ lat: number; lng: number }[]>([]);
   const onTraceRef = useRef(onTrace);
   const onInspectRef = useRef(onInspect);
@@ -166,6 +177,8 @@ export const CityCanvas = forwardRef<CityHandle, {
   speedRef.current = speed;
   drawToolRef.current = drawTool;
   kidRef.current = kid;
+  liveRef.current = live;
+  if (alertOriginRef.current && mapRef.current !== map) alertOriginRef.current = null;
   onTraceRef.current = onTrace;
   onInspectRef.current = onInspect;
 
@@ -173,6 +186,7 @@ export const CityCanvas = forwardRef<CityHandle, {
     let cancel = false;
     const climate = climateFor(map.divipola);
     const coastal = map.waters.some((water) => water.waterway === "coastline" || water.waterway === "bay");
+    void climate;
     loadLandmarks(map.divipola).then((marks) => {
       if (!cancel) {
         landmarkRef.current = marks;
@@ -193,7 +207,7 @@ export const CityCanvas = forwardRef<CityHandle, {
     return () => {
       cancel = true;
     };
-  }, [map.divipola, map.waters]);
+  }, [map.divipola, map.waters, climateFor(map.divipola)]);
 
   const toLatLng = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -245,7 +259,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       cam.current.y *= factor;
       cam.current.zoom = next;
     },
-    lookAt: (lat: number, lng: number) => {
+    lookAt: (lat: number, lng: number, zoom?: number) => {
       const canvas = canvasRef.current;
       const current = mapRef.current;
       if (!canvas) return;
@@ -257,6 +271,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       const py = (x + y) * 0.5 * s;
       const viewH = canvas.getBoundingClientRect().height || 640;
       const cityY = viewH * 0.1 + (viewH * 0.9) * 0.5;
+      cam.current.zoom = zoom ?? Math.max(cam.current.zoom, 1.16);
       cam.current.x = -px * cam.current.zoom;
       cam.current.y = cityY - viewH / 2 - py * cam.current.zoom;
     },
@@ -264,7 +279,7 @@ export const CityCanvas = forwardRef<CityHandle, {
 
   useEffect(() => {
     sceneRef.current = buildScene(map, city, population);
-  }, [map, city, population]);
+  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, population]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -307,7 +322,7 @@ export const CityCanvas = forwardRef<CityHandle, {
     const frameKey = `${map.divipola}:${focusRisk && crisis ? `risk:${crisis.kind}:${crisis.riskLat.toFixed(5)}:${crisis.riskLng.toFixed(5)}` : "core"}`;
     const frameCamera = () => {
     if (framed.current !== frameKey) {
-      const scene = sceneRef.current ?? buildScene(map, city, population);
+      const scene = sceneRef.current ?? buildScene(map, cityRef.current, population);
       sceneRef.current = scene;
       const town = scene.civic ?? scene.focus;
       const mobileFrame = (canvas.getBoundingClientRect().width || 800) < 520;
@@ -515,10 +530,14 @@ export const CityCanvas = forwardRef<CityHandle, {
       const scene = sceneRef.current;
       canvas.dataset.built = String(scene?.buildings.length ?? 0);
       canvas.dataset.osm = String(map.buildings.length);
+      canvas.dataset.google = String(map.footprints?.google ?? 0);
+      canvas.dataset.microsoft = String(map.footprints?.microsoft ?? 0);
+      canvas.dataset.osmFoot = String(map.footprints?.osm ?? map.buildings.filter((building) => !building.source || building.source === "osm").length);
       canvas.dataset.paint = paintRef.current ? "1" : "0";
       canvas.dataset.cam = `${cam.current.x.toFixed(2)},${cam.current.y.toFixed(2)},${cam.current.zoom.toFixed(3)},${fitRef.current.toFixed(4)}`;
       canvas.dataset.origin = `${map.center.lat},${map.center.lng}`;
       canvas.dataset.fill = String(scene?.buildings.filter((item) => item.approx).length ?? 0);
+      canvas.dataset.centro = String(scene?.buildings.filter((item) => !item.approx && metersBetween(item, map.center) < 280).length ?? 0);
       const cacheId = [
         cam.current.x.toFixed(1),
         cam.current.y.toFixed(1),
@@ -651,7 +670,99 @@ export const CityCanvas = forwardRef<CityHandle, {
           ctx.font = "11px IBM Plex Sans, sans-serif";
           ctx.fillText("Toca la iglesia o un barrio", p.x - 70, p.y - 64 + bob);
         }
+        const live = liveRef.current;
+        if (live?.crop) {
+          const tone = live.crop === "cafe" ? "#3f6b32" : live.crop === "cana" ? "#7ea33a" : live.crop === "ganaderia" ? "#c4b07a" : live.crop === "arroz" ? "#d6c36a" : "#6f8f3e";
+          for (let i = 0; i < 7; i++) {
+            const ang = (i / 7) * Math.PI * 2;
+            const lat = map.center.lat + Math.sin(ang) * 0.0042;
+            const lng = map.center.lng + Math.cos(ang) * 0.0048;
+            const p = project(lat, lng);
+            ctx.fillStyle = tone;
+            ctx.globalAlpha = 0.55;
+            ctx.fillRect(p.x - 16, p.y - 8, 32, 16);
+            ctx.globalAlpha = 1;
+          }
+        }
+        if (live?.festival) {
+          const plaza = live.festival;
+          if (plaza.choice === "pasar") {
+            for (let i = 0; i < 9; i++) {
+              const ang = (i / 9) * Math.PI * 2;
+              const p = project(plaza.lat + Math.sin(ang) * 0.00028, plaza.lng + Math.cos(ang) * 0.00028);
+              ctx.fillStyle = "#6b4f2a";
+              ctx.fillRect(p.x - 4, p.y - 3, 8, 5);
+            }
+          } else {
+            for (let i = 0; i < 18; i++) {
+              const ang = (i / 18) * Math.PI * 2 + tick.current / 1800;
+              const p = project(plaza.lat + Math.sin(ang) * 0.00038, plaza.lng + Math.cos(ang) * 0.00038);
+              ctx.fillStyle = i % 2 ? "#f4d27a" : "#f7f1e4";
+              ctx.beginPath();
+              ctx.arc(p.x, p.y - 8, 6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            const note = project(plaza.lat, plaza.lng);
+            ctx.fillStyle = "#7c2d12";
+            ctx.font = "22px IBM Plex Sans, sans-serif";
+            ctx.fillText("♪", note.x + 14, note.y - 24 - Math.sin(tick.current / 240) * 6);
+            ctx.fillText("♪", note.x - 22, note.y - 16 - Math.cos(tick.current / 260) * 5);
+          }
+        }
+        if (live?.alert) {
+          if (!alertOriginRef.current) {
+            let best = Infinity;
+            let lat = map.center.lat;
+            let lng = map.center.lng;
+            for (const water of map.waters) {
+              for (const coord of water.coords) {
+                const d = metersBetween({ lat: coord[1], lng: coord[0] }, map.center);
+                if (d < best) {
+                  best = d;
+                  lat = coord[1];
+                  lng = coord[0];
+                }
+              }
+            }
+            alertOriginRef.current = { lat, lng };
+          }
+          const front = live.alert.tipo === "sequia" ? 0.28 : Math.max(0.18, (16 - live.alert.left) / 16);
+          const lat = alertOriginRef.current.lat;
+          const lng = alertOriginRef.current.lng;
+          const p = project(lat, lng);
+          const radius = 70 + front * 280;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = live.alert.tipo === "sequia" ? "rgba(196, 154, 74, 0.5)" : live.alert.tipo === "inundacion" ? "rgba(37, 99, 168, 0.58)" : "rgba(120, 78, 42, 0.58)";
+          ctx.fill();
+          ctx.strokeStyle = live.alert.tipo === "inundacion" ? "rgba(224, 242, 254, 0.95)" : "rgba(254, 243, 199, 0.95)";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(24, radius - 28), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "700 14px IBM Plex Sans, sans-serif";
+          ctx.fillText(live.alert.tipo === "inundacion" ? "Agua" : live.alert.tipo === "sequia" ? "Polvo" : "Lodo", p.x - 16, p.y - radius - 8);
+          for (const sector of live.sectors ?? []) {
+            const s = project(sector.lat, sector.lng);
+            const safe = live.alert.evacuated.includes(sector.id);
+            ctx.strokeStyle = safe ? "#86efac" : "#fde68a";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, safe ? 20 : 14, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
+        if (live?.celebrate) {
+          for (let i = 0; i < 14; i++) {
+            const x = (w * ((i * 47) % 100)) / 100;
+            const y = 36 + ((tick.current / 8 + i * 28) % Math.max(80, h * 0.45));
+            ctx.fillStyle = i % 2 ? "#facc15" : "#f8fafc";
+            ctx.fillRect(x, y, 5, 9);
+          }
+        }
         if (!dark && !flood) {
           ctx.fillStyle = "rgba(255, 248, 240, 0.3)";
           for (let i = 0; i < 3; i++) {
@@ -667,6 +778,10 @@ export const CityCanvas = forwardRef<CityHandle, {
         fogLive.addColorStop(1, dark ? "rgba(6, 12, 22, 0.42)" : flood ? "rgba(40, 52, 64, 0.26)" : "rgba(120, 72, 32, 0.18)");
         ctx.fillStyle = fogLive;
         ctx.fillRect(0, 0, w, h);
+        if (liveRef.current?.paramo) {
+          ctx.fillStyle = "rgba(236, 242, 246, 0.28)";
+          ctx.fillRect(0, 0, w, h);
+        }
         if (!dark && !flood) {
           const dusk = ctx.createLinearGradient(0, 0, 0, h);
           dusk.addColorStop(0, "rgba(255, 142, 48, 0.28)");
@@ -884,6 +999,7 @@ export const CityCanvas = forwardRef<CityHandle, {
         const marks = landmarkRef.current;
         if (marks.length && zoom > 0.7) {
           for (const mark of marks) {
+            if (mark.id === "cartago-peada") continue;
             const p = project(mark.lat, mark.lng);
             if (!visible(p.x, p.y)) continue;
             const size = Math.max(36, mark.spanM * ppm * 1.45);
@@ -1033,7 +1149,8 @@ export const CityCanvas = forwardRef<CityHandle, {
           }
         }
         const shoreClimate = climateFor(map.divipola);
-        if ((shoreClimate === "costa" || shoreClimate === "pacifico") && paintRef.current?.boats.length) {
+        const riverTown = map.waters.some((water) => water.waterway === "river" || water.waterway === "coastline" || water.waterway === "water");
+        if ((shoreClimate === "costa" || shoreClimate === "pacifico" || riverTown) && paintRef.current?.boats.length) {
           const river = map.waters.find((water) => water.waterway === "coastline" || water.waterway === "river" || water.waterway === "water") ?? map.waters[0];
           if (river) {
             for (let i = 0; i < Math.min(3, river.coords.length); i += 1) {
@@ -1309,7 +1426,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", onResize);
     };
-  }, [map, city, night, rain, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
+  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, rain, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
 
   return (
     <canvas
@@ -1384,7 +1501,8 @@ export const CityCanvas = forwardRef<CityHandle, {
           .filter((poi) => poi.name && metersBetween(poi, point) < 26)
           .sort((a, b) => metersBetween(a, point) - metersBetween(b, point))[0];
         if (mark && mark.d < 42) {
-          onInspectRef.current?.({ lat: mark.item.lat, lng: mark.item.lng, kind: "church", id: mark.item.id, name: mark.item.name, levels: 2, approx: false });
+          const peada = mark.item.id === "cartago-peada";
+          onInspectRef.current?.({ lat: mark.item.lat, lng: mark.item.lng, kind: peada ? "tower" : "church", id: mark.item.id, name: mark.item.name, levels: peada ? 9 : 2, approx: false, heightEstimated: peada });
         } else if (namedPoi) {
           const kind = namedPoi.kind === "hospital" || namedPoi.kind === "clinic" ? "hospital"
             : namedPoi.kind === "school" ? "school"
@@ -1409,7 +1527,7 @@ export const CityCanvas = forwardRef<CityHandle, {
               best = building;
             }
           }
-          if (best) onInspectRef.current?.({ lat: best.lat, lng: best.lng, kind: best.kind, id: best.id, name: best.name, levels: best.levels, approx: best.approx });
+          if (best) onInspectRef.current?.({ lat: best.lat, lng: best.lng, kind: best.kind, id: best.id, name: best.name, levels: best.levels, approx: best.approx, source: best.source, heightEstimated: best.heightEstimated });
         }
         const poi = [...map.pois].sort((a, b) => metersBetween(a, point) - metersBetween(b, point))[0];
         if (poi && metersBetween(poi, point) < 90) {

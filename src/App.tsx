@@ -18,6 +18,7 @@ import { Term } from "./components/Term";
 import { UtilitiesBoard } from "./components/UtilitiesBoard";
 const EmergencyPilot = lazy(() => import("./components/EmergencyPilot").then((mod) => ({ default: mod.EmergencyPilot })));
 import { openEmergency } from "./game/emergency";
+import { neighborTable } from "./game/pueblo";
 import { loadCatalog, loadTerritory } from "./data";
 import { awardAlbum } from "./game/album";
 import { CABINET_LINES, kidFund, kidText, missionFor, modeLabel, WORK_KID } from "./game/ages";
@@ -417,6 +418,7 @@ function Game({
   const [audioOff, setAudioOff] = useState(() => isMuted());
   const [voteReady, setVoteReady] = useState(true);
   const [closeAsk, setCloseAsk] = useState(false);
+  const [vecinos, setVecinos] = useState<null | { quarter: number; score: number; approval: number }>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [crisisOpen, setCrisisOpen] = useState(false);
@@ -476,6 +478,9 @@ function Game({
     onGame(next);
     if (next.vote?.done && !game.vote?.done) playSound("gavel");
     else if (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || next.phase === "cabildo" && game.phase === "cierre") playSound("seal");
+    if (territory.kind === "municipio" && game.phase !== "cierre" && (next.quarter !== game.quarter || (next.phase === "fin" && game.phase !== "fin") || (next.phase === "cabildo" && game.phase !== "cabildo"))) {
+      setVecinos({ quarter: game.quarter, score: next.score, approval: next.indicators.aprobacion });
+    }
     else if (next.crisis && next.crisis !== game.crisis) playSound("crisis");
     else if (next.projects.length > game.projects.length) playSound("build");
     else playSound("click");
@@ -990,6 +995,14 @@ function Game({
           {game.phase !== "fin" && <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>{game.mode === "explorador" ? "Cerrar el turno" : "Cerrar Trimestre"}</button>}
         </div>
       )}
+      {vecinos && territory.kind === "municipio" && (
+        <div className="vecinos-modal" data-testid="vecinos-modal" role="dialog" aria-modal="true" aria-label="Contra los vecinos">
+          <div className="vecinos-card">
+            <VecinosCierre territory={territory} game={game} quarter={vecinos.quarter} score={vecinos.score} approval={vecinos.approval} />
+            <button className="primary" data-testid="vecinos-seguir" onClick={() => setVecinos(null)}>Seguir</button>
+          </div>
+        </div>
+      )}
       {closeAsk && (
         <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
           <div className="protect-card">
@@ -1175,6 +1188,7 @@ function PhaseCard({
       <h2>Ejecutar el trimestre</h2>
       <p>{game.mode === "explorador" ? "Al cerrar el turno ves qué cambió en el pueblo, en la plata y en la gente." : `La simulación mueve obras, caja, grupos e indicadores. ${territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}`}</p>
       <CashCloseBoard game={game} />
+      {territory.kind === "municipio" && <VecinosCierre territory={territory} game={game} />}
       <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
     </article>
@@ -1971,6 +1985,43 @@ function NavIcon({ id }: { id: Tab }) {
     <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden>
       <path d={path} fill="none" stroke="currentColor" strokeWidth="1.7" />
     </svg>
+  );
+}
+
+function VecinosCierre({ territory, game, quarter, score, approval }: { territory: Territory; game: GameState; quarter?: number; score?: number; approval?: number }) {
+  const [rows, setRows] = useState<ReturnType<typeof neighborTable>>([]);
+  const shownQuarter = quarter ?? game.quarter;
+  const shownScore = score ?? game.score;
+  const shownApproval = approval ?? game.indicators.aprobacion;
+  useEffect(() => {
+    let cancel = false;
+    loadCatalog().then((catalog) => {
+      if (cancel) return;
+      setRows(neighborTable(territory, catalog.territories, shownScore, shownApproval, shownQuarter));
+    }).catch(() => undefined);
+    return () => {
+      cancel = true;
+    };
+  }, [territory, shownScore, shownApproval, shownQuarter]);
+  if (!rows.length) return null;
+  const place = rows.findIndex((row) => row.you) + 1;
+  return (
+    <div data-testid="vecinos-cierre">
+      <p className="kicker">Contra los vecinos · puesto {place} de {rows.length}</p>
+      <table className="vecinos">
+        <thead><tr><th>Municipio</th><th>Marcador</th><th>Aprobación</th></tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className={row.you ? "you" : ""}>
+              <td>{row.name}{row.you ? " · usted" : ""}</td>
+              <td>{row.score}</td>
+              <td>{Math.round(row.approval)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="fine">El marcador de los vecinos es del juego, para picar la rivalidad. No es un ranking oficial.</p>
+    </div>
   );
 }
 

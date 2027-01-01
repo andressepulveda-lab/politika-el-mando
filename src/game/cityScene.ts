@@ -2,6 +2,7 @@ import type { CityState } from "./citySim";
 import type { SpriteKind } from "./citySprites";
 import { estimateHeightM } from "./cityMass";
 import { isDrivable, metersBetween, type UrbanMap } from "./osmUrban";
+import { nearWater } from "./waterNear";
 
 export interface SceneBuilding {
   id: string;
@@ -17,6 +18,8 @@ export interface SceneBuilding {
   name: string | null;
   use: UrbanMap["buildings"][number]["use"];
   approx?: boolean;
+  source?: "osm" | "google" | "microsoft";
+  heightEstimated?: boolean;
 }
 
 export interface SceneBlock {
@@ -66,7 +69,7 @@ function centroid(coords: [number, number][]) {
   };
 }
 
-function nearbyFootprints(map: UrbanMap, point: { lat: number; lng: number }, radius: number) {
+export function footprintsNear(map: UrbanMap, point: { lat: number; lng: number }, radius: number) {
   let n = 0;
   for (const building of map.buildings) {
     if (building.coords.length < 3) continue;
@@ -100,32 +103,38 @@ export function fabricPoint(map: UrbanMap) {
   return { lat: best.lat / best.n, lng: best.lng / best.n };
 }
 
-function distToWater(map: UrbanMap, lat: number, lng: number, openOnly: boolean) {
-  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
-  let best = Infinity;
-  for (const water of map.waters) {
-    if (openOnly && water.waterway !== "river" && water.waterway !== "canal" && water.waterway !== "coastline" && water.waterway !== "water") continue;
-    if (!openOnly && water.waterway === "drain") continue;
-    const coords = water.coords;
-    for (let i = 0; i < coords.length; i++) {
-      const ax = coords[i][0] * kx;
-      const ay = coords[i][1] * 110540;
-      const px = lng * kx;
-      const py = lat * 110540;
-      if (i === 0) {
-        best = Math.min(best, Math.hypot(px - ax, py - ay));
-        continue;
-      }
-      const bx = coords[i - 1][0] * kx;
-      const by = coords[i - 1][1] * 110540;
-      const dx = ax - bx;
-      const dy = ay - by;
-      const len = dx * dx + dy * dy;
-      const t = len > 0 ? Math.max(0, Math.min(1, ((px - bx) * dx + (py - by) * dy) / len)) : 0;
-      best = Math.min(best, Math.hypot(px - (bx + dx * t), py - (by + dy * t)));
-    }
-  }
-  return best;
+export function civicFocus(map: UrbanMap) {
+  const squares = map.pois.filter((poi) => poi.kind === "square");
+  const churches = map.pois.filter((poi) => poi.kind === "church");
+  const cathedral = [...churches]
+    .filter((poi) => /catedral|bas[ií]lica/i.test(poi.name) && metersBetween(poi, map.center) < 1800)
+    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const church = cathedral ?? [...churches]
+    .filter((poi) => metersBetween(poi, map.center) < 650)
+    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const plaza = church
+    ? [...squares].sort((a, b) => metersBetween(a, church) - metersBetween(b, church))[0]
+    : [...squares].sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const fabric = fabricPoint(map);
+  const fabricNear = footprintsNear(map, fabric, 260);
+  const churchNear = church ? footprintsNear(map, church, 260) : 0;
+  const largeCity = map.buildings.length > 2500;
+  const churchWins = Boolean(church) && (largeCity ? churchNear >= 16 : churchNear >= 3 || Boolean(cathedral));
+  const civicChurch = churchWins ? church : null;
+  const civicPlaza = civicChurch
+    ? [...squares].sort((a, b) => metersBetween(a, civicChurch) - metersBetween(b, civicChurch))[0]
+    : plaza;
+  const focus = civicChurch && civicPlaza && metersBetween(civicPlaza, civicChurch) < 240
+    ? { lat: civicPlaza.lat, lng: civicPlaza.lng }
+    : civicChurch
+      ? { lat: civicChurch.lat, lng: civicChurch.lng }
+      : fabricNear >= 10
+        ? fabric
+        : map.center;
+  const civic = civicChurch && metersBetween(civicChurch, focus) < 280
+    ? { lat: civicChurch.lat, lng: civicChurch.lng }
+    : focus;
+  return { focus, civic, fabric };
 }
 
 function roadHalf(highway: string) {
@@ -199,36 +208,7 @@ function offsetFromRoad(lat: number, hit: { point: RoadPoint; dist: number }, si
 export function buildScene(map: UrbanMap, city: CityState | null | undefined, population = 0) {
   void city;
   const buildings: SceneBuilding[] = [];
-  const squares = map.pois.filter((poi) => poi.kind === "square");
-  const churches = map.pois.filter((poi) => poi.kind === "church");
-  const cathedral = [...churches]
-    .filter((poi) => /catedral|bas[ií]lica/i.test(poi.name) && metersBetween(poi, map.center) < 1800)
-    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
-  const church = cathedral ?? [...churches]
-    .filter((poi) => metersBetween(poi, map.center) < 650)
-    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
-  const plaza = church
-    ? [...squares].sort((a, b) => metersBetween(a, church) - metersBetween(b, church))[0]
-    : [...squares].sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
-  const fabric = fabricPoint(map);
-  const fabricNear = nearbyFootprints(map, fabric, 260);
-  const churchNear = church ? nearbyFootprints(map, church, 260) : 0;
-  const largeCity = map.buildings.length > 2500;
-  const churchWins = Boolean(church) && (largeCity ? churchNear >= 16 : churchNear >= 3 || Boolean(cathedral));
-  const civicChurch = churchWins ? church : null;
-  const civicPlaza = civicChurch
-    ? [...squares].sort((a, b) => metersBetween(a, civicChurch) - metersBetween(b, civicChurch))[0]
-    : plaza;
-  const focus = civicChurch && civicPlaza && metersBetween(civicPlaza, civicChurch) < 240
-    ? { lat: civicPlaza.lat, lng: civicPlaza.lng }
-    : civicChurch
-      ? { lat: civicChurch.lat, lng: civicChurch.lng }
-      : fabricNear >= 10
-        ? fabric
-        : map.center;
-  const civic = civicChurch && metersBetween(civicChurch, focus) < 280
-    ? { lat: civicChurch.lat, lng: civicChurch.lng }
-    : focus;
+  const { focus, civic } = civicFocus(map);
 
   const kindFor = (building: UrbanMap["buildings"][number], heightM: number): SpriteKind => {
     const name = building.name ?? "";
@@ -276,7 +256,46 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
         levels: Math.max(1, Math.round(heightM / 3.05)),
         name: building.name,
         use: building.use,
-        shore: distToWater(map, c.lat, c.lng, true) < 34,
+        shore: nearWater(map, c.lat, c.lng, 34, "open"),
+        source: building.source ?? "osm",
+        heightEstimated: !building.heightKnown && !building.levelsKnown,
+      });
+    }
+  }
+
+  if (map.divipola === "76147") {
+    const peada = { lat: 4.74934, lng: -75.91336 };
+    const host = buildings.find((item) => metersBetween(item, peada) < 36);
+    if (host) {
+      host.name = "Edificio Peada";
+      host.kind = "tower";
+      host.use = "commercial";
+      if (host.heightEstimated) {
+        host.heightM = 27;
+        host.levels = 9;
+        host.heightEstimated = true;
+      }
+    } else {
+      const dLat = 9 / 110540;
+      const dLng = 12 / (111320 * Math.cos((peada.lat * Math.PI) / 180));
+      addMass({
+        id: "cartago-peada-masa",
+        lat: peada.lat,
+        lng: peada.lng,
+        kind: "tower",
+        variant: 2,
+        scale: 1,
+        coords: [
+          [peada.lng - dLng, peada.lat - dLat],
+          [peada.lng + dLng, peada.lat - dLat],
+          [peada.lng + dLng, peada.lat + dLat],
+          [peada.lng - dLng, peada.lat + dLat],
+        ],
+        heightM: 27,
+        levels: 9,
+        name: "Edificio Peada",
+        use: "commercial",
+        heightEstimated: true,
       });
     }
   }

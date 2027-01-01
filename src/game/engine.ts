@@ -1,4 +1,5 @@
 import { tickCity } from "./citySim";
+import { settlePueblo } from "./pueblo";
 import { clamp, cop } from "../format";
 import type {
   Audience,
@@ -1015,7 +1016,7 @@ function approval(state: GameState): number {
 }
 
 export function closeQuarter(state: GameState, t: Territory): GameState {
-  const next = structuredClone(state);
+  const next = settlePueblo(structuredClone(state), t);
   if (fiscalOver(next)) {
     next.indicators.finanzas = clamp(next.indicators.finanzas - 8);
     next.indicators.confianza = clamp(next.indicators.confianza - 3);

@@ -956,7 +956,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   background: rgba(15, 23, 36, 0.94); border: 1px solid var(--line); border-radius: 14px;
 }
 .city-tray.open { display: grid; gap: 6px; }
-.city-float-sector { left: 8px; right: 8px; bottom: 58px; max-height: 28dvh; overflow: auto; }
+.city-float-sector { left: 8px; right: 8px; bottom: 58px; max-height: 28dvh; overflow: auto; z-index: 6; }
 .city-dock {
   left: 8px; right: 8px; bottom: 8px; display: flex; gap: 8px; justify-content: flex-end;
 }
@@ -1024,6 +1024,22 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   .attempt-grid { grid-template-columns: 1fr; }
   .title-hook { font-size: 14px; padding: 0 8px; }
 }
+.pueblo-live { position: absolute; left: 8px; right: 8px; bottom: 58px; z-index: 4; display: grid; gap: 6px; max-height: 34dvh; overflow: auto; pointer-events: none; }
+.pueblo-alerta-fija { position: absolute; top: 52px; left: 8px; right: 8px; z-index: 5; background: rgba(69, 26, 3, 0.94); color: #fef3c7; border: 2px solid #fbbf24; border-radius: 12px; padding: 8px 10px; display: grid; gap: 2px; }
+.obra-fiesta { position: absolute; top: 52px; left: 8px; right: 8px; z-index: 6; margin: 0; background: #facc15; color: #1c1917; border-radius: 12px; padding: 10px; font-weight: 700; text-align: center; animation: pueblo-salto 0.7s ease; }
+.vecinos-modal { position: fixed; inset: 0; z-index: 48; background: rgba(7, 12, 20, 0.72); display: grid; place-items: center; padding: 16px; }
+.vecinos-card { width: min(420px, 100%); background: #1a2638; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
+.pueblo-live button, .pueblo-event, .pueblo-voice, .pueblo-ficha, .pueblo-plaza { pointer-events: auto; }
+.pueblo-event, .pueblo-voice { background: rgba(15, 23, 36, 0.9); color: #f8f1e6; border-radius: 12px; padding: 8px; display: grid; gap: 4px; }
+.pueblo-event.alert { outline: 2px solid #fbbf24; }
+.pueblo-plaza { width: 100%; max-height: 44px; object-fit: cover; border-radius: 10px; }
+.pueblo-jump { justify-self: start; background: #f8f1e6; color: #1c1917; border-radius: 999px; padding: 2px 10px; font-weight: 700; animation: pueblo-salto 0.7s ease; }
+.pueblo-jump.down { background: #fecaca; }
+.pueblo-jump.up { background: #bbf7d0; }
+@keyframes pueblo-salto { from { transform: translateY(8px) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+.vecinos { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.vecinos th, .vecinos td { text-align: left; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.vecinos tr.you { background: rgba(250, 204, 21, 0.16); }
 @media (prefers-reduced-motion: reduce) {
   .flow, .pin-ring, .seat, .rain line, .street-post.fresh, .plaza-heat, .plaza-cacerolazo i, .plaza-ribbon, .debate-pulse, .living-bubble, .living-float, .skeleton-line { animation: none; }
 }

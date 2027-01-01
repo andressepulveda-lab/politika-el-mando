@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cop } from "../format";
 import {
   CITY_WORKS,
@@ -18,9 +18,13 @@ import {
 import type { SpriteKind } from "../game/citySprites";
 import { fundFor, fundLabel } from "../game/hacienda";
 import { LANDMARKS, landmarkCredits } from "../game/cityLandmarks";
-import { buildScene, fabricPoint } from "../game/cityScene";
+import { civicFocus, fabricPoint, footprintsNear } from "../game/cityScene";
 import { loadUrbanMap, metersBetween, type UrbanMap } from "../game/osmUrban";
 import { loadMuniMaps } from "../game/territorio";
+import { loadIdentidad, type Identidad } from "../game/identidad";
+import { armAlert, chooseFestival, chooseHarvest, ensurePueblo, evacuateSector, tickAlert } from "../game/pueblo";
+import { climateFor, setBoardClimate, type Climate } from "../game/cityPaint";
+import { playSound } from "../audio";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 
@@ -94,7 +98,10 @@ export function CityDesk({
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [drawTool, setDrawTool] = useState<TraceKind | null>(null);
-  const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean } | null>(null);
+  const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean } | null>(null);
+  const [identity, setIdentity] = useState<Identidad | null>(null);
+  const [party, setParty] = useState<string | null>(null);
+  const seenWork = useRef<string>("");
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef(game);
@@ -109,7 +116,11 @@ export function CityDesk({
     loadMuniMaps(territory).then(async (maps) => {
       try {
         const urban = await loadUrbanMap(territory, maps[territory.id], gameRef.current.seed);
-        if (!cancel) setMap(urban);
+        const local = await loadIdentidad(territory.id);
+        if (!cancel) {
+          setMap(urban);
+          setIdentity(local);
+        }
       } catch (err) {
         if (!cancel) setError(err instanceof Error ? err.message : "No cargó la ciudad");
       }
@@ -180,8 +191,114 @@ export function CityDesk({
     : map
       ? ensureCity({ ...game, city: null }, map).city
       : null;
+
+  useEffect(() => {
+    if (!map || !onGame || readOnly) return;
+    if (game.pueblo?.divipola === territory.id && game.pueblo.quarter === game.quarter) return;
+    onGame(ensurePueblo(game, territory, identity, map));
+  }, [map, identity, game, onGame, readOnly, territory]);
+
+  useEffect(() => {
+    if (!identity) {
+      setBoardClimate(null);
+      return;
+    }
+    const piso = identity.piso;
+    setBoardClimate(null);
+    const base = climateFor(territory.id);
+    const next: Climate = piso === "páramo" || piso === "frío" ? "montana" : piso === "cálido" && base === "montana" ? "caliente" : base;
+    setBoardClimate(next);
+    return () => setBoardClimate(null);
+  }, [identity, territory.id]);
+
+  useEffect(() => {
+    const alert = game.pueblo?.alert;
+    if (!alert?.open || game.pueblo?.festival?.open || !map || !onGame || readOnly || paused) return;
+    if (!alert.endsAt) {
+      onGame(armAlert(gameRef.current));
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const current = gameRef.current;
+      const live = current.pueblo?.alert;
+      if (!live?.endsAt) return;
+      const left = Math.max(0, Math.ceil((live.endsAt - Date.now()) / 1000));
+      if (left === live.left && left > 0) return;
+      const sectors = current.city?.sectors.map((sector) => sector.id) ?? [];
+      onGame(tickAlert(current, territory, sectors));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [game.pueblo?.alert?.open, game.pueblo?.alert?.endsAt, game.pueblo?.festival?.open, map, onGame, readOnly, paused, territory]);
+
+  useEffect(() => {
+    const pueblo = game.pueblo;
+    if (!pueblo || pueblo.divipola !== territory.id) return;
+    if (pueblo.festival?.open) {
+      playSound("fiesta");
+      const plaza = map?.pois.find((poi) => poi.kind === "square") ?? map?.center;
+      if (plaza) canvasRef.current?.lookAt(plaza.lat, plaza.lng);
+    } else if (pueblo.alert?.open) {
+      playSound("crisis");
+      if (map) {
+        let best = map.center;
+        let bestD = Infinity;
+        for (const water of map.waters) {
+          for (const coord of water.coords) {
+            const d = metersBetween({ lat: coord[1], lng: coord[0] }, map.center);
+            if (d < bestD) {
+              bestD = d;
+              best = { lat: coord[1], lng: coord[0] };
+            }
+          }
+        }
+        canvasRef.current?.lookAt(best.lat, best.lng, 0.86);
+      }
+    }
+  }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map]);
+
+  useEffect(() => {
+    if (!game.pueblo?.jump) return;
+    playSound("salto");
+    const timer = window.setTimeout(() => {
+      const current = gameRef.current;
+      if (!current.pueblo?.jump || !onGame) return;
+      const next = structuredClone(current);
+      next.city = current.city;
+      if (next.pueblo) next.pueblo.jump = null;
+      onGame(next);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [game.pueblo?.jump?.text, onGame]);
+
+  useEffect(() => {
+    const open = city?.works.find((work) => work.stage === "apertura" && work.openedQuarter && !work.celebrated);
+    if (!open || seenWork.current === open.id) return;
+    seenWork.current = open.id;
+    playSound("obra");
+    canvasRef.current?.lookAt(open.lat, open.lng);
+    setParty(open.name);
+    window.setTimeout(() => setParty(null), 2800);
+    if (onGame && !readOnly) {
+      const next = structuredClone(gameRef.current);
+      const work = next.city?.works.find((item) => item.id === open.id);
+      if (work) work.celebrated = true;
+      onGame(next);
+    }
+  }, [city, onGame, readOnly]);
   const sector = city?.sectors.find((item) => item.id === sectorId) ?? null;
   const preview = map && workKind && lot ? previewWork(game, map, workKind, lot.lat, lot.lng) : null;
+  const fabricHint = useMemo(() => {
+    if (!map || map.buildingsApprox) return null;
+    const focus = civicFocus(map).focus;
+    const fabric = fabricPoint(map);
+    return {
+      focus,
+      fabric,
+      near: footprintsNear(map, focus, 280),
+      fabricNear: footprintsNear(map, fabric, 280),
+      apart: metersBetween(fabric, focus),
+    };
+  }, [map]);
   const rainy = game.climate === "nina" || game.mood === "tension";
   const nightOn = onNight ? night : boardNight;
 
@@ -201,16 +318,12 @@ export function CityDesk({
         ))}
         <button type="button" className="chip" data-testid="city-zoom-out" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
         <button type="button" className="chip" data-testid="city-zoom-in" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
+        <button type="button" className="chip" data-testid="city-center" onClick={() => map && canvasRef.current?.lookAt(map.center.lat, map.center.lng, 1)}>Centro</button>
         <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => setPanel((value) => !value)}>{panel ? "Plegar" : "Capas"}</button>
         <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
-        {map && !map.buildingsApprox && (() => {
-          const scene = buildScene(map, city, territory.facts.population.cabecera ?? territory.facts.population.value ?? 0);
-          const near = scene.buildings.filter((item) => !item.approx && metersBetween(item, scene.focus) < 280).length;
-          const fabric = fabricPoint(map);
-          const fabricNear = scene.buildings.filter((item) => !item.approx && metersBetween(item, fabric) < 280).length;
-          if (near >= 18 || fabricNear < 18 || metersBetween(fabric, scene.focus) < 140) return null;
-          return <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabric.lat, fabric.lng)}>Huellas mapeadas</button>;
-        })()}
+        {fabricHint && fabricHint.near < 18 && fabricHint.fabricNear >= 18 && fabricHint.apart >= 140 && (
+          <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng)}>Huellas mapeadas</button>
+        )}
         <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
       </header>
       {panel && (
@@ -237,11 +350,7 @@ export function CityDesk({
       )}
       {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
       {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
-      {!panel && map && !map.buildingsApprox && (() => {
-        const scene = buildScene(map, city, territory.facts.population.cabecera ?? territory.facts.population.value ?? 0);
-        const near = scene.buildings.filter((item) => !item.approx && metersBetween(item, scene.focus) < 280).length;
-        return near < 18 ? <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p> : null;
-      })()}
+      {!panel && fabricHint && fabricHint.near < 18 && <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p>}
       {!panel && map?.centerSource === "osm" && <p className="fine city-float-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
       <div
         className="city-stage"
@@ -265,6 +374,18 @@ export function CityDesk({
             drawTool={readOnly ? null : drawTool}
             kid={game.mode === "explorador"}
             population={territory.facts.population.cabecera ?? territory.facts.population.value ?? 0}
+            live={{
+              festival: game.pueblo?.festival ? {
+                lat: (map.pois.find((poi) => poi.kind === "square") ?? map.center).lat,
+                lng: (map.pois.find((poi) => poi.kind === "square") ?? map.center).lng,
+                choice: game.pueblo.festival.choice,
+              } : null,
+              crop: game.pueblo?.harvest?.tipo ?? identity?.producto?.tipo ?? null,
+              alert: game.pueblo?.alert?.open && !game.pueblo.festival?.open ? { tipo: game.pueblo.alert.tipo, left: game.pueblo.alert.left, evacuated: game.pueblo.alert.evacuated } : null,
+              paramo: identity?.piso === "páramo",
+              celebrate: Boolean(party),
+              sectors: city?.sectors.map((sector) => ({ id: sector.id, lat: sector.lat, lng: sector.lng, name: sector.name })) ?? [],
+            }}
             layer={layer}
             readOnly={readOnly}
             cofinanced={cofinanced}
@@ -288,6 +409,7 @@ export function CityDesk({
               }
               const hit = nearestSector(city, point.lat, point.lng);
               setSectorId(hit.id);
+              if (game.pueblo?.alert?.open && onGame && !readOnly) onGame(evacuateSector(game, territory, hit.id, hit.name));
             }}
           />
         )}
@@ -372,15 +494,63 @@ export function CityDesk({
         </div>
       )}
       {readOnly && cofinanced && <p className="pot-ok" data-testid="city-cofinanced">Esta ciudad muestra la obra cofinanciada. Vista de solo lectura.</p>}
+      {party && <p className="obra-fiesta" data-testid="obra-fiesta">¡Obra abierta! {party}</p>}
+      {game.pueblo?.alert?.open && !game.pueblo.festival?.open && (
+        <div className="pueblo-alerta-fija" data-testid="pueblo-alerta">
+          <strong>{game.pueblo.alert.label} · {game.pueblo.alert.left} s</strong>
+          <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
+        </div>
+      )}
+      {game.pueblo?.divipola === territory.id && (
+        <aside className="pueblo-live" data-testid="pueblo-live">
+          {identity && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
+            <p className="fine" data-testid="pueblo-ficha">
+              {identity.altitudM != null ? `${Math.round(identity.altitudM)} m` : "altitud sin dato"} · piso {identity.piso ?? "sin dato"}{identity.pisoEstimado ? " estimado" : ""}
+              {identity.temperaturaC != null ? ` · ${identity.temperaturaC} °C` : ""}
+              {identity.producto ? ` · ${identity.producto.nombre}` : ""}
+              {identity.rios.length ? ` · ${identity.rios.join(", ")}` : ""}
+            </p>
+          )}
+          {identity?.plaza.foto && identity.plaza.tipo === "plaza_o_parque_principal" && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
+            <img className="pueblo-plaza" src={identity.plaza.foto} alt={`Plaza de ${territory.name}`} />
+          )}
+          {game.pueblo.voice && <p className="pueblo-voice" data-testid="pueblo-voice"><strong>{game.pueblo.voice.who}.</strong> {game.pueblo.voice.text}</p>}
+          {game.pueblo.jump && <p className={`pueblo-jump ${game.pueblo.jump.tone}`} data-testid="pueblo-jump">{game.pueblo.jump.text}</p>}
+          {game.pueblo.festival?.open && !readOnly && (
+            <div className="pueblo-event" data-testid="pueblo-fiesta">
+              <strong>{game.pueblo.festival.nombre} en la plaza</strong>
+              <span>{game.pueblo.festival.mesEstimado ? "El mes no está en la fuente; la fiesta entra este trimestre del juego." : game.pueblo.festival.fuente}</span>
+              <div className="choice-row">
+                <button type="button" onClick={() => onGame && onGame(chooseFestival(game, territory, "banos"))}>Poner baños</button>
+                <button type="button" onClick={() => onGame && onGame(chooseFestival(game, territory, "seguridad"))}>Reforzar seguridad</button>
+                <button type="button" onClick={() => onGame && onGame(chooseFestival(game, territory, "pasar"))}>Dejarlo pasar</button>
+              </div>
+            </div>
+          )}
+          {game.pueblo.festival?.result && !game.pueblo.festival.open && <p className="fine">{game.pueblo.festival.result}</p>}
+          {game.pueblo.harvest && !game.pueblo.harvest.choice && !readOnly && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
+            <div className="pueblo-event" data-testid="pueblo-cosecha">
+              <strong>Cosecha de {game.pueblo.harvest.producto}</strong>
+              <span>Precio del juego {game.pueblo.harvest.price}, antes {game.pueblo.harvest.prev}. {game.pueblo.harvest.price > game.pueblo.harvest.prev ? "Subió." : game.pueblo.harvest.price < game.pueblo.harvest.prev ? "Bajó." : "Quedó igual."} Producto: {game.pueblo.harvest.fuente}.</span>
+              <div className="choice-row">
+                <button type="button" onClick={() => onGame && onGame(chooseHarvest(game, territory, "vender"))}>Vender ahora</button>
+                <button type="button" onClick={() => onGame && onGame(chooseHarvest(game, territory, "guardar"))}>Guardar</button>
+                <button type="button" onClick={() => onGame && onGame(chooseHarvest(game, territory, "fiar"))}>Apoyar productores</button>
+              </div>
+            </div>
+          )}
+          {game.pueblo.alert?.result && <p className="fine">{game.pueblo.alert.result}</p>}
+        </aside>
+      )}
       <div className="city-dock">
         <button type="button" onClick={() => { setBoard(false); onExit?.(); document.querySelectorAll<HTMLButtonElement>("[data-testid='thumb-nav'] button").forEach((button) => { if (button.textContent === "Gabinete") button.click(); }); }}>Gabinete</button>
         <button type="button" data-testid="city-dock-obras" onClick={() => setTrayOpen((value) => !value)}>Obras</button>
         <button type="button" onClick={() => { setBoard(false); onExit?.(); document.querySelectorAll<HTMLButtonElement>("[data-testid='thumb-nav'] button").forEach((button) => { if (button.textContent === "Política") button.click(); }); }}>Prensa</button>
       </div>
-      {sector && city && !trayOpen && !panel && (
+      {sector && city && !trayOpen && !panel && !game.pueblo?.alert?.open && !game.pueblo?.festival?.open && (
         <article className="city-sector city-float-sector" data-testid="city-sector">
           <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
-          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí OSM no trajo huella." : LANDMARKS.some((item) => item.id === inspect.id) ? "Hito pintado en su coordenada OSM." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella OSM · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}`}</span>}
+          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : LANDMARKS.some((item) => item.id === inspect.id) ? "Hito pintado en su coordenada OSM." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
           {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
           <span>Necesidad: {sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>

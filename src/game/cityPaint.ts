@@ -41,11 +41,11 @@ const HOUSES: Record<Climate, string[]> = {
 };
 
 const BOATS: Record<Climate, string[]> = {
-  caliente: [],
-  montana: [],
+  caliente: ["costa-3"],
+  montana: ["costa-3"],
   costa: ["costa-3"],
   pacifico: ["pacifico-3"],
-  llano: [],
+  llano: ["costa-3"],
 };
 
 const FONDO: Record<Climate, string> = {
@@ -103,7 +103,14 @@ interface AtlasFile {
   frames: Record<string, AtlasFrame>;
 }
 
+let boardClimate: Climate | null = null;
+
+export function setBoardClimate(climate: Climate | null) {
+  boardClimate = climate;
+}
+
 export function climateFor(id: string): Climate {
+  if (boardClimate) return boardClimate;
   if (PACIFIC.has(id) || id.startsWith("27")) return "pacifico";
   const dep = id.slice(0, 2);
   if (dep === "08" || dep === "13" || dep === "20" || dep === "23" || dep === "44" || dep === "47" || dep === "70" || dep === "88") return "costa";

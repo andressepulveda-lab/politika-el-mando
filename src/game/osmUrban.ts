@@ -1,5 +1,6 @@
 import type { Territory } from "../types";
 import type { MuniMap } from "./territorio";
+import { mergeSatellite } from "./satFootprints";
 
 export type PoiKind = "school" | "hospital" | "clinic" | "fire" | "police" | "square" | "park" | "townhall" | "church" | "salon" | "coliseo" | "market" | "pharmacy" | "bank" | "supermarket" | "station";
 
@@ -47,6 +48,7 @@ export interface UrbanBuilding {
   building?: string;
   shop?: string | null;
   amenity?: string | null;
+  source?: "osm" | "google" | "microsoft";
 }
 
 export interface UrbanLanduse {
@@ -84,6 +86,7 @@ export interface UrbanMap {
   dane: { lat: number; lng: number };
   centerSource: "dane" | "osm";
   seats: UrbanPlace[];
+  footprints?: { osm: number; google: number; microsoft: number };
 }
 
 const CACHE_DB = "politika-osm-urban";
@@ -794,22 +797,22 @@ async function fetchOsm(territory: Territory, dane: { lat: number; lng: number }
 
 export async function loadUrbanMap(territory: Territory, muni: MuniMap | undefined, seed: number): Promise<UrbanMap> {
   const cached = await readCache(territory.id);
-  if (cached && mapReady(cached)) return cached;
+  if (cached && mapReady(cached)) return mergeSatellite(cached);
   const center = { lat: muni?.lat ?? territory.lat, lng: muni?.lng ?? territory.lon };
   const radiusM = radiusFor(territory);
   try {
     const osm = await fetchOsm(territory, center, radiusM);
     if (osm.sparse && osm.roads.length < 8) {
-      if (cached && cached.roads.length > 0 && cached.source === "osm") return cached;
+      if (cached && cached.roads.length > 0 && cached.source === "osm") return mergeSatellite(cached);
       const approx = buildApproxMap(territory, muni, seed);
       await writeCache(approx);
       return approx;
     }
-    if (osm.buildingsApprox && cached && cached.roads.length > 0 && !cached.buildingsApprox) return cached;
+    if (osm.buildingsApprox && cached && cached.roads.length > 0 && !cached.buildingsApprox) return mergeSatellite(cached);
     await writeCache(osm);
-    return osm;
+    return mergeSatellite(osm);
   } catch {
-    if (cached && cached.roads.length > 0) return cached;
+    if (cached && cached.roads.length > 0) return mergeSatellite(cached);
     const approx = buildApproxMap(territory, muni, seed);
     await writeCache(approx);
     return approx;
