@@ -56,6 +56,15 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .reto-fold { color: var(--muted); }
 .reto-fold summary { cursor: pointer; color: var(--sky); }
 .title-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.first-decision, .comeback-banner {
+  position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 46;
+  max-height: min(78vh, 620px); overflow: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.comeback-banner .choice-row { display: grid; }
+.first-decision .choice-row button, .comeback-banner .choice-row button { min-height: 44px; }
+.whatsapp-share { margin: 12px 0; }
+.mini-test .choice-row button { min-height: 44px; }
 .emergency-launch { width: 100%; margin-bottom: 8px; }
 .cta-gold, .cta-ghost, .primary, .ghost, .chip, .choice-row button, .project-grid button, .tree button, .results button, .feature, .mode-toggle button {
   border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 10px 14px;

@@ -9,6 +9,8 @@ const LivingMap = lazy(() => import("./components/LivingMap").then((mod) => ({ d
 import { Hemicycle } from "./components/Hemicycle";
 import { downloadScoreCard, ScoreBoard } from "./components/ScoreBoard";
 import { HowToPlay } from "./components/HowToPlay";
+import { MiniTest } from "./components/MiniTest";
+import { WhatsAppShare } from "./components/WhatsAppShare";
 import { MedalCase } from "./components/MedalCase";
 import { QuarterChallenge, StreetFeed } from "./components/StreetDesk";
 import { MandateStart, type CommandRole } from "./components/MandateStart";
@@ -63,6 +65,9 @@ import {
 } from "./game/engine";
 import { fundFor, fundLabel, fundSheet, icldExplanation, methodLabel, workCost, workTerm } from "./game/hacienda";
 import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
+import { applyFirstDecision, firstDecisionCopy, FIRST_CHOICES } from "./game/primera";
+import { applyComeback } from "./game/remontada";
+import { readRacha, touchRacha } from "./game/racha";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
@@ -71,7 +76,7 @@ const PASS = "politika-passport-v1";
 const LEGACY_SAVE = "cuatrienio-save-v1";
 const LEGACY_PASS = "cuatrienio-passport-v1";
 
-type Screen = "inicio" | "mando" | "juego" | "pasaporte" | "diario" | "album" | "aula";
+type Screen = "inicio" | "mando" | "juego" | "pasaporte" | "diario" | "album" | "aula" | "test";
 type Tab = "despacho" | "gabinete" | "presupuesto" | "obras" | "seguridad" | "servicios" | "politica";
 type PoliticaPane = "votacion" | "reformas" | "medios" | "pasaporte";
 type Layer = "poblacion" | "presupuesto" | "irca" | "mdm" | "alertas";
@@ -83,6 +88,8 @@ export function App() {
   const [mode, setMode] = useState<PlayMode>("ciudadano");
   const [bigType] = useState(() => localStorage.getItem("politika-type-v1") === "grande");
   const [challengeMode, setChallengeMode] = useState<ChallengeMode>("estandar");
+  const [span, setSpan] = useState<4 | 16>(4);
+  const [testWhich, setTestWhich] = useState<"before" | "after">("before");
   const [role, setRole] = useState<CommandRole | null>(null);
   const [startStep, setStartStep] = useState<1 | 2>(1);
   const [territory, setTerritory] = useState<Territory | null>(null);
@@ -130,11 +137,12 @@ export function App() {
       const gameSeed = seed ?? play?.seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
       setTerritory(chosen);
       setMode(playMode);
-      setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code));
+      setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code, playMode === "explorador" ? 16 : span));
       stampPassport(chosen);
+      touchRacha();
       setScreen("juego");
       setTab("despacho");
-      setHowTo(playMode !== "explorador" && localStorage.getItem("politika-howto-v1") !== "seen");
+      setHowTo(false);
       startRegionMusic(chosen.region);
     }).catch((err: Error) => setError(err.message));
   }
@@ -179,7 +187,14 @@ export function App() {
         onPassport={() => {
           void ensureCatalog().then(() => setScreen("pasaporte"));
         }}
-        onDaily={() => setScreen("diario")}
+        onDaily={() => {
+          touchRacha();
+          setScreen("diario");
+        }}
+        onTest={() => {
+          setTestWhich("before");
+          setScreen("test");
+        }}
         onAlbum={() => {
           void ensureCatalog().then(() => setScreen("album"));
         }}
@@ -191,6 +206,7 @@ export function App() {
   }
 
   if (screen === "diario") return <DailyChallenge onBack={() => setScreen("inicio")} />;
+  if (screen === "test") return <MiniTest which={testWhich} onClose={() => setScreen(testWhich === "after" && game ? "juego" : "inicio")} />;
   if (!catalog) return <main className="boot">Cargando el índice de municipios…</main>;
   if (screen === "album") return <AlbumBook catalog={catalog} onBack={() => setScreen("inicio")} />;
   if (screen === "aula") return <ClassroomDesk catalog={catalog} onBack={() => setScreen("inicio")} />;
@@ -218,6 +234,8 @@ export function App() {
           mode={mode}
           challenge={challenge}
           challengeMode={challengeMode}
+          span={span}
+          onSpan={setSpan}
           onChallenge={setChallenge}
           onMode={setMode}
           onChallengeMode={setChallengeMode}
@@ -255,6 +273,10 @@ export function App() {
           onMethod={setMethod}
           onGame={setGame}
           onHome={() => setScreen("inicio")}
+          onAfterTest={() => {
+            setTestWhich("after");
+            setScreen("test");
+          }}
           onSave={saveNow}
           onTerritory={() => {
             /* El mapa informa el territorio; cambiar de gobierno se hace desde el inicio. */
@@ -305,6 +327,7 @@ function TitleScreen({
   onDaily,
   onAlbum,
   onClass,
+  onTest,
 }: {
   challenge: string;
   hasSave: boolean;
@@ -315,7 +338,9 @@ function TitleScreen({
   onDaily: () => void;
   onAlbum: () => void;
   onClass: () => void;
+  onTest: () => void;
 }) {
+  const racha = readRacha();
   return (
     <main className="title-screen">
       <div className="title-stage">
@@ -332,6 +357,7 @@ function TitleScreen({
       </div>
       <div className="title-dock">
         <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
+        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha suave: ${racha.days} ${racha.days === 1 ? "día" : "días"}. Un día sin jugar no la rompe.` : "Racha suave: juega hoy. Si faltas un día, la racha sigue."}</p>
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
@@ -339,6 +365,7 @@ function TitleScreen({
           <button className="cta-ghost" onClick={onDaily}>Reto diario</button>
           <button className="cta-ghost" onClick={onAlbum}>Álbum</button>
           <button className="cta-ghost" onClick={onClass}>Modo aula</button>
+          <button className="cta-ghost" onClick={onTest}>Mini test</button>
         </div>
         <LeaderBoard />
         <MayorPicker />
@@ -373,6 +400,7 @@ function Game({
   onHome,
   onSave,
   onTerritory,
+  onAfterTest,
 }: {
   catalog: Catalog;
   territory: Territory;
@@ -391,6 +419,7 @@ function Game({
   onHome: () => void;
   onSave: () => void;
   onTerritory: (id: string) => void;
+  onAfterTest: () => void;
 }) {
   const civic = caseForTerritory(territory);
   const ratio = fiscalRatio(game);
@@ -407,6 +436,7 @@ function Game({
     + (game.treasury < 0 ? 1 : 0);
   const seats = territory.kind === "nacion" ? 102 : territory.seats;
   const chamber = territory.kind === "nacion" ? "Congreso" : territory.kind === "departamento" ? "Asamblea" : "Concejo municipal";
+  const span = game.mandateSpan === 4 ? 4 : 16;
   const year = 2026 + Math.ceil(game.quarter / 4) - 1;
   const stability = Math.round((game.indicators.seguridad + game.indicators.confianza) / 2);
   const pending = pendingTabs(game, over);
@@ -608,7 +638,7 @@ function Game({
       <header className="command">
         <div className="command-compact">
           <span className="territory-pill">{territory.name}</span>
-          <span className="quarter-badge">T{game.quarter}/16</span>
+          <span className="quarter-badge">T{game.quarter}/{span}</span>
           <button className="ghost mobile-menu-btn" aria-expanded={menuOpen} aria-label="Menú" onClick={() => setMenuOpen((open) => !open)}>Menú</button>
         </div>
         <div className="command-wide">
@@ -702,6 +732,7 @@ function Game({
             localStorage.setItem("politika-contrast-v1", next ? "alto" : "normal");
           }}>Contraste alto</button>
           <button className="ghost" onClick={() => { onSave(); setMenuOpen(false); }}>{savedFlash ? "Guardado" : "Guardar"}</button>
+          {game.mode !== "explorador" && <button className="ghost" data-testid="avance-rapido" onClick={() => { setMenuOpen(false); commit(fastForward(game, territory)); }}>Avance rápido</button>}
           <button className="ghost" onClick={() => { setMenuOpen(false); onHome(); }}>Inicio</button>
         </div>
       )}
@@ -731,7 +762,34 @@ function Game({
         <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
       </section>
 
-      {guideOn && game.quarter === 1 && !howTo && (
+      {game.mode !== "explorador" && !game.tutorialDone && (
+        <aside className="guide-banner first-decision" data-testid="primera-decision">
+          <p className="kicker">Tutorial jugado</p>
+          <strong>{firstDecisionCopy(territory).title}</strong>
+          <p>{firstDecisionCopy(territory).body}</p>
+          <div className="choice-row wrap">
+            {FIRST_CHOICES.map((choice) => (
+              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id))}>{choice.label}</button>
+            ))}
+          </div>
+          <p className="fine">{FIRST_CHOICES[0].hint}</p>
+        </aside>
+      )}
+
+      {game.comebackOffer && game.phase !== "fin" && (
+        <aside className="guide-banner comeback-banner" data-testid="remontada">
+          <p className="kicker">Remontada</p>
+          <strong>El mandato se puede recuperar</strong>
+          <p>La aprobación bajó o la caja quedó en rojo. Una decisión visible puede devolverte aire. No es un rescate automático.</p>
+          <div className="choice-row wrap">
+            <button className="primary" onClick={() => onGame(applyComeback(game, territory, "barrios"))}>Recorrer barrios y cumplir</button>
+            <button onClick={() => onGame(applyComeback(game, territory, "concejo"))}>Pactar una agenda corta</button>
+            <button className="ghost" onClick={() => onGame(applyComeback(game, territory, "seguir"))}>Seguir sin remontada</button>
+          </div>
+        </aside>
+      )}
+
+      {guideOn && game.mode === "explorador" && game.quarter === 1 && !howTo && (
         <aside className="guide-banner">
           <p className="kicker">Guía {guideStep}/4</p>
           <strong>{guideCopy(guideStep, game.phase, game.mode).title}</strong>
@@ -771,7 +829,7 @@ function Game({
                   </article>
                 )}
                 {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
                 )}
                 {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
                   <article className="decision">
@@ -809,7 +867,7 @@ function Game({
         {tab === "obras" && (
           <div className="stack">
             {game.phase === "obra" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
             )}
             {game.mode !== "explorador" && <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />}
             <section className="panel living-obras" data-testid="obras-vivo">
@@ -846,7 +904,7 @@ function Game({
         {tab === "presupuesto" && (
           <div className="stack">
             {game.phase === "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
             )}
             <Budget territory={territory} game={game} onGame={commit} />
             <PlanBoard territory={territory} game={game} onGame={commit} />
@@ -889,7 +947,7 @@ function Game({
                   onRevealDone={() => setVoteReady(true)}
                 />
                 {game.phase === "voto" && game.vote && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
                 )}
                 {territory.kind === "nacion" && (
                   <article className="decision">
@@ -958,7 +1016,7 @@ function Game({
       <footer className="status-strip turn-strip">
         <div>
           <span>Turno</span>
-          <strong>{game.phase === "fin" ? "Rendición de cuentas" : game.mode === "explorador" ? `Turno ${game.quarter} de 16` : `Trimestre ${game.quarter} de 16 · ${year}`}</strong>
+          <strong>{game.phase === "fin" ? "Rendición de cuentas" : game.mode === "explorador" ? `Turno ${game.quarter} de 16` : `Trimestre ${game.quarter} de ${span} · ${year}`}</strong>
         </div>
         <ul className="turn-check">
           {quarterChecks(game).map((item) => (
@@ -1026,6 +1084,7 @@ function PhaseCard({
   voteReady,
   onMethod,
   onGame,
+  onAfterTest,
 }: {
   territory: Territory;
   game: GameState;
@@ -1034,14 +1093,18 @@ function PhaseCard({
   voteReady: boolean;
   onMethod: (method: ContractMethod) => void;
   onGame: (game: GameState) => void;
+  onAfterTest?: () => void;
 }) {
   if (game.phase === "fin") {
     return (
       <article className="decision">
-        <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : "Balance del cuatrienio · Fin de mandato"}</p>
-        <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
+        <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : game.mandateSpan === 4 ? "Balance del mandato corto" : "Balance del cuatrienio · Fin de mandato"}</p>
+        <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : game.mandateSpan === 4 ? `Cierra el mandato corto en ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
         <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje final ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Caja final ${cop(game.treasury)}. La Constitución no permite la reelección inmediata de alcaldes y gobernadores, ni la reelección presidencial.`}</p>
         <ScoreBoard game={game} territory={territory} />
+        {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
+        {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
+        {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         <EndExtras game={game} territory={territory} />
         <Passport />
       </article>

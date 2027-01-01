@@ -39,6 +39,8 @@ export function MandateStart({
   onBackToCover,
   onBackToRole,
   onStart,
+  span,
+  onSpan,
 }: {
   catalog: Catalog;
   step: 1 | 2;
@@ -53,6 +55,8 @@ export function MandateStart({
   onBackToCover: () => void;
   onBackToRole: () => void;
   onStart: (territory: Territory) => void;
+  span: 4 | 16;
+  onSpan: (span: 4 | 16) => void;
 }) {
   return (
     <main className="picker mandate-start">
@@ -60,7 +64,7 @@ export function MandateStart({
       {step === 1 || !role ? (
         <RoleStep mode={mode} onMode={onMode} onRole={onRole} onBack={onBackToCover} />
       ) : (
-        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} challengeMode={challengeMode} onChallenge={onChallenge} onChallengeMode={onChallengeMode} onBack={onBackToRole} onStart={onStart} />
+        <TerritoryStep catalog={catalog} role={role} mode={mode} challenge={challenge} challengeMode={challengeMode} span={span} onSpan={onSpan} onChallenge={onChallenge} onChallengeMode={onChallengeMode} onBack={onBackToRole} onStart={onStart} />
       )}
     </main>
   );
@@ -114,6 +118,8 @@ function TerritoryStep({
   challengeMode,
   onChallenge,
   onChallengeMode,
+  span,
+  onSpan,
   onBack,
   onStart,
 }: {
@@ -124,6 +130,8 @@ function TerritoryStep({
   challengeMode: ChallengeMode;
   onChallenge: (value: string) => void;
   onChallengeMode: (mode: ChallengeMode) => void;
+  span: 4 | 16;
+  onSpan: (span: 4 | 16) => void;
   onBack: () => void;
   onStart: (territory: Territory) => void;
 }) {
@@ -165,6 +173,16 @@ function TerritoryStep({
         {" "}
         Modo: {mode === "explorador" ? "Explorador" : mode === "ciudadano" ? "Ciudadano" : "Mando"}.
       </p>
+      {mode !== "explorador" && (
+        <section className="challenge-modes" data-testid="mandate-span">
+          <p className="kicker">Duración</p>
+          <div className="mode-toggle" role="group" aria-label="Duración del mandato">
+            <button className={span === 4 ? "on" : ""} onClick={() => onSpan(4)}>Mandato corto · 5 a 10 min</button>
+            <button className={span === 16 ? "on" : ""} onClick={() => onSpan(16)}>Cuatrienio · 16 trimestres</button>
+          </div>
+          <p className="fine">{span === 4 ? "Cuatro trimestres, una audiencia por turno y la primera decisión al empezar. Se puede terminar." : "El mandato largo sigue disponible: 4 años, 16 trimestres."}</p>
+        </section>
+      )}
       <label className="reto-field" data-testid="mandate-challenge-code">
         Código de reto (opcional)
         <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />

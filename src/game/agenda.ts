@@ -81,7 +81,8 @@ export function takeForecast(state: GameState): "neutro" | "nina" | "nino" | nul
 
 export function offerRescue(state: GameState) {
   state.rescueOffer = null;
-  if (state.rescueUsed || state.quarter < 5) return;
+  const early = state.kind === "nacion" || state.mandateSpan === 4;
+  if (state.rescueUsed || state.quarter < (early ? 2 : 5)) return;
   if (state.indicators.aprobacion < 44 || state.treasury < 0) {
     state.rescueOffer = state.treasury < 0 ? "findeter" : "cofinanciacion";
   }

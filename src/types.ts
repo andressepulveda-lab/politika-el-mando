@@ -315,6 +315,12 @@ export interface GameState {
     mediaDatos: boolean;
   };
   challengeMode?: ChallengeMode;
+  /** 4 = mandato corto de un año de juego. 16 = cuatrienio. Ausente en partidas viejas: 16. */
+  mandateSpan?: 4 | 16;
+  tutorialDone?: boolean;
+  comebackOffer?: boolean;
+  comebackUsed?: boolean;
+  comebackWon?: boolean;
   streak?: number;
   mandateStats?: {
     clean617: number;

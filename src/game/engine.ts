@@ -114,7 +114,11 @@ function weights(t: Territory): Record<GroupId, number> {
   return w;
 }
 
-export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean, challengeMode: ChallengeMode = "estandar", challengeCode?: string | null): GameState {
+export function mandateEnd(state: Pick<GameState, "mandateSpan">) {
+  return state.mandateSpan === 4 ? 4 : 16;
+}
+
+export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boolean, challengeMode: ChallengeMode = "estandar", challengeCode?: string | null, mandateSpan: 4 | 16 = 16): GameState {
   const income = annualIncomeOf(t);
   const icld = icldOf(t);
   const state: GameState = {
@@ -177,6 +181,11 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     inauguration: null,
     quarterFlags: { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
     challengeMode,
+    mandateSpan: mode === "explorador" ? 16 : mandateSpan,
+    tutorialDone: mode === "explorador",
+    comebackOffer: false,
+    comebackUsed: false,
+    comebackWon: false,
     streak: 0,
     mandateStats: { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
     debate: null,
@@ -196,6 +205,11 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     plan: t.kind === "municipio" ? makePlan({ indicators: baseIndicators(t) } as GameState, t) : null,
   };
   state.quarterOpenTreasury = state.treasury;
+  if (t.kind === "nacion" && challengeMode === "estandar") {
+    for (const g of GROUPS) state.groups[g.id] = clamp(state.groups[g.id] + 4);
+    state.indicators.aprobacion = approval(state);
+    state.log.unshift("La Presidencia arranca con margen: el Congreso todavía escucha y las crisis nacionales no caen todas juntas.");
+  }
   openQuarter(state, t);
   if (challengeMode === "crisis") applyCrisisStart(state, t);
   maybeStartDebate(state, t);
@@ -231,6 +245,11 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     quarterFlags: state.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false },
     challenge: state.challenge ?? null,
     challengeMode: state.challengeMode ?? "estandar",
+    mandateSpan: state.mandateSpan === 4 ? 4 : 16,
+    tutorialDone: state.tutorialDone ?? true,
+    comebackOffer: state.comebackOffer ?? false,
+    comebackUsed: state.comebackUsed ?? false,
+    comebackWon: state.comebackWon ?? false,
     streak: state.streak ?? 0,
     mandateStats: state.mandateStats ?? { clean617: 0, calmTariff: 0, votesWon: 0, audienceFullQuarters: 0 },
     debate: state.debate ?? null,
@@ -290,7 +309,7 @@ function openQuarter(state: GameState, t: Territory) {
     learn(state, "ley1523");
   } else if (t.pdet && nextRng(state) > 0.55) {
     state.crisis = "Alerta de orden público en territorio PDET. El consejo de seguridad debe sesionar.";
-  } else if (t.kind === "nacion" && nextRng(state) > 0.34) {
+  } else if (t.kind === "nacion" && nextRng(state) > (state.challengeMode === "estandar" ? 0.62 : 0.34)) {
     const roll = nextRng(state);
     if (roll > 0.72) {
       state.crisis = "Tensión de frontera y comercio exterior. La política exterior es competencia presidencial.";
@@ -323,6 +342,7 @@ function openQuarter(state: GameState, t: Territory) {
   seedFeed(state, t);
   refreshChallenge(state);
   state.audiences = buildAudiences(state, t);
+  if ((state.mandateSpan ?? 16) === 4 && state.audiences.length > 1) state.audiences = state.audiences.slice(0, 1);
   state.audienceIndex = 0;
   state.headlines = buildHeadlines(state, t);
   state.mediaAnswered = false;
@@ -1064,16 +1084,19 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   const bonus = streakBonus(next);
   if (bonus) next.log.unshift(`Racha x${next.streak}: +1 Capital Político por sostener aprobación y ${next.kind === "nacion" ? "la regla fiscal" : "la Ley 617"}.`);
 
-  if (next.quarter >= 16) {
+  const span = mandateEnd(next);
+  if (next.quarter >= span) {
     next.phase = "fin";
     learn(next, "noree");
-    next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
+    next.log.unshift(span === 4
+      ? "Cierra el mandato corto. Rinde cuentas: un año de juego, con las mismas reglas del cargo."
+      : "Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
     judgeMedals(next, t);
     if (bonus) next.politicalCapital = (next.politicalCapital ?? 0) + bonus;
     return next;
   }
 
-  if (next.quarter % 4 === 0) {
+  if (span === 16 && next.quarter % 4 === 0) {
     next.phase = "cabildo";
     if (bonus) next.politicalCapital = (next.politicalCapital ?? 0) + bonus;
     next.newspaper = {
@@ -1091,13 +1114,20 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
     next.politicalCapital += 2;
   }
   if (bonus) next.politicalCapital += bonus;
-  if (next.quarter === 2 || next.quarter % 4 === 1) {
+  if (next.quarter === 2 || (span === 16 && next.quarter % 4 === 1)) {
     next.vote = makeVote(next, t, next.quarter === 2 ? "Plan de Desarrollo" : "Presupuesto anual");
     next.phase = "voto";
+    maybeOfferComeback(next);
     return next;
   }
   openQuarter(next, t);
+  maybeOfferComeback(next);
   return next;
+}
+
+function maybeOfferComeback(state: GameState) {
+  if (state.mode === "explorador" || state.comebackUsed || state.quarter < 2) return;
+  if (state.indicators.aprobacion < 58 || state.treasury < 0) state.comebackOffer = true;
 }
 
 function INDICATOR_SCORE(state: GameState): number {
@@ -1171,7 +1201,7 @@ export function chooseCabildo(state: GameState, pickId: string): GameState {
 
 export function afterNewspaper(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
-  if (next.quarter >= 16) {
+  if (next.quarter >= mandateEnd(next)) {
     next.phase = "fin";
     learn(next, "noree");
     next.log.unshift("Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
@@ -1215,7 +1245,8 @@ function makeVote(state: GameState, t: Territory, title: string): VoteState {
 export function resolveVote(state: GameState, t: Territory): GameState {
   const next = structuredClone(state);
   if (!next.vote) return next;
-  const favor = clamp(next.indicators.aprobacion + ((next.relations.concejo ?? 50) - 50) * 0.4, 18, 90) / 100;
+  const nationEase = next.kind === "nacion" && next.challengeMode !== "realista" ? 10 : 0;
+  const favor = clamp(next.indicators.aprobacion + nationEase + ((next.relations.concejo ?? 50) - 50) * 0.4, 18, 90) / 100;
   let yes = 0;
   next.vote.results = next.vote.results.map(() => {
     const r = nextRng(next);
