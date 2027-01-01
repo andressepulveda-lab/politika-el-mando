@@ -1044,7 +1044,18 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   .attempt-grid { grid-template-columns: 1fr; }
   .title-hook { font-size: 14px; padding: 0 8px; }
 }
-.pueblo-live { position: absolute; left: 8px; right: 8px; bottom: 58px; z-index: 4; display: grid; gap: 6px; max-height: 34dvh; overflow: auto; pointer-events: none; }
+.pueblo-live { position: absolute; left: 8px; right: 8px; bottom: 58px; z-index: 4; display: grid; gap: 6px; max-height: 28dvh; overflow: auto; pointer-events: none; }
+.factura-viva { position: absolute; left: 8px; right: 8px; top: 48px; z-index: 5; margin: 0; background: rgba(15, 23, 36, 0.88); color: #f8f1e6; border-radius: 10px; padding: 6px 8px; font-size: 12px; }
+.factura-viva span { display: block; opacity: 0.8; font-size: 11px; }
+.mision-local { position: absolute; left: 8px; right: 8px; top: 96px; z-index: 5; background: rgba(26, 38, 56, 0.92); color: #f8f1e6; border-radius: 10px; padding: 6px 8px; display: grid; gap: 2px; font-size: 12px; }
+.hablar-pueblo { position: absolute; right: 8px; bottom: 108px; z-index: 6; }
+.dialogo-local { position: absolute; left: 8px; right: 8px; top: 148px; z-index: 47; background: #1a2638; color: #f8f1e6; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
+.drone-flight { position: absolute; inset: 0; z-index: 20; background: #0b1220; }
+.drone-map, .drone-map .maplibregl-map, .drone-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drone-caption { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; background: rgba(15, 23, 36, 0.9); color: #f8f1e6; border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+.cine-crisis .city-canvas { filter: saturate(0.85) contrast(1.05); }
+.cine-lluvia { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 10px, rgba(186, 230, 253, 0.18) 10px 12px); animation: cine-lluvia 0.45s linear infinite; }
+@keyframes cine-lluvia { from { background-position: 0 0; } to { background-position: 0 18px; } }
 .pueblo-alerta-fija { position: absolute; top: 52px; left: 8px; right: 8px; z-index: 5; background: rgba(69, 26, 3, 0.94); color: #fef3c7; border: 2px solid #fbbf24; border-radius: 12px; padding: 8px 10px; display: grid; gap: 2px; }
 .obra-fiesta { position: absolute; top: 52px; left: 8px; right: 8px; z-index: 6; margin: 0; background: #facc15; color: #1c1917; border-radius: 12px; padding: 10px; font-weight: 700; text-align: center; animation: pueblo-salto 0.7s ease; }
 .vecinos-modal { position: fixed; inset: 0; z-index: 48; background: rgba(7, 12, 20, 0.72); display: grid; place-items: center; padding: 16px; }

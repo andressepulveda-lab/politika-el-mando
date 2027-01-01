@@ -68,6 +68,7 @@ import { fundFor, fundLabel, fundSheet, icldExplanation, methodLabel, workCost, 
 import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
 import { applyFirstDecision, firstDecisionCopy, FIRST_CHOICES } from "./game/primera";
 import { applyComeback } from "./game/remontada";
+import { facturaMandato } from "./game/factura";
 import { readRacha, touchRacha } from "./game/racha";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
@@ -766,6 +767,13 @@ function Game({
         <div><span>{game.mode === "explorador" ? "Alertas" : "Riesgos"}</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
         <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
         <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
+        {game.mode !== "explorador" && (
+          <div data-testid="factura-hud">
+            <span>Factura</span>
+            <strong>{cop(facturaMandato(game).invertido)}</strong>
+            <small className="fiscal-meta">paradas {cop(facturaMandato(game).perdidoParadas)} · crisis {cop(facturaMandato(game).costoCrisis)}</small>
+          </div>
+        )}
       </section>
 
       {game.mode !== "explorador" && !game.tutorialDone && (
@@ -1111,6 +1119,11 @@ function PhaseCard({
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
+        {game.mode !== "explorador" && (
+          <p className="fine" data-testid="factura-final">
+            Factura del mandato: invertido {cop(facturaMandato(game).invertido)}, perdido en obras paradas {cop(facturaMandato(game).perdidoParadas)}, crisis {cop(facturaMandato(game).costoCrisis)}. Lo de obras paradas y crisis es estimación del juego.
+          </p>
+        )}
         <EndExtras game={game} territory={territory} />
         <Passport />
       </article>

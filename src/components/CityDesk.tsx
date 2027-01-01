@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { cop } from "../format";
 import {
   CITY_WORKS,
@@ -25,8 +25,13 @@ import { loadIdentidad, type Identidad } from "../game/identidad";
 import { armAlert, chooseFestival, chooseHarvest, ensurePueblo, evacuateSector, tickAlert } from "../game/pueblo";
 import { climateFor, setBoardClimate, type Climate } from "../game/cityPaint";
 import { playSound } from "../audio";
+import { facturaMandato } from "../game/factura";
+import { misionLocal } from "../game/mision";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
+import { DialogoLocal } from "./DialogoLocal";
+
+const DroneFlight = lazy(() => import("./DroneFlight").then((mod) => ({ default: mod.DroneFlight })));
 
 const LAYERS: { id: CityLayer; label: string }[] = [
   { id: "ciudad", label: "Ciudad" },
@@ -101,6 +106,9 @@ export function CityDesk({
   const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean } | null>(null);
   const [identity, setIdentity] = useState<Identidad | null>(null);
   const [party, setParty] = useState<string | null>(null);
+  const [drone, setDrone] = useState(false);
+  const [talk, setTalk] = useState(false);
+  const [cine, setCine] = useState(false);
   const seenWork = useRef<string>("");
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -239,6 +247,9 @@ export function CityDesk({
       if (plaza) canvasRef.current?.lookAt(plaza.lat, plaza.lng);
     } else if (pueblo.alert?.open) {
       playSound("crisis");
+      playSound("sirena");
+      setCine(true);
+      window.setTimeout(() => setCine(false), 2400);
       if (map) {
         let best = map.center;
         let bestD = Infinity;
@@ -251,7 +262,7 @@ export function CityDesk({
             }
           }
         }
-        canvasRef.current?.lookAt(best.lat, best.lng, 0.86);
+        canvasRef.current?.lookAt(best.lat, best.lng, 1.35);
       }
     }
   }, [game.pueblo?.festival?.open, game.pueblo?.alert?.open, territory.id, map]);
@@ -299,15 +310,31 @@ export function CityDesk({
       apart: metersBetween(fabric, focus),
     };
   }, [map]);
-  const rainy = game.climate === "nina" || game.mood === "tension";
+  const rainy = game.climate === "nina" || game.mood === "tension" || Boolean(game.pueblo?.alert?.open);
   const nightOn = onNight ? night : boardNight;
+  const adult = game.mode !== "explorador";
+  const factura = adult ? facturaMandato(game) : null;
+  const mision = adult ? misionLocal(territory, identity, game.pueblo ?? null) : null;
+
+  useEffect(() => {
+    if (!map || !adult || readOnly) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    setDrone(true);
+  }, [map, adult, readOnly, territory.id]);
 
   if (!board) {
     return <button type="button" className="primary" data-testid="city-reopen" onClick={() => setBoard(true)}>Abrir ciudad</button>;
   }
 
   return (
-    <section className="city-desk city-board" data-testid="city-desk">
+    <section className={`city-desk city-board ${cine ? "cine-crisis" : ""}`} data-testid="city-desk">
+      {drone && map && (
+        <Suspense fallback={null}>
+          <DroneFlight map={map} name={territory.name} onDone={() => setDrone(false)} />
+        </Suspense>
+      )}
+      {(cine || game.pueblo?.alert?.open) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
       <header className="city-board-bar">
         <strong>{territory.name}</strong>
         <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
@@ -324,6 +351,7 @@ export function CityDesk({
         {fabricHint && fabricHint.near < 18 && fabricHint.fabricNear >= 18 && fabricHint.apart >= 140 && (
           <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng)}>Huellas mapeadas</button>
         )}
+        {adult && !readOnly && <button type="button" className="chip" data-testid="hablar-pueblo" onClick={() => setTalk(true)}>Hablar</button>}
         <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
       </header>
       {panel && (
@@ -370,7 +398,7 @@ export function CityDesk({
             night={nightOn}
             rain={rainy}
             paused={paused}
-            speed={speed}
+            speed={cine ? 0.35 : speed}
             drawTool={readOnly ? null : drawTool}
             kid={game.mode === "explorador"}
             population={territory.facts.population.cabecera ?? territory.facts.population.value ?? 0}
@@ -501,6 +529,19 @@ export function CityDesk({
           <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
         </div>
       )}
+      {factura && (
+        <p className="factura-viva" data-testid="factura-viva">
+          Factura · invertido {cop(factura.invertido)} · perdido en obras paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}
+          <span> Cifras de obra parada y de crisis: estimación del juego.</span>
+        </p>
+      )}
+      {mision && !game.pueblo?.festival?.open && (
+        <aside className="mision-local" data-testid="mision-local">
+          <strong>{mision.hecha ? "Misión cumplida" : "Misión"} · {mision.titulo}</strong>
+          <span>{mision.historia}</span>
+        </aside>
+      )}
+      {talk && <DialogoLocal pueblo={territory.name} onClose={() => setTalk(false)} />}
       {game.pueblo?.divipola === territory.id && (
         <aside className="pueblo-live" data-testid="pueblo-live">
           {identity && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
