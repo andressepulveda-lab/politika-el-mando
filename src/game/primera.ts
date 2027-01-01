@@ -24,7 +24,7 @@ export function firstDecisionCopy(t: Territory) {
   }
   return {
     title: "Primera decisión",
-    body: `En ${t.name} hay un hueco en la vía y una fila en la alcaldía. Decide ahora.`,
+    body: `En ${t.name}, ${t.departmentName}, hay un hueco en la vía y una fila en la alcaldía. Decide ahora.`,
   };
 }
 

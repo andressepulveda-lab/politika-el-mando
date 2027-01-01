@@ -367,8 +367,8 @@ export function CityDesk({
     if (readOnly || phaseSeen.current === game.phase) return;
     phaseSeen.current = game.phase;
     if (game.phase === "obra") {
-      try { sessionStorage.setItem(boardKey, "1"); } catch { /* private mode */ }
-      setBoard(true);
+      try { sessionStorage.setItem(boardKey, "0"); } catch { /* private mode */ }
+      setBoard(false);
       return;
     }
     const opening = game.city?.works.some((work) => work.stage === "apertura" && work.openedQuarter === game.quarter);

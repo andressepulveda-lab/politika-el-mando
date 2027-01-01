@@ -862,7 +862,7 @@ function Game({
       )}
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
-        <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>
+        {game.phase !== "fin" && <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>}
         {tab === "despacho" && (
           <div className="stack">
             <div className="despacho-board">
@@ -1295,7 +1295,8 @@ function PhaseCard({
     return (
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? "Misión de obra" : "Obra del trimestre"}</p>
-        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : "Contratar o esperar"}</h2>
+        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : "Elige una obra y confírmala"}</h2>
+        {game.mode !== "explorador" && <p className="fine">Toca una obra disponible. Las que dicen «falta» todavía no se pueden abrir. Si no abres obra, el trimestre sigue sin esa mejora.</p>}
         <div className="chip-row">
           {(["licitacion", "abreviada", "directa"] as ContractMethod[]).map((m) => (
             <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>
@@ -1623,10 +1624,16 @@ function Cabinet({ game, territory }: { game: GameState; territory: Territory })
 
 function WorkSheet({ game, territory, method, onGame }: { game: GameState; territory: Territory; method: ContractMethod; onGame: (g: GameState) => void }) {
   const mission = missionFor(game.indicators);
-  const [kind, setKind] = useState<ProjectKind | "">(game.mode === "explorador" ? mission.work as ProjectKind : "");
+  const unlocked = (project: (typeof PROJECTS)[number]) => !project.unlock || game.reforms.includes(project.unlock);
+  const affordable = PROJECTS.find((project) => unlocked(project) && game.treasury >= workCost(game, project.kind));
+  const firstOpen = affordable ?? PROJECTS.find((project) => unlocked(project));
+  const [kind, setKind] = useState<ProjectKind | "">(game.mode === "explorador" ? mission.work as ProjectKind : (firstOpen?.kind ?? ""));
   const [allWorks, setAllWorks] = useState(game.mode !== "explorador");
   const chosen = PROJECTS.find((item) => item.kind === kind);
-  const shown = allWorks ? PROJECTS : PROJECTS.filter((project) => project.kind === mission.work || project.kind === kind || (!project.unlock && ["parque", "placa", "colegio", "mercado"].includes(project.kind)));
+  const pool = allWorks ? PROJECTS : PROJECTS.filter((project) => project.kind === mission.work || project.kind === kind || (!project.unlock && ["parque", "placa", "colegio", "mercado"].includes(project.kind)));
+  const shown = [...pool].sort((a, b) => Number(!unlocked(a)) - Number(!unlocked(b)) || Number(game.treasury < workCost(game, a.kind)) - Number(game.treasury < workCost(game, b.kind)));
+  const chosenCost = chosen ? workCost(game, chosen.kind) : 0;
+  const shortCash = Boolean(chosen && game.treasury < chosenCost);
   return (
     <div className="work-sheet" data-testid="work-sheet">
       <div className="project-grid">
@@ -1645,7 +1652,9 @@ function WorkSheet({ game, territory, method, onGame }: { game: GameState; terri
           <span>Ficha previa</span>
           <strong>{game.mode === "explorador" ? (WORK_KID[chosen.kind]?.name ?? chosen.name) : chosen.name}</strong>
           <small>{game.mode === "explorador" ? `Cuesta ${cop(workCost(game, chosen.kind))} y tarda ${workTerm(method)} turnos.` : `Costo ${cop(workCost(game, chosen.kind))} · fuente ${fundLabel(fundFor(chosen.kind))} · plazo ${game.mandateSpan === 4 ? Math.min(workTerm(method), 2) : workTerm(method)} trimestres · ${methodLabel(method)}`}</small>
-          <button className="primary work-confirm" data-testid="work-sheet-confirm" onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
+          {shortCash && <p className="bad" data-testid="obra-sin-caja">No alcanza la caja. Esta obra cuesta {cop(chosenCost)} y hay {cop(game.treasury)}. Elige una más barata o sigue sin obra.</p>}
+          {!shortCash && game.log[0] && /caja|desbloqueado|Plan de Desarrollo|fuente/i.test(game.log[0]) && <p className="bad" data-testid="obra-bloqueo">{game.log[0]}</p>}
+          <button className="primary work-confirm" data-testid="work-sheet-confirm" disabled={shortCash} onClick={() => onGame(startProject(game, territory, chosen.kind, method))}>Confirmar obra</button>
         </article>
       )}
       {game.mode === "explorador" && !allWorks && <button className="ghost" onClick={() => setAllWorks(true)}>Ver todas las obras</button>}
