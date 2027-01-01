@@ -39,20 +39,8 @@ export interface PlazaScene {
   src: string;
   fallback: string;
   caption: string;
-  photo?: string;
   viewLabel?: string;
 }
-
-interface PlazaEntry {
-  divipola: string;
-  nombre: string;
-  departamento: string;
-  foto: string | null;
-  archivo?: string | null;
-  tipo: "plaza_o_parque_principal" | "foto_municipio" | "sin_foto_verificada";
-}
-
-const thumbCache = new Map<string, Promise<string | null>>();
 
 export function foldName(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -114,100 +102,4 @@ export function plazaFor(territory: Territory): PlazaScene {
   }
 
   return regional;
-}
-
-const plazaById = new Map<string, Promise<PlazaEntry | null>>();
-
-function loadPlazaEntry(id: string) {
-  const cached = plazaById.get(id);
-  if (cached) return cached;
-  const pending = fetch(`/data/play/m/${id}.json`).then(async (response) => {
-    if (!response.ok) return null;
-    const pack = await response.json() as { plaza?: PlazaEntry | null };
-    return pack.plaza ?? null;
-  }).catch(() => null);
-  plazaById.set(id, pending);
-  return pending;
-}
-
-function safePhoto(url: string | null | undefined) {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return null;
-    if (parsed.hostname !== "commons.wikimedia.org" && parsed.hostname !== "upload.wikimedia.org" && parsed.hostname !== "thumb.wikimedia.org") return null;
-    parsed.searchParams.delete("utm_source");
-    parsed.searchParams.delete("utm_campaign");
-    parsed.searchParams.delete("utm_content");
-    if (parsed.hostname === "commons.wikimedia.org" && parsed.pathname.includes("Special:FilePath")) {
-      parsed.searchParams.set("width", "1600");
-    }
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
-function commonsFileName(entry: PlazaEntry) {
-  if (entry.archivo) return entry.archivo;
-  if (!entry.foto) return null;
-  try {
-    const parsed = new URL(entry.foto);
-    const marker = "Special:FilePath/";
-    const index = parsed.pathname.indexOf(marker);
-    if (index >= 0) return decodeURIComponent(parsed.pathname.slice(index + marker.length));
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function specialFilePath(file: string) {
-  return safePhoto(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1600`);
-}
-
-async function directCommonsThumb(file: string) {
-  const cached = thumbCache.get(file);
-  if (cached) return cached;
-  const pending = (async () => {
-    const api = new URL("https://commons.wikimedia.org/w/api.php");
-    api.searchParams.set("action", "query");
-    api.searchParams.set("titles", `File:${file}`);
-    api.searchParams.set("prop", "imageinfo");
-    api.searchParams.set("iiprop", "url");
-    api.searchParams.set("iiurlwidth", "1600");
-    api.searchParams.set("format", "json");
-    api.searchParams.set("origin", "*");
-    const response = await fetch(api);
-    if (!response.ok) return specialFilePath(file);
-    const data = await response.json() as {
-      query?: { pages?: Record<string, { imageinfo?: { thumburl?: string; url?: string }[] }> };
-    };
-    const page = Object.values(data.query?.pages ?? {})[0];
-    const info = page?.imageinfo?.[0];
-    return safePhoto(info?.thumburl) ?? safePhoto(info?.url) ?? specialFilePath(file);
-  })().catch(() => specialFilePath(file));
-  thumbCache.set(file, pending);
-  return pending;
-}
-
-export async function resolvePlaza(territory: Territory): Promise<PlazaScene> {
-  const local = plazaFor(territory);
-  if (territory.kind !== "municipio" || MUNI[territory.id]) return local;
-
-  try {
-    const entry = await loadPlazaEntry(territory.id);
-    if (!entry || entry.tipo === "sin_foto_verificada") return regionalScene(territory);
-    const file = commonsFileName(entry);
-    const photo = (file ? await directCommonsThumb(file) : null) ?? safePhoto(entry.foto);
-    if (!photo) return regionalScene(territory);
-    return {
-      ...regionalScene(territory),
-      caption: territory.name,
-      photo,
-      viewLabel: regionalScene(territory).viewLabel,
-    };
-  } catch {
-    return regionalScene(territory);
-  }
 }

@@ -25,7 +25,6 @@ import { neighborTable } from "./game/pueblo";
 import { loadCatalog, loadTerritory } from "./data";
 import { awardAlbum } from "./game/album";
 import { CABINET_LINES, kidFund, kidText, missionFor, modeLabel, WORK_KID } from "./game/ages";
-import { resolvePlaza } from "./game/plazas";
 import { speak } from "./voice";
 import { AlbumBook } from "./components/AlbumBook";
 import { DailyChallenge } from "./components/DailyChallenge";
@@ -499,13 +498,7 @@ function Game({
     if (game.phase !== "fin") return;
     setToast(null);
     setMedalToast(null);
-    let cancel = false;
-    void resolvePlaza(territory).then((resolved) => {
-      if (!cancel) awardAlbum(territory, game, resolved.photo ?? resolved.src);
-    });
-    return () => {
-      cancel = true;
-    };
+    awardAlbum(territory, game);
   }, [game, territory]);
 
   const toastTimer = useRef<number | null>(null);
@@ -1951,12 +1944,7 @@ function stampPassport(t: Territory) {
 function EndExtras({ game, territory }: { game: GameState; territory: Territory }) {
   const friend = friendCode(territory.id, game.seed);
   const aula = classroomCode(territory.id, game.seed);
-  const [photo, setPhoto] = useState<string | null>(null);
-  useEffect(() => {
-    if (territory.kind !== "municipio") return;
-    void resolvePlaza(territory).then((scene) => setPhoto(scene.photo ?? scene.src));
-  }, [territory]);
-  const card = territory.kind === "municipio" && photo ? awardAlbum(territory, game, photo) : null;
+  const card = territory.kind === "municipio" ? awardAlbum(territory, game) : null;
   return (
     <div className="end-extras">
       {card && <p>Ganaste la lámina de {card.name}. {card.fact} Fuente: {card.source}</p>}

@@ -764,9 +764,6 @@ export function CityDesk({
               {identity.rios.length ? ` · ${identity.rios.join(", ")}` : ""}
             </p>
           )}
-          {identity?.plaza.foto && identity.plaza.tipo === "plaza_o_parque_principal" && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
-            <img className="pueblo-plaza" src={identity.plaza.foto} alt={`Plaza de ${territory.name}`} />
-          )}
           {game.pueblo.festival?.open && !readOnly && (
             <div className="pueblo-event" data-testid="pueblo-fiesta">
               <strong>{game.pueblo.festival.nombre} en la plaza</strong>

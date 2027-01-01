@@ -1,5 +1,7 @@
 import type { GameState, Territory } from "../types";
+import { landmarkAlbumSprite } from "./cityLandmarks";
 import { fiscalOver } from "./fiscal";
+import { plazaFor } from "./plazas";
 import { mandateScore } from "./score";
 
 const KEY = "politika-album-v1";
@@ -45,12 +47,18 @@ export function curiousFact(territory: Territory) {
   };
 }
 
-export function awardAlbum(territory: Territory, game: GameState, photo: string | null) {
+export async function albumArt(territory: Territory) {
+  const sprite = await landmarkAlbumSprite(territory.id);
+  if (sprite) return sprite;
+  return plazaFor(territory).src;
+}
+
+export function awardAlbum(territory: Territory, game: GameState) {
   if (territory.kind !== "municipio" || !governedWell(game)) return null;
   const album = readAlbum();
   if (album[territory.id]) {
-    if (photo && album[territory.id].photo !== photo) {
-      album[territory.id] = { ...album[territory.id], photo };
+    if (album[territory.id].photo) {
+      album[territory.id] = { ...album[territory.id], photo: null };
       localStorage.setItem(KEY, JSON.stringify(album));
     }
     return album[territory.id];
@@ -60,7 +68,7 @@ export function awardAlbum(territory: Territory, game: GameState, photo: string 
     id: territory.id,
     name: territory.name,
     departmentName: territory.departmentName,
-    photo,
+    photo: null,
     fact: curious.fact,
     source: curious.source,
     at: Date.now(),

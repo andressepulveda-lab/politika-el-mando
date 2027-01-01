@@ -3,7 +3,7 @@ import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
 import { assistPotMunicipality, cofinanceMunicipality, pactGovernor } from "../game/engine";
 import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, specOf, upgradeLiving } from "../game/living";
-import { plazaFor, regionalScene, resolvePlaza, type PlazaScene } from "../game/plazas";
+import { plazaFor, type PlazaScene } from "../game/plazas";
 import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
 const LivingMap = lazy(() => import("./LivingMap").then((mod) => ({ default: mod.LivingMap })));
 
@@ -29,53 +29,19 @@ export function Diorama({
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
   const [src, setSrc] = useState(scene.src);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    let cancel = false;
     const local = plazaFor(territory);
     setScene(local);
     setSrc(local.src);
-    setImgLoaded(false);
-    setImgFailed(false);
     setOpenPin(null);
-    resolvePlaza(territory).then((next) => {
-      if (cancel) return;
-      setScene(next);
-      setSrc(next.src);
-      setImgLoaded(false);
-      setImgFailed(false);
-    });
-    return () => {
-      cancel = true;
-    };
   }, [territory]);
 
   const mood = game.crisis || game.mood === "paro" ? "emergencia" : game.mood;
   const moodLabel = mood === "calma" ? "Plaza en calma" : mood === "tension" ? "Tensión social" : "Emergencia";
   const protest = Boolean(game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable") || game.indicators.aprobacion < 35);
-  const photoVerified = Boolean(scene.photo) && imgLoaded && !imgFailed;
-  const viewLabel = photoVerified
-    ? "Foto verificada · Wikimedia Commons"
-    : scene.photo
-      ? regionalScene(territory).viewLabel
-      : scene.viewLabel;
+  const viewLabel = scene.viewLabel;
   const ready = harvestReadyCount(game);
-
-  function acceptPhoto(img: HTMLImageElement | null) {
-    if (!img || !scene.photo) return;
-    if (img.complete && img.naturalWidth > 0) {
-      setImgLoaded(true);
-      setImgFailed(false);
-      return;
-    }
-    if (img.complete && img.naturalWidth === 0) {
-      setImgLoaded(false);
-      setImgFailed(true);
-      setScene(regionalScene(territory));
-    }
-  }
 
   function harvest(plotId: string | "all") {
     unlockAudio();
@@ -95,7 +61,6 @@ export function Diorama({
           <h2>{territory.name}</h2>
         </div>
         <div className="chip-row day-night">
-          <button className={vivo ? "chip" : "chip on"} data-testid="view-foto" onClick={() => setVivo(false)}>Foto real</button>
           <button className={vivo ? "chip on" : "chip"} data-testid="view-vivo" onClick={() => setVivo(true)}>
             Ciudad viva{ready ? " · ¡Cosecha!" : ""}
           </button>
@@ -129,8 +94,7 @@ export function Diorama({
         </div>
       ) : (
       <figure
-        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${photoVerified ? "photo" : ""} ${protest ? "protest" : ""} ${game.inauguration ? "inaugurated" : ""}`}
-        data-photo-state={photoVerified ? "verified" : "regional"}
+        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${protest ? "protest" : ""} ${game.inauguration ? "inaugurated" : ""}`}
       >
         <img
           key={src}
@@ -143,23 +107,6 @@ export function Diorama({
             if (src !== scene.fallback) setSrc(scene.fallback);
           }}
         />
-        {scene.photo && !imgFailed && (
-          <img
-            key={scene.photo}
-            className={`plaza-photo ${photoVerified ? "ready" : ""}`}
-            src={scene.photo}
-            alt={photoVerified ? `Foto verificada de ${scene.caption}` : scene.caption}
-            referrerPolicy="no-referrer"
-            decoding="async"
-            ref={acceptPhoto}
-            onLoad={(event) => acceptPhoto(event.currentTarget)}
-            onError={() => {
-              setImgLoaded(false);
-              setImgFailed(true);
-              setScene(regionalScene(territory));
-            }}
-          />
-        )}
         <div className="plaza-pictorial" aria-hidden />
         <div className="plaza-light" aria-hidden />
         {game.climate === "nina" && <div className="plaza-rain" aria-hidden />}

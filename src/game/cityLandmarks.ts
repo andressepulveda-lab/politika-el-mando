@@ -986,6 +986,12 @@ export function paintedLandmark(id: string | null | undefined) {
   return LANDMARKS.some((item) => item.id === id) || extraReady.some((item) => item.id === id);
 }
 
+export async function landmarkAlbumSprite(divipola: string) {
+  const marks = await defsFor(divipola);
+  const civic = civicLandmark(marks);
+  return civic ? `/sprites/hitos/${civic.file}` : null;
+}
+
 export function civicLandmark<T extends { name: string; lat: number; lng: number }>(marks: T[]) {
   const rank = (name: string) => {
     if (/catedral|bas[ií]lica/i.test(name)) return 0;
