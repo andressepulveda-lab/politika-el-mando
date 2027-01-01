@@ -20,7 +20,7 @@ const EmergencyPilot = lazy(() => import("./components/EmergencyPilot").then((mo
 import { openEmergency } from "./game/emergency";
 import { loadCatalog, loadTerritory } from "./data";
 import { awardAlbum } from "./game/album";
-import { CABINET_LINES, kidText, missionFor, modeLabel, WORK_KID } from "./game/ages";
+import { CABINET_LINES, kidFund, kidText, missionFor, modeLabel, WORK_KID } from "./game/ages";
 import { resolvePlaza } from "./game/plazas";
 import { speak } from "./voice";
 import { AlbumBook } from "./components/AlbumBook";
@@ -454,6 +454,8 @@ function Game({
 
   useEffect(() => {
     if (game.phase !== "fin") return;
+    setToast(null);
+    setMedalToast(null);
     let cancel = false;
     void resolvePlaza(territory).then((resolved) => {
       if (!cancel) awardAlbum(territory, game, resolved.photo ?? resolved.src);
@@ -477,13 +479,13 @@ function Game({
     else if (next.crisis && next.crisis !== game.crisis) playSound("crisis");
     else if (next.projects.length > game.projects.length) playSound("build");
     else playSound("click");
-    if (next.medalFlash && next.medalFlash !== game.medalFlash) {
+    if (next.phase !== "fin" && next.medalFlash && next.medalFlash !== game.medalFlash) {
       const medal = MEDALS.find((item) => item.id === next.medalFlash);
       setMedalToast(medal?.name ?? "Medalla desbloqueada");
       playSound("medal");
       window.setTimeout(() => setMedalToast(null), 3400);
     }
-    if (!message) return;
+    if (!message || next.phase === "fin") return;
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2200);
@@ -705,7 +707,7 @@ function Game({
             {crisisOpen ? "Cerrar alerta" : "Alerta"}
           </button>
           <strong>NOTICIA DE ÚLTIMA HORA</strong>
-          <span>{game.crisis}</span>
+          <span>{game.mode === "explorador" ? kidText(game.crisis) : game.crisis}</span>
         </div>
       )}
 
@@ -923,8 +925,9 @@ function Game({
         {game.capsules[0] && (
           <aside className="capsule">
             <p className="kicker">¿Por qué pasó esto?</p>
-            <strong>{game.capsules[0].title}</strong>
-            <p>{game.capsules[0].body}</p>
+            <strong>{game.mode === "explorador" ? kidCapsuleTitle(game.capsules[0].title) : game.capsules[0].title}</strong>
+            <p>{game.mode === "explorador" ? kidCapsule(game.capsules[0].title, game.capsules[0].body) : game.capsules[0].body}</p>
+            {game.mode === "explorador" && <p className="fine">Fuente: {game.capsules[0].title}.</p>}
           </aside>
         )}
       </main>
@@ -950,14 +953,14 @@ function Game({
       <footer className="status-strip turn-strip">
         <div>
           <span>Turno</span>
-          <strong>{game.phase === "fin" ? "Rendición de cuentas" : `Trimestre ${game.quarter} de 16 · ${year}`}</strong>
+          <strong>{game.phase === "fin" ? "Rendición de cuentas" : game.mode === "explorador" ? `Turno ${game.quarter} de 16` : `Trimestre ${game.quarter} de 16 · ${year}`}</strong>
         </div>
         <ul className="turn-check">
           {quarterChecks(game).map((item) => (
             <li key={item.label} className={item.done ? "done" : ""}>{item.done ? "✓" : "○"} {item.label}</li>
           ))}
         </ul>
-        {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>Cerrar Trimestre →</button>}
+        {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>}
       </footer>
       <nav className="thumb-nav" aria-label="Navegación principal" data-testid="thumb-nav">
         {([
@@ -984,7 +987,7 @@ function Game({
           <button onClick={() => { setMoreOpen(false); onTab("gabinete"); }}>Gabinete</button>
           <button onClick={() => { setMoreOpen(false); onTab("seguridad"); }}>Seguridad</button>
           <button onClick={() => { setMoreOpen(false); onTab("servicios"); }}>Servicios</button>
-          {game.phase !== "fin" && <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>Cerrar Trimestre</button>}
+          {game.phase !== "fin" && <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>{game.mode === "explorador" ? "Cerrar el turno" : "Cerrar Trimestre"}</button>}
         </div>
       )}
       {closeAsk && (
@@ -1055,9 +1058,9 @@ function PhaseCard({
         <p className="kicker">{game.mode === "explorador" ? "La gente propone" : "Cabildo abierto · Ley 1757 de 2015"}</p>
         <h2>{game.mode === "explorador" ? "¿Qué arreglamos primero?" : "Presupuesto participativo"}</h2>
         <div className="choice-row">
-          <button onClick={() => onGame(chooseCabildo(game, "agua"))}>Agua veredal</button>
-          <button onClick={() => onGame(chooseCabildo(game, "vias"))}>Vías terciarias</button>
-          <button onClick={() => onGame(chooseCabildo(game, "jovenes"))}>Jóvenes y educación</button>
+          <button onClick={() => onGame(chooseCabildo(game, "agua"))}>{game.mode === "explorador" ? "💧 Agua de la vereda" : "Agua veredal"}</button>
+          <button onClick={() => onGame(chooseCabildo(game, "vias"))}>{game.mode === "explorador" ? "🛣️ Caminos de la vereda" : "Vías terciarias"}</button>
+          <button onClick={() => onGame(chooseCabildo(game, "jovenes"))}>{game.mode === "explorador" ? "🏫 Escuela y jóvenes" : "Jóvenes y educación"}</button>
         </div>
       </article>
     );
@@ -1068,13 +1071,13 @@ function PhaseCard({
   if (game.phase === "briefing") {
     return (
       <article className="decision">
-        <p className="kicker">Trimestre {game.quarter}</p>
+        <p className="kicker">{game.mode === "explorador" ? `Turno ${game.quarter}` : `Trimestre ${game.quarter}`}</p>
         <h2>{game.mode === "explorador" ? kidText(game.crisis ?? "Hoy el pueblo abre sin un problema grande") : (game.crisis ?? "El despacho abre sin crisis mayor")}</h2>
         {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>}
         {game.rescueOffer && (
           <div className="factcard" data-testid="rescue-offer">
-            <strong>{game.rescueOffer === "findeter" ? "Crédito Findeter de rescate" : "Cofinanciación de rescate"}</strong>
-            <p>{game.rescueOffer === "findeter" ? "Entra caja ahora y se paga cada trimestre. No asegura el mandato." : "Alcanza para una obra chica. No gana el mandato por sí sola."}</p>
+            <strong>{game.mode === "explorador" ? (game.rescueOffer === "findeter" ? "Un préstamo para salir del apuro" : "Una ayuda para una obra chica") : game.rescueOffer === "findeter" ? "Crédito Findeter de rescate" : "Cofinanciación de rescate"}</strong>
+            <p>{game.mode === "explorador" ? (game.rescueOffer === "findeter" ? "Entra plata ahora y se paga cada turno. No gana el mandato solo." : "Alcanza para una obra chica. No gana el mandato solo.") : game.rescueOffer === "findeter" ? "Entra caja ahora y se paga cada trimestre. No asegura el mandato." : "Alcanza para una obra chica. No gana el mandato por sí sola."}</p>
             <button className="primary" onClick={() => onGame(acceptRescue(game, territory))}>Aceptar el rescate</button>
           </div>
         )}
@@ -1088,7 +1091,7 @@ function PhaseCard({
             ))}
           </div>
         )}
-        {game.cardPick && <p className="fine">Programa elegido: {game.cards?.find((card) => card.id === game.cardPick)?.title}.</p>}
+        {game.cardPick && <p className="fine">Programa elegido: {game.mode === "explorador" ? kidText(game.cards?.find((card) => card.id === game.cardPick)?.title ?? "") : game.cards?.find((card) => card.id === game.cardPick)?.title}.</p>}
         {game.mode !== "mando" && game.mode !== "explorador" && (
           <div className="factcard">
             <strong>Pasó en Colombia · {civic.title}</strong>
@@ -1172,7 +1175,7 @@ function PhaseCard({
       <h2>Ejecutar el trimestre</h2>
       <p>{game.mode === "explorador" ? "Al cerrar el turno ves qué cambió en el pueblo, en la plata y en la gente." : `La simulación mueve obras, caja, grupos e indicadores. ${territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}`}</p>
       <CashCloseBoard game={game} />
-      <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>Cerrar Trimestre →</button>
+      <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>
       <button className="ghost" onClick={() => onGame(fastForward(game, territory))}>Avance rápido</button>
     </article>
   );
@@ -1198,21 +1201,21 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
           </>
         ) : (
           <>
-            <Fact label={game.mode === "explorador" ? "Plata de libre uso" : "ICLD de referencia"} value={cop(game.icld)} note={icldExplanation(territory, game.icld, Boolean(game.icldEstimated))} status={game.icldEstimated || ley?.status !== "oficial" ? "estimado" : "oficial"} />
-            <article className="fact"><span>{game.mode === "explorador" ? "Tope de gastos" : <Term id="ley617" />}</span><strong>{game.operatingCap}%</strong><small>{game.mode === "explorador" ? "Cuánto se puede gastar en funcionamiento. La fuente sigue en la ficha." : "Tope de funcionamiento sobre ICLD"}</small></article>
+            <Fact label={game.mode === "explorador" ? "Plata de libre uso" : "ICLD de referencia"} value={cop(game.icld)} note={game.mode === "explorador" ? `Fuente: ${ley?.source ?? "sin certificación"}${ley?.year ? ` · ${ley.year}` : ""}${game.icldEstimated || ley?.status !== "oficial" ? " · estimado" : ""}.` : icldExplanation(territory, game.icld, Boolean(game.icldEstimated))} status={game.icldEstimated || ley?.status !== "oficial" ? "estimado" : "oficial"} />
+            <article className="fact"><span>{game.mode === "explorador" ? "Tope de gastos" : <Term id="ley617" />}</span><strong>{game.operatingCap}%</strong><small>{game.mode === "explorador" ? `Cuánto se puede gastar en sueldos y cuentas del despacho. Fuente: ${ley?.source ?? "sin certificación"}${ley?.year ? ` · ${ley.year}` : ""}.` : "Tope de funcionamiento sobre ICLD"}</small></article>
           </>
         )}
-        <article className="fact"><span><Term id="sgp" /></span><strong>Destinación específica</strong><small>Educación, salud y agua no son caja libre. El desglose municipal es estimado.</small></article>
-        <Fact label="Predial" value={cop(oec?.predial)} note="DNP OEC 2024. No se suma al ICA para obtener el ICLD." status={oec?.predial != null ? "oficial" : "faltante"} />
-        <Fact label="ICA" value={cop(oec?.ica)} note="DNP OEC 2024. Recaudo de industria y comercio, distinto del ICLD." status={oec?.ica != null ? "oficial" : "faltante"} />
+        <article className="fact"><span>{game.mode === "explorador" ? "Plata con destino" : <Term id="sgp" />}</span><strong>{game.mode === "explorador" ? "Escuela, salud y agua" : "Destinación específica"}</strong><small>{game.mode === "explorador" ? "Esa plata no se puede gastar en otra cosa. El desglose del pueblo es estimado." : "Educación, salud y agua no son caja libre. El desglose municipal es estimado."}</small></article>
+        <Fact label={game.mode === "explorador" ? "Impuesto de las casas" : "Predial"} value={cop(oec?.predial)} note={game.mode === "explorador" ? `Fuente: ${oec?.source ?? "DNP OEC 2024"}. No se suma para sacar la plata de libre uso.` : "DNP OEC 2024. No se suma al ICA para obtener el ICLD."} status={oec?.predial != null ? "oficial" : "faltante"} />
+        <Fact label={game.mode === "explorador" ? "Impuesto de los negocios" : "ICA"} value={cop(oec?.ica)} note={game.mode === "explorador" ? `Fuente: ${oec?.source ?? "DNP OEC 2024"}. Es distinto de la plata de libre uso.` : "DNP OEC 2024. Recaudo de industria y comercio, distinto del ICLD."} status={oec?.ica != null ? "oficial" : "faltante"} />
         {territory.kind !== "municipio" && (
-          <Fact label="Regalías" value={cop(oec?.regalias)} note="DNP OEC 2024, destinación SGR" status={oec?.regalias != null ? "oficial" : "faltante"} />
+          <Fact label="Regalías" value={cop(oec?.regalias)} note={game.mode === "explorador" ? `Fuente: ${oec?.source ?? "DNP OEC 2024"}.` : "DNP OEC 2024, destinación SGR"} status={oec?.regalias != null ? "oficial" : "faltante"} />
         )}
         {territory.kind === "municipio" && fundSheet(game, territory).map((line) => (
-          <Fact key={line.id} label={line.label} value={cop(line.left)} note={`${line.source} Asignado ${cop(line.amount)}. Gastado ${cop(line.spent)}.`} status={line.status} />
+          <Fact key={line.id} label={game.mode === "explorador" ? kidFund(line.label) : line.label} value={cop(line.left)} note={`${game.mode === "explorador" ? kidText(line.source) : line.source} Asignado ${cop(line.amount)}. Gastado ${cop(line.spent)}.`} status={line.status} />
         ))}
-        <article className="fact"><span><Term id="fonset" /></span><strong>{cop(game.security?.fonset)}</strong><small>Saldo del Fondo de Seguridad Territorial</small></article>
-        <article className="fact"><span><Term id="fsri" /></span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>Saldo anual frente a la política legal de partida. Si el saldo queda negativo, el hueco se cobra una sola vez al cerrar el trimestre.</small></article>
+        <article className="fact"><span>{game.mode === "explorador" ? "Plata para cuidar el pueblo" : <Term id="fonset" />}</span><strong>{cop(game.security?.fonset)}</strong><small>{game.mode === "explorador" ? "Sale de un pedazo de las obras. Sirve para luces, cámaras y prevención." : "Saldo del Fondo de Seguridad Territorial"}</small></article>
+        <article className="fact"><span>{game.mode === "explorador" ? "Fondo del agua" : <Term id="fsri" />}</span><strong className={(game.utilities?.fsriBalance ?? 0) < 0 ? "bad" : "good"}>{cop(game.utilities?.fsriBalance)}</strong><small>{game.mode === "explorador" ? "Si el fondo queda en rojo, el hueco se paga una sola vez al cerrar el turno." : "Saldo anual frente a la política legal de partida. Si el saldo queda negativo, el hueco se cobra una sola vez al cerrar el trimestre."}</small></article>
         <Fact label="Gabinete y entidades" value={cop(game.cabinet?.spent ?? 0)} note="Refuerzos de secretarías y gestión de entidades en este mandato" status="estimado" />
       </div>
       {territory.kind === "nacion" && territory.facts.pgn && (
@@ -1257,7 +1260,7 @@ function Budget({ territory, game, onGame }: { territory: Territory; game: GameS
               value={game.operatingSpend}
               onChange={(e) => onGame(setOperating(game, Number(e.target.value)))}
             />
-            <span>{cop(game.operatingSpend)} · tope {game.operatingCap}% de ICLD</span>
+            <span>{cop(game.operatingSpend)} · tope {game.operatingCap}% {game.mode === "explorador" ? "de la plata de libre uso" : "de ICLD"}</span>
           </label>
           <p className={fiscalOver(game) ? "bad" : "good"}>
             {game.mode === "explorador"
@@ -1407,6 +1410,37 @@ function SecopContract({
   );
 }
 
+function kidCapsuleTitle(title: string) {
+  if (title.startsWith("Ley 617")) return "El tope de las cuentas";
+  if (title.startsWith("SGP")) return "Plata con destino";
+  if (title.startsWith("SECOP")) return "Obras a la vista";
+  if (title.startsWith("Ley 1523")) return "Cuidar cuando hay riesgo";
+  if (title.startsWith("Tutela")) return "Pedir que te protejan";
+  return kidText(title);
+}
+
+function kidCapsule(title: string, body: string) {
+  if (title.startsWith("Ley 617")) return "El pueblo no puede gastar en sueldos y cuentas del despacho más de un tope. Si se pasa, las cuentas se ponen en alerta.";
+  if (title.startsWith("SGP")) return "Hay plata que solo sirve para la escuela, la salud y el agua. No se puede usar en otra cosa.";
+  if (title.startsWith("SECOP")) return "Las obras se publican para que la gente pueda verlas. Un concurso abierto es más lento y más claro. Un atajo rápido puede salir caro después.";
+  if (title.startsWith("Ley 1523")) return "Cuando hay lluvia, sequía o un riesgo, el alcalde o el gobernador tiene que cuidar a la gente y pedir ayuda.";
+  if (title.startsWith("Tutela")) return "Cualquier persona puede pedir que le protejan un derecho, como la salud o el agua.";
+  return kidText(body);
+}
+
+function kidRole(id: string, role: string, kind: Territory["kind"]) {
+  if (id === "hacienda") return "Cuida la plata";
+  if (id === "concejo") return kind === "nacion" ? "El Congreso" : kind === "departamento" ? "La Asamblea" : "El concejo";
+  if (id === "jac") return "La junta del barrio";
+  if (id === "prensa") return "La radio del pueblo";
+  if (id === "gremio") return "Los que venden y producen";
+  if (id === "enlace") return "Habla con la gobernación";
+  if (id === "policia") return "Cuida la plaza";
+  if (id === "contratista") return "Hace las obras";
+  if (id === "ambiente") return "Cuida el agua y el monte";
+  return role;
+}
+
 function Cabinet({ game, territory }: { game: GameState; territory: Territory }) {
   return (
     <section className="panel">
@@ -1424,7 +1458,7 @@ function Cabinet({ game, territory }: { game: GameState; territory: Territory })
             <article key={c.id} className="person">
               <CharacterAvatar id={c.id} size={48} />
               <strong>{name}</strong>
-              <span>{game.mode === "explorador" && c.id === "contratista" ? "Obra pública" : role}</span>
+              <span>{game.mode === "explorador" ? kidRole(c.id, role, territory.kind) : role}</span>
               <small>{CABINET_LINES[c.id]}</small>
               <meter min={0} max={100} value={rel} />
             </article>
@@ -1471,8 +1505,8 @@ function PlanBoard({ territory, game, onGame }: { territory: Territory; game: Ga
   if (!game.plan || territory.kind !== "municipio") return null;
   return (
     <section className="panel" data-testid="plan-board">
-      <header className="panel-head"><div><p className="kicker">Plan de Desarrollo</p><h2>Metas del mandato</h2></div></header>
-      <p>Estado: {game.plan.status}. MDM de línea base {game.plan.mdmBaseline}. Fuente: {game.plan.mdmSource}.</p>
+      <header className="panel-head"><div><p className="kicker">{game.mode === "explorador" ? "Plan del pueblo" : "Plan de Desarrollo"}</p><h2>{game.mode === "explorador" ? "Lo que queremos mejorar" : "Metas del mandato"}</h2></div></header>
+      <p>{game.mode === "explorador" ? `Estado: ${game.plan.status}. Punto de partida ${game.plan.mdmBaseline}. Fuente: ${game.plan.mdmSource}.` : `Estado: ${game.plan.status}. MDM de línea base ${game.plan.mdmBaseline}. Fuente: ${game.plan.mdmSource}.`}</p>
       <ul className="work-list">
         {game.plan.goals.map((goal) => {
           const current = Math.round(game.indicators[goal.indicator as keyof typeof game.indicators] ?? goal.baseline);
@@ -1480,31 +1514,32 @@ function PlanBoard({ territory, game, onGame }: { territory: Territory; game: Ga
           const workKind = goal.work as ProjectKind;
           const workName = PROJECTS.find((item) => item.kind === workKind)?.name ?? goal.work;
           return (
-            <li key={goal.id}>{goal.label}: línea base {goal.baseline}, meta {goal.target}, hoy {current}. Obra ligada: {workName}, costo de referencia {cop(workCost(game, workKind))}. {linked.length ? `${linked.length} en la lista de obras` : "Sin obra abierta"}.</li>
+            <li key={goal.id}>{game.mode === "explorador" ? `${kidText(goal.label)}: empezó en ${goal.baseline}, la meta es ${goal.target}, hoy va en ${current}. Obra: ${WORK_KID[workKind]?.name ?? workName}.` : `${goal.label}: línea base ${goal.baseline}, meta ${goal.target}, hoy ${current}. Obra ligada: ${workName}, costo de referencia ${cop(workCost(game, workKind))}. ${linked.length ? `${linked.length} en la lista de obras` : "Sin obra abierta"}`}</li>
           );
         })}
       </ul>
       {game.plan.status === "rechazado" && (
-        <button className="primary" data-testid="resubmit-plan" onClick={() => onGame(resubmitPlan(game, territory))}>Radicar plan ajustado</button>
+        <button className="primary" data-testid="resubmit-plan" onClick={() => onGame(resubmitPlan(game, territory))}>{game.mode === "explorador" ? "Pedir que miren el plan otra vez" : "Radicar plan ajustado"}</button>
       )}
-      {game.plan.status === "pendiente" && <p className="fine">El Concejo vota el Plan de Desarrollo al pasar al trimestre 2. Si lo rechaza, no se abren obras nuevas.</p>}
+      {game.plan.status === "pendiente" && <p className="fine">{game.mode === "explorador" ? "El concejo mira el plan al pasar al turno 2. Si no lo aprueba, no se abren obras nuevas." : "El Concejo vota el Plan de Desarrollo al pasar al trimestre 2. Si lo rechaza, no se abren obras nuevas."}</p>}
     </section>
   );
 }
 
 function CashCloseBoard({ game }: { game: GameState }) {
   const close = game.cashClose;
-  if (!close) return <p className="fine">El cierre con flujo de caja aparece después del primer trimestre.</p>;
+  const kid = game.mode === "explorador";
+  if (!close) return <p className="fine">{kid ? "La cuenta del turno aparece después del primer turno." : "El cierre con flujo de caja aparece después del primer trimestre."}</p>;
   return (
     <section className="panel" data-testid="cash-close">
-      <header className="panel-head"><div><p className="kicker">Cierre trimestral</p><h2>Flujo de caja del trimestre {close.quarter}</h2></div></header>
-      <p>Caja inicial {cop(close.opening)}</p>
+      <header className="panel-head"><div><p className="kicker">{kid ? "Cuenta del turno" : "Cierre trimestral"}</p><h2>{kid ? `Qué entró y qué salió en el turno ${close.quarter}` : `Flujo de caja del trimestre ${close.quarter}`}</h2></div></header>
+      <p>{kid ? "Plata al empezar" : "Caja inicial"} {cop(close.opening)}</p>
       <ul className="work-list">
-        {close.income.map((line) => <li key={line.label}>Entró {line.label}: {cop(line.amount)}. {line.source}</li>)}
-        {(close.detail ?? []).map((line) => <li key={line.label}>De ese giro, {line.label}: {cop(line.amount)}. {line.source}</li>)}
-        {close.expense.map((line) => <li key={line.label}>Salió {line.label}: {cop(line.amount)}. {line.source}</li>)}
+        {close.income.map((line) => <li key={line.label}>Entró {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
+        {(close.detail ?? []).map((line) => <li key={line.label}>De ese giro, {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
+        {close.expense.map((line) => <li key={line.label}>Salió {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
       </ul>
-      <p className={close.reconciled ? "good" : "bad"}>Caja final {cop(close.closing)}. {close.reconciled ? "Saldo conciliado con la caja." : "El saldo no concilió."}</p>
+      <p className={close.reconciled ? "good" : "bad"}>{kid ? "Plata al final" : "Caja final"} {cop(close.closing)}. {close.reconciled ? (kid ? "La cuenta cuadra." : "Saldo conciliado con la caja.") : (kid ? "La cuenta no cuadró." : "El saldo no concilió.")}</p>
     </section>
   );
 }
@@ -1553,20 +1588,20 @@ function FactSheet({
       <header className="panel-head"><div><p className="kicker">Ficha territorial</p><h2>{territory.name}</h2></div></header>
       <div className="budget-grid">
         <Fact label="Población 2026" value={num(f.population.value)} note={f.population.source} status={f.population.status} />
-        <article className="fact"><span><Term id="irca" /></span><strong>{f.irca?.value == null ? "Sin dato" : String(f.irca.value)}</strong><em className={f.irca?.status ?? "faltante"}>{f.irca?.status ?? "faltante"}</em><SourceNote text={f.irca?.source ?? ""} /></article>
-        <article className="fact"><span><Term id="mdm" /></span><strong>{f.mdm?.value == null ? "Sin dato" : String(f.mdm.value)}</strong><em className={f.mdm?.status ?? "faltante"}>{f.mdm?.status ?? "faltante"}</em><SourceNote text={f.mdm?.source ?? ""} /></article>
+        <article className="fact"><span>{game.mode === "explorador" ? "Calidad del agua" : <Term id="irca" />}</span><strong>{f.irca?.value == null ? "Sin dato" : String(f.irca.value)}</strong><em className={f.irca?.status ?? "faltante"}>{f.irca?.status ?? "faltante"}</em><SourceNote text={f.irca?.source ?? ""} /></article>
+        <article className="fact"><span>{game.mode === "explorador" ? "Cómo va el pueblo" : <Term id="mdm" />}</span><strong>{f.mdm?.value == null ? "Sin dato" : String(f.mdm.value)}</strong><em className={f.mdm?.status ?? "faltante"}>{f.mdm?.status ?? "faltante"}</em><SourceNote text={f.mdm?.source ?? ""} /></article>
         {territory.kind === "nacion" ? (
-          <article className="fact"><span><Term id="pgn" /></span><strong>{cop(f.pgn?.total)}</strong><em className={f.pgn?.status ?? "faltante"}>{f.pgn?.status ?? "faltante"}</em><SourceNote text={f.pgn?.source ?? ""} /></article>
+          <article className="fact"><span>{game.mode === "explorador" ? "Presupuesto del país" : <Term id="pgn" />}</span><strong>{cop(f.pgn?.total)}</strong><em className={f.pgn?.status ?? "faltante"}>{f.pgn?.status ?? "faltante"}</em><SourceNote text={f.pgn?.source ?? ""} /></article>
         ) : (
-          <article className="fact"><span><Term id="ley617" /></span><strong>{f.ley617?.categoria ?? "Sin dato"}</strong><em className={f.ley617?.status ?? "faltante"}>{f.ley617?.status ?? "faltante"}</em><SourceNote text={`${f.ley617?.source ?? ""} · vigencia ${f.ley617?.year ?? "n.d."}`} /></article>
+          <article className="fact"><span>{game.mode === "explorador" ? "Categoría del pueblo" : <Term id="ley617" />}</span><strong>{f.ley617?.categoria ?? "Sin dato"}</strong><em className={f.ley617?.status ?? "faltante"}>{f.ley617?.status ?? "faltante"}</em><SourceNote text={`${f.ley617?.source ?? ""} · vigencia ${f.ley617?.year ?? "n.d."}`} /></article>
         )}
-        <Fact label="Curules" value={String(territory.seats)} note={territory.kind === "municipio" ? "Ley 136 de 1994, art. 22" : "Rango constitucional"} status="oficial" />
-        <article className="fact"><span><Term id="pdet" /></span><strong>{territory.pdet ? "Sí" : "No"}</strong><em className="oficial">oficial</em><SourceNote text="ART, listado de 170 municipios" /></article>
+        <Fact label={game.mode === "explorador" ? "Sillas para votar" : "Curules"} value={String(territory.seats)} note={territory.kind === "municipio" ? "Ley 136 de 1994, art. 22" : "Rango constitucional"} status="oficial" />
+        <article className="fact"><span>{game.mode === "explorador" ? "Pueblo con programa especial" : <Term id="pdet" />}</span><strong>{territory.pdet ? "Sí" : "No"}</strong><em className="oficial">oficial</em><SourceNote text="ART, listado de 170 municipios" /></article>
       </div>
       <div className="factcard">
-        <strong>Pasó en Colombia · {civic.title}</strong>
-        <p>{civic.fact}</p>
-        <p>{civic.competence}</p>
+        <strong>Pasó en Colombia · {game.mode === "explorador" ? kidText(civic.title) : civic.title}</strong>
+        <p>{game.mode === "explorador" ? kidText(civic.fact) : civic.fact}</p>
+        <p>{game.mode === "explorador" ? kidText(civic.competence) : civic.competence}</p>
       </div>
       <p className="fine">Cápsulas aprendidas: {learned.length ? learned.join(", ") : "ninguna todavía"}.</p>
       {challenge.trim() && <ShareCard code={challenge.trim()} mode={mode} territory={territory.name} />}
@@ -1627,7 +1662,7 @@ function Newspaper({ game, territory, onNext }: { game: GameState; territory: Te
       ? (fiscalOk ? "Cuentas en orden" : "Cuentas en alerta")
       : (fiscalOk ? `Ley 617 en regla · ${fiscalRatio(game).toFixed(1)}%` : `Alerta Ley 617 · ${fiscalRatio(game).toFixed(1)}%`);
   const deck = editorialDeck(game, territory);
-  const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4).map(journalLine);
+  const chronicle = game.log.filter((line, index, all) => all.indexOf(line) === index).slice(0, 4).map((line) => game.mode === "explorador" ? kidText(journalLine(line)) : journalLine(line));
   const masthead = `EL DIARIO DE ${territory.name.toLocaleUpperCase("es-CO")}`;
 
   function download() {

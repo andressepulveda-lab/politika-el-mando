@@ -29,6 +29,7 @@ import {
 } from "../game/territorio";
 import { fundFor, fundLabel } from "../game/hacienda";
 import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
+import { kidText } from "../game/ages";
 import { CityDesk, cityTerritory } from "./CityDesk";
 
 type MapMode = "obras" | "suelo";
@@ -329,20 +330,20 @@ export function LivingMap({
       </details>
 
       <article className={`pot-ficha ${!pots ? "pot-skeleton" : ""}`} data-testid="pot-ficha">
-        <p className="kicker">Instrumento de ordenamiento · Ley 388</p>
+        <p className="kicker">{game.mode === "explorador" ? "Cómo está el suelo del pueblo" : "Instrumento de ordenamiento · Ley 388"}</p>
         {!pots ? (
           <>
-            <strong>Cargando ficha IGAC...</strong>
+            <strong>{game.mode === "explorador" ? "Cargando el mapa del pueblo..." : "Cargando ficha IGAC..."}</strong>
             <span className="skeleton-line" />
           </>
         ) : (
           <>
-            <strong>{potFicha(focusPot, (updated && territory.kind === "municipio") || Boolean(focusId && (game.potAssisted ?? []).includes(focusId)))}</strong>
+            <strong>{game.mode === "explorador" ? kidText(potFicha(focusPot, (updated && territory.kind === "municipio") || Boolean(focusId && (game.potAssisted ?? []).includes(focusId)))) : potFicha(focusPot, (updated && territory.kind === "municipio") || Boolean(focusId && (game.potAssisted ?? []).includes(focusId)))}</strong>
             {focusPot?.fuente_estado === "oficial_igac" && focusPot.poblacion_dane_2026 ? (
-              <span>Población DANE 2026: {focusPot.poblacion_dane_2026.toLocaleString("es-CO")} · tipo legal {focusPot.tipo_legal_ley_388}</span>
+              <span>{game.mode === "explorador" ? `Personas en 2026: ${focusPot.poblacion_dane_2026.toLocaleString("es-CO")}. Fuente: DANE.` : `Población DANE 2026: ${focusPot.poblacion_dane_2026.toLocaleString("es-CO")} · tipo legal ${focusPot.tipo_legal_ley_388}`}</span>
             ) : null}
             {focusPot?.fuente_estado === "ley_388_poblacion" && (
-              <span>Sin ficha IGAC. El tipo sale solo de la población DANE 2026 y la Ley 388, sin año de adopción.</span>
+              <span>{game.mode === "explorador" ? "No hay ficha oficial del suelo. El tipo sale de cuántas personas viven aquí, dato DANE 2026." : "Sin ficha IGAC. El tipo sale solo de la población DANE 2026 y la Ley 388, sin año de adopción."}</span>
             )}
           </>
         )}
@@ -355,7 +356,7 @@ export function LivingMap({
             <p className="pot-ok">Este municipio quedó cofinanciado en el mandato.</p>
           )}
           {(game.potAssisted ?? []).includes(focusId) && (
-            <p className="pot-ok">Asistencia técnica enviada. El POT cuenta como al día en el tablero del mandato.</p>
+            <p className="pot-ok">{game.mode === "explorador" ? "Llegó ayuda para actualizar el plan del suelo." : "Asistencia técnica enviada. El POT cuenta como al día en el tablero del mandato."}</p>
           )}
           {territory.kind === "departamento" && onCofinance && (
             <div className="choice-row wrap">
@@ -366,12 +367,12 @@ export function LivingMap({
           )}
           {territory.kind === "departamento" && onAssistPot && (
             <button data-testid="assist-pot" onClick={() => onAssistPot(focusId, focusMap.nombre)}>
-              Enviar asistencia técnica para actualizar POT/PBOT/EOT
+              {game.mode === "explorador" ? "Ayudar a actualizar el plan del suelo" : "Enviar asistencia técnica para actualizar POT/PBOT/EOT"}
             </button>
           )}
           {territory.kind === "nacion" && onCofinance && (
             <button className="primary" data-testid="cofinance-nacion" onClick={() => onCofinance(focusId, focusMap.nombre, "via")}>
-              Cofinanciar región desde el PGN
+              {game.mode === "explorador" ? "Ayudar a esta región con plata del país" : "Cofinanciar región desde el PGN"}
             </button>
           )}
           {territory.kind === "nacion" && onPact && (
@@ -385,22 +386,24 @@ export function LivingMap({
       {stale && territory.kind === "municipio" && (
         <div className="pot-alert" data-testid="pot-stale">
           <p>
-            El {focusPot?.tipo_instrumento ?? "instrumento"} está desactualizado
+            {game.mode === "explorador"
+              ? "El plan del suelo del pueblo está viejo. Cuidar las casas y los caminos cuesta un poco más."
+              : <>El {focusPot?.tipo_instrumento ?? "instrumento"} está desactualizado
             {focusPot?.fuente_estado === "ley_388_poblacion" || !focusPot?.anio_adopcion
               ? ": no hay año oficial de adopción."
               : ` (más de 12 años desde ${focusPot.anio_revision ?? focusPot.anio_adopcion}).`}
-            {" "}Baja un poco la eficiencia del predial y encarece la expansión urbana.
+            {" "}Baja un poco la eficiencia del predial y encarece la expansión urbana.</>}
           </p>
           {game.potReview?.status !== "aprobado" && territory.kind === "municipio" && (
             <button className="primary" data-testid="pot-file-review" onClick={onFilePot}>
-              Radicar Revisión del POT/PBOT/EOT al Concejo
+              {game.mode === "explorador" ? "Pedir que actualicen el plan del suelo" : "Radicar Revisión del POT/PBOT/EOT al Concejo"}
             </button>
           )}
         </div>
       )}
 
       {updated && territory.kind === "municipio" && (
-        <p className="pot-ok" data-testid="pot-updated">Actualizado en tu mandato. Mejora el recaudo predial y desbloquea la expansión ordenada.</p>
+        <p className="pot-ok" data-testid="pot-updated">{game.mode === "explorador" ? "El plan del suelo quedó al día. Ahora es más fácil cuidar el pueblo y crecer con orden." : "Actualizado en tu mandato. Mejora el recaudo predial y desbloquea la expansión ordenada."}</p>
       )}
 
       {pendingBuild && town?.plots.find((plot) => plot.id === pendingBuild.plotId) && (
@@ -409,8 +412,8 @@ export function LivingMap({
             <p className="kicker">Ficha de la obra</p>
             <p>{specOf(pendingBuild.building).names[0]}</p>
             <p>Costo {cop(livingBuildCost(game, territory, town.plots.find((plot) => plot.id === pendingBuild.plotId)!, pendingBuild.building))}</p>
-            <p>Fuente {fundLabel(fundFor(livingProjectKind(pendingBuild.building)))}</p>
-            <p>Plazo 4 trimestres · licitación pública. Es la misma obra que aparece en SECOP.</p>
+            <p>{game.mode === "explorador" ? "La plata sale de la bolsa de esa obra." : `Fuente ${fundLabel(fundFor(livingProjectKind(pendingBuild.building)))}`}</p>
+            <p>{game.mode === "explorador" ? "Tarda 4 turnos. Es la misma obra que eliges en Obras." : "Plazo 4 trimestres · licitación pública. Es la misma obra que aparece en SECOP."}</p>
             <div className="choice-row">
               <button className="ghost" onClick={() => setPendingBuild(null)}>Cancelar</button>
               <button className="primary" data-testid="living-confirm-build" onClick={() => { onBuild(pendingBuild.plotId, pendingBuild.building); setPendingBuild(null); setPicked(null); }}>Confirmar obra</button>
@@ -422,10 +425,10 @@ export function LivingMap({
       {warn && (
         <div className="protect-modal" data-testid="protect-warn" role="dialog" aria-modal="true">
           <div className="protect-card">
-            <p className="kicker">CAR y Procuraduría</p>
-            <p>Advertencia legal Ley 388: no se construye infraestructura urbana sobre Suelo de Protección Ambiental.</p>
+            <p className="kicker">{game.mode === "explorador" ? "Cuidado con el suelo" : "CAR y Procuraduría"}</p>
+            <p>{game.mode === "explorador" ? "Aquí no se construye. Es suelo para cuidar el agua y el monte." : "Advertencia legal Ley 388: no se construye infraestructura urbana sobre Suelo de Protección Ambiental."}</p>
             <div className="choice-row">
-              <button className="ghost" data-testid="protect-cancel" onClick={() => setWarn(null)}>Respetar POT y cancelar</button>
+              <button className="ghost" data-testid="protect-cancel" onClick={() => setWarn(null)}>{game.mode === "explorador" ? "Cuidar el suelo y cancelar" : "Respetar POT y cancelar"}</button>
               <button
                 className="primary"
                 data-testid="protect-insist"

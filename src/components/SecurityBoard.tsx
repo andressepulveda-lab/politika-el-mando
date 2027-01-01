@@ -3,6 +3,7 @@ import { cop, num } from "../format";
 import { decideSecurity } from "../game/engine";
 import { fonsetCost, forcePicture, NATIONAL_FORCE, REGIONS } from "../game/security";
 import type { GameState, SecurityDoctrine, SecurityPriority, Territory } from "../types";
+import { kidText } from "../game/ages";
 import { Term } from "./Term";
 
 type Pane = "fuerza" | "fonset" | "consejo";
@@ -26,24 +27,28 @@ export function SecurityBoard({
     <section className="panel module-board">
       <header className="panel-head">
         <div>
-          <p className="kicker">Seguridad y Fuerza</p>
-          <h2>{role} · {territory.name}</h2>
+          <p className="kicker">{game.mode === "explorador" ? "Cuidar el pueblo" : "Seguridad y Fuerza"}</p>
+          <h2>{game.mode === "explorador" ? territory.name : `${role} · ${territory.name}`}</h2>
         </div>
-        <Term id={territory.kind === "nacion" ? "art189" : territory.kind === "departamento" ? "art303" : "art315"} />
+        {game.mode !== "explorador" && <Term id={territory.kind === "nacion" ? "art189" : territory.kind === "departamento" ? "art303" : "art315"} />}
       </header>
       <p className="fine">
+        {game.mode === "explorador"
+          ? "Puedes pedir ayuda para cuidar la plaza. Las luces y la prevención ayudan más si se sostienen."
+          : <>
         {territory.kind === "municipio" && "Como alcalde usted es la primera autoridad de policía. No nombra a los uniformados, pero sí pide cuadrantes, cuida la convivencia y usa el FONSET."}
         {territory.kind === "departamento" && "Como gobernador usted coordina el orden público del departamento y puede priorizar corredores, subregiones o municipios en alerta."}
         {territory.kind === "nacion" && "Como Presidente usted decide el empleo de la fuerza, el tamaño del pie de fuerza y el balance entre ofensiva, inversión social y derechos humanos."}
+          </>}
       </p>
       <div className="chip-row" role="tablist" aria-label="Secciones de seguridad">
-        <button className={pane === "fuerza" ? "chip on" : "chip"} onClick={() => setPane("fuerza")}>Pie de fuerza</button>
-        <button className={pane === "fonset" ? "chip on" : "chip"} onClick={() => setPane("fonset")}>FONSET</button>
-        <button className={pane === "consejo" ? "chip on" : "chip"} onClick={() => setPane("consejo")}>Consejo de seguridad</button>
+        <button className={pane === "fuerza" ? "chip on" : "chip"} onClick={() => setPane("fuerza")}>{game.mode === "explorador" ? "Quién cuida" : "Pie de fuerza"}</button>
+        <button className={pane === "fonset" ? "chip on" : "chip"} onClick={() => setPane("fonset")}>{game.mode === "explorador" ? "Plata para cuidar" : "FONSET"}</button>
+        <button className={pane === "consejo" ? "chip on" : "chip"} onClick={() => setPane("consejo")}>{game.mode === "explorador" ? "Pedir ayuda" : "Consejo de seguridad"}</button>
       </div>
 
-      {security.alert && <p className="alert-line" role="status">{security.alert}</p>}
-      {security.note && <p className="fine">{security.note}</p>}
+      {security.alert && <p className="alert-line" role="status">{game.mode === "explorador" ? kidText(security.alert) : security.alert}</p>}
+      {security.note && <p className="fine">{game.mode === "explorador" ? kidText(security.note) : security.note}</p>}
 
       {pane === "fuerza" && (
         <div className="budget-grid">
@@ -76,7 +81,7 @@ export function SecurityBoard({
       {pane === "fonset" && (
         <div className="stack">
           <div className="budget-grid">
-            <article className="fact"><span><Term id="fonset" /></span><strong>{cop(security.fonset)}</strong><small>Saldo disponible</small></article>
+            <article className="fact"><span>{game.mode === "explorador" ? "Plata para cuidar el pueblo" : <Term id="fonset" />}</span><strong>{cop(security.fonset)}</strong><small>Saldo disponible</small></article>
             <article className="fact"><span>Aporte de obras</span><strong>{cop(security.fonsetRaised)}</strong><small>5% de contratos de obra pública en este mandato</small></article>
             <article className="fact"><span>Prevención social</span><strong>{Math.round(security.prevention)}%</strong><small>Iluminación, colegios y casas de justicia</small></article>
           </div>
@@ -104,13 +109,13 @@ export function SecurityBoard({
           {territory.kind === "nacion" && (
             <p className="fine">En la Nación el FONSET se ve como referencia territorial. Las decisiones de pie de fuerza y presupuesto de Defensa están en Consejo de seguridad.</p>
           )}
-          <p className="fine">Dotar patrullas o cámaras no gasta Capital Político. La prevención baja la violencia más despacio y sube la confianza.</p>
+          <p className="fine">{game.mode === "explorador" ? "Poner patrullas o cámaras no gasta decisiones. La prevención baja el miedo más despacio y sube la confianza." : "Dotar patrullas o cámaras no gasta Capital Político. La prevención baja la violencia más despacio y sube la confianza."}</p>
         </div>
       )}
 
       {pane === "consejo" && (
         <div className="stack">
-          <p><Term id="consejo" /> Relación con la Nación o la Gobernación: {Math.round(game.relations.enlace ?? 50)}. Capital Político: {game.politicalCapital}.</p>
+          <p>{game.mode === "explorador" ? `Qué tan bien te escuchan arriba: ${Math.round(game.relations.enlace ?? 50)}. Decisiones: ${game.politicalCapital}.` : <><Term id="consejo" /> Relación con la Nación o la Gobernación: {Math.round(game.relations.enlace ?? 50)}. Capital Político: {game.politicalCapital}.</>}</p>
           {territory.kind === "municipio" && (
             <div className="choice-row wrap">
               <button onClick={() => onGame(decideSecurity(game, territory, "consejo"))}>Pedir refuerzo de cuadrantes</button>
@@ -150,8 +155,10 @@ export function SecurityBoard({
             </>
           )}
           <p className="fine">
-            Pedir fuerza cuesta 1 de Capital Político. Si la relación institucional está baja, el refuerzo puede no llegar.
-            Usar la fuerza una y otra vez, sin prevención social, tensiona derechos humanos y legitimidad.
+            {game.mode === "explorador"
+              ? "Pedir ayuda gasta 1 decisión. Si arriba no te escuchan, la ayuda puede no llegar. Usar solo la fuerza, sin cuidar a la gente, deja al pueblo más tenso."
+              : <>Pedir fuerza cuesta 1 de Capital Político. Si la relación institucional está baja, el refuerzo puede no llegar.
+            Usar la fuerza una y otra vez, sin prevención social, tensiona derechos humanos y legitimidad.</>}
           </p>
           <p className="fine">Consejos extraordinarios en el mandato: {security.councils}. Presión de fuerza: {Math.round(security.forcePressure)}%.</p>
         </div>

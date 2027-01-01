@@ -56,28 +56,56 @@ export const WORK_KID: Record<string, { icon: string; name: string }> = {
 export function kidText(text: string) {
   return text
     .replaceAll("Capital Político", "decisiones")
+    .replaceAll("capital político", "decisiones")
     .replaceAll("Ley 617", "cuentas en orden")
+    .replaceAll("Ley 388", "reglas del suelo")
+    .replaceAll("Ley 142", "reglas del agua y la luz")
     .replaceAll("regla fiscal", "cuentas en orden")
     .replaceAll("SECOP II", "lista de obras")
     .replaceAll("SECOP", "obras")
     .replaceAll("Aprobación", "gente contenta")
+    .replaceAll("Caja quieta", "Cuidar la plata")
     .replaceAll("Caja", "plata")
+    .replaceAll("Pliego limpio", "Papeles en orden")
+    .replaceAll("Si licitas", "Si abres un concurso")
+    .replaceAll("licitas", "abres un concurso")
     .replaceAll("Licita", "Abre")
     .replaceAll("licitación pública", "concurso abierto")
     .replaceAll("Licitación pública", "Concurso abierto")
     .replaceAll("contratación directa", "atajo rápido")
     .replaceAll("Contratación directa", "Atajo rápido")
-    .replaceAll("capital político", "decisiones")
     .replaceAll("Capital", "decisiones")
     .replaceAll("SGP propósito general", "plata del pueblo")
+    .replaceAll("SGP educación", "plata de la escuela")
+    .replaceAll("SGP salud", "plata de la salud")
+    .replaceAll("SGP agua potable", "plata del agua")
     .replaceAll("SGP", "plata del pueblo")
+    .replaceAll("ICLD", "plata de libre uso")
+    .replaceAll("FONSET", "plata para cuidar el pueblo")
+    .replaceAll("FSRI", "fondo del agua")
+    .replaceAll("Findeter", "un préstamo")
+    .replaceAll("POT/PBOT/EOT", "plan del suelo")
+    .replaceAll("POT", "plan del suelo")
+    .replaceAll("MDM", "medida de desarrollo")
+    .replaceAll("E.S.P.", "la empresa de servicios")
+    .replaceAll("SSPD", "el vigilante de los servicios")
+    .replaceAll("IRCA", "la calidad del agua")
+    .replaceAll("PAE", "el almuerzo escolar")
+    .replaceAll("CAI", "el puesto de policía")
     .replaceAll("Placa huella en vía terciaria", "el camino de la vereda")
+    .replaceAll("Vías terciarias", "Caminos de la vereda")
+    .replaceAll("VÍAS TERCIARIAS", "CAMINOS DE LA VEREDA")
+    .replaceAll("vía terciaria", "camino de la vereda")
+    .replaceAll("vías terciarias", "caminos de la vereda")
     .replaceAll("PTAR", "planta de agua")
     .replaceAll("trimestre", "turno")
     .replaceAll("Trimestre", "Turno")
-    .replaceAll("caja", "plata")
-    .replaceAll("Caja quieta", "Cuidar la plata")
-    .replaceAll("Caja", "plata");
+    .replaceAll("funcionamiento", "gastos del despacho")
+    .replaceAll("caja", "plata");
+}
+
+export function kidFund(label: string) {
+  return kidText(label);
 }
 
 export const CABINET_LINES: Record<string, string> = {
