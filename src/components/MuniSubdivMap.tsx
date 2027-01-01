@@ -1,0 +1,407 @@
+import { geoMercator, geoPath } from "d3-geo";
+import { useEffect, useRef, useState } from "react";
+import {
+  atribucionSubdivision,
+  loadSubdivisiones,
+  lugarDe,
+  pointInFeature,
+  rewindRings,
+  type LugarElegido,
+  type SubdivisionFeature,
+  type SubdivisionPack,
+} from "../game/subdivisiones";
+import { loadMuniMaps } from "../game/territorio";
+
+const BARRIO_ZOOM = 1.85;
+
+interface LabelBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function overlaps(a: LabelBox, b: LabelBox) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function geometryOf(feature: SubdivisionFeature) {
+  return { type: "MultiPolygon" as const, coordinates: feature.polygons };
+}
+
+function cercaDeBarrios(k: number, comunas: number) {
+  return comunas === 0 || k >= BARRIO_ZOOM;
+}
+
+export function MuniSubdivMap({
+  divipola,
+  name,
+  focusId,
+  selected,
+  onSelect,
+  onClose,
+}: {
+  divipola: string;
+  name: string;
+  focusId?: string | null;
+  selected: LugarElegido | null;
+  onSelect: (lugar: LugarElegido) => void;
+  onClose: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const drawRef = useRef<() => void>(() => undefined);
+  const [pack, setPack] = useState<SubdivisionPack | null>(null);
+  const [rings, setRings] = useState<[number, number][][]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [showVeredas, setShowVeredas] = useState(true);
+  const [showComunas, setShowComunas] = useState(true);
+  const [showBarrios, setShowBarrios] = useState(true);
+  const view = useRef({ k: 1, x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const packRef = useRef(pack);
+  const ringsRef = useRef(rings);
+  const selectedRef = useRef(selected);
+  const showRef = useRef({ veredas: true, comunas: true, barrios: true });
+  packRef.current = pack;
+  ringsRef.current = rings;
+  selectedRef.current = selected;
+  showRef.current = { veredas: showVeredas, comunas: showComunas, barrios: showBarrios };
+
+  useEffect(() => {
+    let cancel = false;
+    setPack(null);
+    setError(null);
+    view.current = { k: 1, x: 0, y: 0 };
+    Promise.all([loadSubdivisiones(divipola), loadMuniMaps({ kind: "municipio", id: divipola })]).then(([next, maps]) => {
+      if (cancel) return;
+      setPack(next);
+      setRings(maps[divipola]?.rings ?? []);
+    }).catch(() => {
+      if (!cancel) setError("No cargaron las veredas, las comunas y los barrios de este municipio.");
+    });
+    return () => { cancel = true; };
+  }, [divipola]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap || !pack) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const outlineOf = () => ringsRef.current.length
+      ? { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: rewindRings(ringsRef.current) } }
+      : {
+          type: "FeatureCollection" as const,
+          features: [...(packRef.current?.veredas ?? []), ...(packRef.current?.comunas ?? []), ...(packRef.current?.barrios ?? [])]
+            .filter((feature) => feature.tipo === "poligono")
+            .map((feature) => ({ type: "Feature" as const, properties: {}, geometry: geometryOf(feature) })),
+        };
+
+    const comunaElegida = (current: SubdivisionPack) => {
+      const selectedNow = selectedRef.current;
+      if (!selectedNow) return null;
+      if (selectedNow.kind === "comuna") return current.comunas.find((feature) => feature.id === selectedNow.id) ?? null;
+      if (selectedNow.kind === "barrio" && selectedNow.tipo === "sin_geometria" && selectedNow.comuna) {
+        const key = selectedNow.comuna.toLocaleLowerCase("es-CO");
+        return current.comunas.find((feature) => feature.rawName.toLocaleLowerCase("es-CO") === key || feature.name.toLocaleLowerCase("es-CO") === key) ?? null;
+      }
+      return null;
+    };
+
+    const draw = () => {
+      const width = wrap.clientWidth;
+      const height = wrap.clientHeight;
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.floor(width * ratio));
+      canvas.height = Math.max(1, Math.floor(height * ratio));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#d7c4a3";
+      ctx.fillRect(0, 0, width, height);
+
+      const current = packRef.current;
+      if (!current) return;
+      const outline = outlineOf();
+      const projection = geoMercator().fitExtent([[18, 18], [width - 18, height - 36]], outline as never);
+      const path = geoPath(projection, ctx);
+      const boundsPath = geoPath(projection);
+      const { k, x, y } = view.current;
+      const barriosCerca = cercaDeBarrios(k, current.comunas.length);
+      const comunaHit = comunaElegida(current);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+
+      const paint = (features: SubdivisionFeature[], fill: string, stroke: string, highlightId?: string | null) => {
+        for (const feature of features) {
+          if (feature.tipo !== "poligono") continue;
+          const selectedHere = selectedRef.current?.id === feature.id || highlightId === feature.id;
+          ctx.beginPath();
+          path(geometryOf(feature) as never);
+          ctx.fillStyle = selectedHere ? "rgba(250, 204, 21, 0.42)" : fill;
+          ctx.fill();
+          ctx.lineWidth = (selectedHere ? 1.8 : 0.7) / k;
+          ctx.strokeStyle = selectedHere ? "#854d0e" : stroke;
+          ctx.stroke();
+        }
+      };
+      if (showRef.current.veredas) paint(current.veredas, "rgba(74, 122, 74, 0.28)", "rgba(28, 64, 36, 0.85)");
+      if (showRef.current.comunas && current.comunas.length) {
+        paint(
+          current.comunas,
+          barriosCerca ? "rgba(37, 99, 235, 0.04)" : "rgba(37, 99, 235, 0.16)",
+          "rgba(30, 64, 175, 0.95)",
+          comunaHit?.id,
+        );
+      }
+      if (showRef.current.barrios && barriosCerca) paint(current.barrios, "rgba(196, 122, 58, 0.28)", "rgba(92, 48, 18, 0.9)");
+
+      if (ringsRef.current.length) {
+        ctx.beginPath();
+        path(outline as never);
+        ctx.lineWidth = 1.6 / k;
+        ctx.strokeStyle = "#1c1917";
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const labels: { text: string; x: number; y: number; priority: number }[] = [];
+      const project = (lng: number, lat: number) => {
+        const point = projection([lng, lat]);
+        if (!point) return null;
+        return { x: point[0] * k + x, y: point[1] * k + y };
+      };
+      const consider = (feature: SubdivisionFeature, minSpan: number, priority: number) => {
+        const at = project(feature.lng, feature.lat);
+        if (!at) return;
+        const chosen = selectedRef.current?.id === feature.id || comunaHit?.id === feature.id;
+        if (feature.tipo === "poligono") {
+          const bounds = boundsPath.bounds(geometryOf(feature) as never);
+          const span = Math.max(bounds[1][0] - bounds[0][0], bounds[1][1] - bounds[0][1]) * k;
+          if (span < minSpan && !chosen) return;
+        } else if (feature.tipo === "punto" && k < 1.7 && !chosen) {
+          return;
+        } else if (feature.tipo === "sin_geometria") {
+          return;
+        }
+        labels.push({ text: feature.name, x: at.x, y: at.y, priority: chosen ? 100 : priority });
+      };
+      if (showRef.current.veredas) {
+        for (const feature of current.veredas) consider(feature, k < 1.15 ? 54 : 28, 2);
+      }
+      if (showRef.current.comunas && !barriosCerca) {
+        for (const feature of current.comunas) consider(feature, 36, 4);
+      }
+      if (showRef.current.barrios && barriosCerca) {
+        for (const feature of current.barrios) consider(feature, feature.tipo === "punto" ? 0 : (k < 2.2 ? 42 : 22), feature.tipo === "punto" ? 1 : 3);
+      }
+      labels.sort((a, b) => b.priority - a.priority);
+      const placed: LabelBox[] = [];
+      ctx.font = "600 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      let shown = 0;
+      for (const label of labels) {
+        const w = ctx.measureText(label.text).width + 8;
+        const box = { x: label.x - w / 2, y: label.y - 8, w, h: 16 };
+        if (box.x < 2 || box.y < 2 || box.x + box.w > width - 2 || box.y + box.h > height - 28) continue;
+        if (placed.some((other) => overlaps(box, other))) continue;
+        placed.push(box);
+        ctx.fillStyle = "rgba(255, 251, 235, 0.88)";
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.fillStyle = "#1c1917";
+        ctx.fillText(label.text, label.x, label.y);
+        shown += 1;
+      }
+
+      if (showRef.current.barrios && barriosCerca) {
+        for (const feature of current.barrios) {
+          if (feature.tipo !== "punto") continue;
+          const at = project(feature.lng, feature.lat);
+          if (!at) continue;
+          ctx.beginPath();
+          ctx.arc(at.x, at.y, selectedRef.current?.id === feature.id ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = selectedRef.current?.id === feature.id ? "#854d0e" : "#7c2d12";
+          ctx.fill();
+        }
+      }
+
+      canvas.dataset.veredas = String(current.veredas.length);
+      canvas.dataset.comunas = String(current.comunas.length);
+      canvas.dataset.barrios = String(current.barrios.length);
+      canvas.dataset.barriosPoligonos = String(current.barrios.filter((feature) => feature.tipo === "poligono").length);
+      canvas.dataset.barriosPuntos = String(current.barrios.filter((feature) => feature.tipo === "punto").length);
+      canvas.dataset.barriosSinGeometria = String(current.barrios.filter((feature) => feature.tipo === "sin_geometria").length);
+      canvas.dataset.nombres = String(shown);
+      canvas.dataset.sinBarrios = current.barriosEstado === "sin_datos" ? "1" : "0";
+      canvas.dataset.selected = selectedRef.current?.name ?? "";
+      canvas.dataset.zoom = k.toFixed(2);
+      canvas.dataset.nivel = barriosCerca ? "barrios" : "comunas";
+    };
+    drawRef.current = draw;
+
+    const hit = (clientX: number, clientY: number) => {
+      const current = packRef.current;
+      const rect = canvas.getBoundingClientRect();
+      if (!current) return null;
+      const projection = geoMercator().fitExtent([[18, 18], [rect.width - 18, rect.height - 36]], outlineOf() as never);
+      const { k, x, y } = view.current;
+      const sx = (clientX - rect.left - x) / k;
+      const sy = (clientY - rect.top - y) / k;
+      const ll = projection.invert?.([sx, sy]);
+      if (!ll) return null;
+      const [lng, lat] = ll;
+      const barriosCerca = cercaDeBarrios(k, current.comunas.length);
+      if (showRef.current.barrios && barriosCerca) {
+        const point = current.barrios.find((feature) => {
+          if (feature.tipo !== "punto") return false;
+          const at = projection([feature.lng, feature.lat]);
+          if (!at) return false;
+          const px = at[0] * k + x + rect.left;
+          const py = at[1] * k + y + rect.top;
+          return Math.hypot(px - clientX, py - clientY) < 12;
+        });
+        if (point) return point;
+        const barrio = current.barrios.find((feature) => pointInFeature(feature, lng, lat));
+        if (barrio) return barrio;
+      }
+      if (showRef.current.comunas) {
+        const comuna = current.comunas.find((feature) => pointInFeature(feature, lng, lat));
+        if (comuna) return comuna;
+      }
+      if (!showRef.current.veredas) return null;
+      return current.veredas.find((feature) => pointInFeature(feature, lng, lat)) ?? null;
+    };
+
+    draw();
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+      const next = Math.max(1, Math.min(12, view.current.k * (event.deltaY < 0 ? 1.12 : 0.9)));
+      const scale = next / view.current.k;
+      view.current.x = mx - (mx - view.current.x) * scale;
+      view.current.y = my - (my - view.current.y) * scale;
+      view.current.k = next;
+      draw();
+    };
+    const onDown = (event: PointerEvent) => {
+      drag.current = { x: event.clientX, y: event.clientY, moved: false };
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (!drag.current) return;
+      const dx = event.clientX - drag.current.x;
+      const dy = event.clientY - drag.current.y;
+      if (Math.hypot(dx, dy) > 3) drag.current.moved = true;
+      view.current.x += dx;
+      view.current.y += dy;
+      drag.current.x = event.clientX;
+      drag.current.y = event.clientY;
+      draw();
+    };
+    const onUp = (event: PointerEvent) => {
+      const moved = drag.current?.moved;
+      drag.current = null;
+      if (moved) return;
+      const feature = hit(event.clientX, event.clientY);
+      if (feature) onSelect(lugarDe(feature));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerup", onUp);
+    const observer = new ResizeObserver(() => draw());
+    observer.observe(wrap);
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
+      observer.disconnect();
+    };
+  }, [pack, rings, showVeredas, showComunas, showBarrios, selected, onSelect]);
+
+  useEffect(() => {
+    if (!focusId || !pack) return;
+    const feature = [...pack.veredas, ...pack.comunas, ...pack.barrios].find((item) => item.id === focusId);
+    if (!feature) return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const anchor = feature.tipo === "sin_geometria"
+      ? pack.comunas.find((item) => item.rawName === feature.comuna || item.name === feature.comuna)
+        ?? pack.veredas.find((item) => (feature.comuna ?? "").toLocaleLowerCase("es-CO").includes(item.name.toLocaleLowerCase("es-CO")))
+        ?? feature
+      : feature;
+    const zoom = feature.tipo === "sin_geometria" || feature.kind === "comuna" ? 2.15 : feature.tipo === "punto" ? 3.4 : 2.6;
+    view.current = { k: zoom, x: 0, y: 0 };
+    const outline = rings.length
+      ? { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: rewindRings(rings) } }
+      : null;
+    if (outline) {
+      const projection = geoMercator().fitExtent([[18, 18], [wrap.clientWidth - 18, wrap.clientHeight - 36]], outline as never);
+      const at = projection([anchor.lng, anchor.lat]);
+      if (at) {
+        view.current.x = wrap.clientWidth / 2 - at[0] * view.current.k;
+        view.current.y = wrap.clientHeight / 2 - at[1] * view.current.k;
+      }
+    }
+    drawRef.current();
+  }, [focusId, pack, rings]);
+
+  const zoomBy = (factor: number) => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const next = Math.max(1, Math.min(12, view.current.k * factor));
+    const scale = next / view.current.k;
+    const mx = wrap.clientWidth / 2;
+    const my = wrap.clientHeight / 2;
+    view.current.x = mx - (mx - view.current.x) * scale;
+    view.current.y = my - (my - view.current.y) * scale;
+    view.current.k = next;
+    drawRef.current();
+  };
+
+  return (
+    <div className="muni-subdiv" data-testid="muni-subdiv">
+      <div className="muni-subdiv-bar">
+        <strong>{name}</strong>
+        <button type="button" className={showVeredas ? "chip on" : "chip"} data-testid="capa-veredas" onClick={() => setShowVeredas((value) => !value)}>Veredas</button>
+        {pack && pack.comunas.length > 0 && <button type="button" className={showComunas ? "chip on" : "chip"} data-testid="capa-comunas" onClick={() => setShowComunas((value) => !value)}>Comunas</button>}
+        <button type="button" className={showBarrios ? "chip on" : "chip"} data-testid="capa-barrios" onClick={() => setShowBarrios((value) => !value)}>Barrios</button>
+        <button type="button" className="chip" data-testid="muni-zoom-in" onClick={() => zoomBy(1.25)}>+</button>
+        <button type="button" className="chip" data-testid="muni-zoom-out" onClick={() => zoomBy(0.8)}>−</button>
+        <button type="button" className="chip" data-testid="muni-subdiv-cerrar" onClick={onClose}>Cerrar mapa</button>
+      </div>
+      <div className="muni-subdiv-stage" ref={wrapRef}>
+        <canvas ref={canvasRef} data-testid="muni-subdiv-map" />
+        {!pack && !error && <p className="muni-subdiv-status">Cargando veredas, comunas y barrios de este municipio…</p>}
+        {error && <p className="muni-subdiv-status">{error}</p>}
+      </div>
+      {pack && pack.comunas.length > 0 && (
+        <p className="muni-subdiv-note" data-testid="nivel-subdivision">Al alejar se ven las comunas o localidades. Al acercar se ven los barrios, cada uno en su comuna.</p>
+      )}
+      {pack?.barriosEstado === "sin_datos" && (
+        <p className="muni-subdiv-empty" data-testid="sin-datos-barrios">
+          sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>.
+        </p>
+      )}
+      {pack?.nota && <p className="muni-subdiv-note" data-testid="nota-subdivision">{pack.nota}</p>}
+      {selected && (
+        <p className="muni-subdiv-note" data-testid="lugar-elegido">
+          {selected.kind === "vereda" ? "Vereda" : selected.kind === "comuna" ? (selected.comunaTipo === "localidad" ? "Localidad" : selected.comunaTipo === "corregimiento" ? "Corregimiento" : "Comuna") : "Barrio"} {selected.name}
+          {selected.kind === "barrio" && selected.comuna ? ` · ${selected.comuna}` : ""}
+          {selected.tipo === "punto" ? " · punto, sin polígono" : ""}
+          {selected.tipo === "sin_geometria" ? " · sin geometría publicada; ubicado en su comuna, sin límite inventado" : ""}
+          {" · "}{selected.fuente}
+        </p>
+      )}
+      {pack && <p className="muni-subdiv-attr" data-testid="atribucion-subdivision">{atribucionSubdivision(pack)}</p>}
+    </div>
+  );
+}

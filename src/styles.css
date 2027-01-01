@@ -958,6 +958,18 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   position: fixed; inset: 0; z-index: 47; margin: 0;
   display: grid; grid-template-rows: auto 1fr; background: #1a120c;
 }
+.muni-subdiv {
+  position: absolute; inset: 42px 0 0; z-index: 8;
+  display: grid; grid-template-rows: auto 1fr auto auto auto;
+  background: #efe4cf; color: #1c1917;
+}
+.muni-subdiv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(28, 25, 23, 0.92); color: #f8fafc; }
+.muni-subdiv-bar strong { margin-right: auto; }
+.muni-subdiv-stage { position: relative; min-height: 0; }
+.muni-subdiv-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.muni-subdiv-status { position: absolute; left: 12px; top: 12px; margin: 0; background: rgba(255,251,235,0.92); padding: 6px 8px; border-radius: 8px; }
+.muni-subdiv-empty, .muni-subdiv-note, .muni-subdiv-attr { margin: 0; padding: 6px 10px; font-size: 12px; line-height: 1.35; background: rgba(255, 251, 235, 0.96); overflow-wrap: anywhere; }
+.lugar-activo { z-index: 4; }
 .city-board-bar {
   display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   padding: 6px 8px; background: rgba(15, 23, 36, 0.92); border-bottom: 1px solid var(--line);

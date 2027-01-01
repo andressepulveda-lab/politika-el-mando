@@ -348,6 +348,7 @@ export interface GameState {
   } | null;
   emergency?: EmergencyState | null;
   city?: import("./game/citySim").CityState | null;
+  lugar?: import("./game/subdivisiones").LugarElegido | null;
   fundSpent?: Partial<Record<"educacion" | "salud" | "agua" | "proposito" | "sgr" | "libre", number>>;
   quarterOpenTreasury?: number;
   cashClose?: {

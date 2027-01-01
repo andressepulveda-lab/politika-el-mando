@@ -31,8 +31,18 @@ import { misionLocal } from "../game/mision";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 import { DialogoLocal } from "./DialogoLocal";
-import { buscarBarrio, type BarrioHit } from "../game/barrio";
-import { loadVeredas, type VeredaSitio } from "../game/veredas";
+import {
+  buscarSubdivision,
+  decidirEnLugar,
+  elegirLugar,
+  etiquetaLugar,
+  loadSubdivisiones,
+  lugarDe,
+  type LugarElegido,
+  type SubdivisionFeature,
+  type SubdivisionPack,
+} from "../game/subdivisiones";
+import { MuniSubdivMap } from "./MuniSubdivMap";
 
 const DroneFlight = lazy(() => import("./DroneFlight").then((mod) => ({ default: mod.DroneFlight })));
 
@@ -120,12 +130,15 @@ export function CityDesk({
   const phaseSeen = useRef(game.phase);
   const [talk, setTalk] = useState(false);
   const [cine, setCine] = useState(false);
-  const [veredas, setVeredas] = useState<VeredaSitio[] | null>(null);
+  const [pack, setPack] = useState<SubdivisionPack | null>(null);
   const [veredaOpen, setVeredaOpen] = useState(false);
   const [barrioOpen, setBarrioOpen] = useState(false);
   const [barrioQ, setBarrioQ] = useState("");
-  const [barrioHits, setBarrioHits] = useState<BarrioHit[]>([]);
+  const [barrioHits, setBarrioHits] = useState<SubdivisionFeature[]>([]);
   const [barrioNote, setBarrioNote] = useState("");
+  const [subdivOpen, setSubdivOpen] = useState(false);
+  const [subdivFocus, setSubdivFocus] = useState<string | null>(null);
+  const [lugar, setLugar] = useState<LugarElegido | null>(game.lugar ?? null);
   const seenWork = useRef<string>("");
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -137,8 +150,10 @@ export function CityDesk({
   useEffect(() => {
     let cancel = false;
     setMap(null);
+    setPack(null);
     setError(null);
     setLoadSlow(false);
+    void loadSubdivisiones(territory.id).then((next) => { if (!cancel) setPack(next); }).catch(() => { if (!cancel) setPack(null); });
     const slow = window.setTimeout(() => {
       if (!cancel) setLoadSlow(true);
     }, 7000);
@@ -441,12 +456,9 @@ export function CityDesk({
           <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng)}>Huellas mapeadas</button>
         )}
         {adult && !readOnly && <button type="button" className="chip" data-testid="hablar-pueblo" onClick={() => setTalk(true)}>Hablar</button>}
-        {adult && <button type="button" className="chip" data-testid="abrir-veredas" onClick={() => {
-          setVeredaOpen((value) => !value);
-          if (!map || veredas) return;
-          void loadVeredas(map, identity).then(setVeredas).catch(() => setVeredas([]));
-        }}>Veredas</button>}
-        {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => setBarrioOpen((value) => !value)}>Mi barrio</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-municipio" onClick={() => { setSubdivOpen(true); setSubdivFocus(null); setVeredaOpen(false); setBarrioOpen(false); }}>Municipio</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-veredas" onClick={() => { setVeredaOpen((value) => !value); setBarrioOpen(false); }}>Veredas</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => { setBarrioOpen((value) => !value); setVeredaOpen(false); }}>Mi barrio</button>}
         <button type="button" className="chip" data-testid="city-exit" onClick={closeBoard}>Salir</button>
         </>}
         <button type="button" className="chip on" data-testid="city-seguir" onClick={closeBoard}>Seguir el mandato</button>
@@ -651,38 +663,21 @@ export function CityDesk({
       {talk && <DialogoLocal pueblo={territory.name} onClose={() => setTalk(false)} />}
       {veredaOpen && (
         <aside className="rural-panel" data-testid="panel-veredas">
-          <strong>Veredas y corregimientos</strong>
-          {!veredas && <span>Buscando lugares con nombre en OpenStreetMap…</span>}
-          {veredas && veredas.length === 0 && <span>OSM no publicó una vereda o un corregimiento con nombre cerca de esta cabecera. No se inventó ninguno.</span>}
-          {veredas?.map((sitio) => (
+          <strong>Veredas</strong>
+          {!pack && <span>Cargando las veredas del DANE de este municipio…</span>}
+          {pack && pack.veredas.length === 0 && <span>El DANE no publicó una vereda para este municipio. No se inventó ninguna.</span>}
+          {pack?.nota && <span className="fine" data-testid="nota-veredas">{pack.nota}</span>}
+          {pack?.veredas.map((sitio) => (
             <article key={sitio.id} className="rural-card">
-              <button type="button" onClick={() => canvasRef.current?.lookAt(sitio.lat, sitio.lng, 1.2)}>{sitio.name}</button>
-              <span>Escuela: {sitio.escuela ?? "sin escuela nombrada cerca en OSM"}</span>
-              <span>Vía: {sitio.via ?? "sin vía destapada mapeada cerca"}</span>
-              <span>Cultivo: {sitio.cultivo ?? "sin dato de cultivo publicado"}</span>
-              <span className="fine">{sitio.fuente}</span>
-              {!readOnly && onGame && (
-                <div className="choice-row wrap">
-                  <button type="button" disabled={!sitio.escuela} onClick={() => {
-                    const next = structuredClone(game);
-                    next.indicators.educacion = Math.min(100, next.indicators.educacion + 2);
-                    next.log.unshift(`Visita a la escuela de ${sitio.name}. El efecto es del juego.`);
-                    onGame(next);
-                  }}>Ir a la escuela</button>
-                  <button type="button" disabled={!sitio.via} onClick={() => {
-                    const next = structuredClone(game);
-                    next.indicators.vias = Math.min(100, next.indicators.vias + 2);
-                    next.log.unshift(`Recorrido de la vía de ${sitio.name}. El efecto es del juego.`);
-                    onGame(next);
-                  }}>Recorrer la vía</button>
-                  <button type="button" disabled={!sitio.cultivo} onClick={() => {
-                    const next = structuredClone(game);
-                    next.indicators.empleo = Math.min(100, next.indicators.empleo + 1);
-                    next.log.unshift(`Visita a los cultivos de ${sitio.name}. El efecto es del juego.`);
-                    onGame(next);
-                  }}>Ver cultivos</button>
-                </div>
-              )}
+              <button type="button" data-testid={`vereda-${sitio.codigo ?? sitio.id}`} onClick={() => {
+                const chosen = lugarDe(sitio);
+                setLugar(chosen);
+                setSubdivFocus(sitio.id);
+                setSubdivOpen(true);
+                setVeredaOpen(false);
+                if (onGame) onGame(elegirLugar(game, chosen));
+              }}>{sitio.name}</button>
+              <span>{sitio.categoria ?? "VEREDA"} · DANE, Nivel de referencia de veredas 2025</span>
             </article>
           ))}
         </aside>
@@ -690,44 +685,74 @@ export function CityDesk({
       {barrioOpen && (
         <aside className="rural-panel" data-testid="panel-barrio">
           <strong>Mi barrio</strong>
-          <span>Busca un barrio, una cuadra o una dirección. El punto sale de OpenStreetMap.</span>
-          <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio o dirección" />
-          <button type="button" data-testid="barrio-buscar" onClick={() => {
-            const query = barrioQ.trim();
-            if (query.length < 3) {
-              setBarrioHits([]);
-              setBarrioNote("Escribe al menos 3 letras.");
-              return;
-            }
-            const wantsPlaza = /^(la\s+)?(plaza|parque)(\s+principal)?$/i.test(query);
-            const square = wantsPlaza ? map?.pois.find((poi) => poi.kind === "square") : null;
-            if (square) {
-              setBarrioHits([{ name: square.name || "Plaza", lat: square.lat, lng: square.lng, fuente: "Plaza OSM ya cargada" }]);
-              setBarrioNote("");
-              canvasRef.current?.lookAt(square.lat, square.lng, 1.35);
-              return;
-            }
-            const local = [
-              ...(map?.places ?? []).map((place) => ({ name: place.name, lat: place.lat, lng: place.lng, fuente: "Lugar OSM ya cargado" })),
-              ...(map?.pois ?? []).map((poi) => ({ name: poi.name, lat: poi.lat, lng: poi.lng, fuente: "Punto OSM ya cargado" })),
-              ...(city?.sectors ?? []).filter((sector) => !sector.approx).map((sector) => ({ name: sector.name, lat: sector.lat, lng: sector.lng, fuente: "Sector del mapa" })),
-            ].filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
-            setBarrioHits(local.slice(0, 5));
-            setBarrioNote(local.length ? "" : "Buscando la dirección…");
-            void buscarBarrio(query, territory.name).then((hits) => {
-              if (hits.length) {
+          {!pack && <span>Cargando los barrios de este municipio…</span>}
+          {pack?.barriosEstado === "sin_datos" && (
+            <span data-testid="sin-datos-barrios-panel">sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>. No se inventó un polígono.</span>
+          )}
+          {pack && pack.barrios.length > 0 && <span>Busca un barrio de este municipio. {pack.nombresFuente ? `La lista oficial trae ${pack.barrios.filter((feature) => feature.id.startsWith("barrio-nombre-")).length} nombres. ` : ""}Si hay polígono o punto, sale de la fuente cargada. Si el barrio no tiene geometría, se ubica en su comuna y no se dibuja un límite.</span>}
+          {pack && pack.barrios.length > 0 && (
+            <>
+              <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio" />
+              <button type="button" data-testid="barrio-buscar" onClick={() => {
+                const query = barrioQ.trim();
+                if (query.length < 2) {
+                  setBarrioHits([]);
+                  setBarrioNote("Escribe al menos 2 letras.");
+                  return;
+                }
+                const hits = buscarSubdivision(pack, query).filter((feature) => feature.kind === "barrio");
                 setBarrioHits(hits);
-                setBarrioNote("");
-              } else if (!local.length) setBarrioNote("No apareció ese barrio ni esa dirección. No se inventó un punto.");
-            }).catch(() => {
-              if (!local.length) setBarrioNote("El mapa de este municipio no tiene ese nombre y la búsqueda en línea no respondió. Prueba con la alcaldía, la iglesia u otro lugar que ya se vea en el mapa.");
-            });
-          }}>Buscar</button>
+                setBarrioNote(hits.length ? "" : "Ese barrio no está en los datos de este municipio. No se inventó un punto.");
+                const first = hits.length === 1 ? hits[0] : null;
+                if (first) {
+                  const chosen = lugarDe(first);
+                  setLugar(chosen);
+                  setSubdivFocus(first.id);
+                  setSubdivOpen(true);
+                  setBarrioOpen(false);
+                  if (onGame) onGame(elegirLugar(game, chosen));
+                }
+              }}>Buscar</button>
+            </>
+          )}
           {barrioNote && <span className="fine">{barrioNote}</span>}
           {barrioHits.map((hit) => (
-            <button key={`${hit.lat}-${hit.lng}-${hit.name}`} type="button" onClick={() => canvasRef.current?.lookAt(hit.lat, hit.lng, 1.45)}>{hit.name} · {hit.fuente}</button>
+            <button key={hit.id} type="button" data-testid={`barrio-hit-${hit.id}`} onClick={() => {
+              const chosen = lugarDe(hit);
+              setLugar(chosen);
+              setSubdivFocus(hit.id);
+              setSubdivOpen(true);
+              setBarrioOpen(false);
+              if (onGame) onGame(elegirLugar(game, chosen));
+            }}>{hit.name}{hit.comuna ? ` · ${hit.comuna}` : ""}{hit.tipo === "sin_geometria" ? " · sin geometría" : hit.tipo === "punto" ? " · punto" : ""}</button>
           ))}
         </aside>
+      )}
+      {lugar && !subdivOpen && (
+        <aside className="rural-panel lugar-activo" data-testid="lugar-activo">
+          <strong>{etiquetaLugar(lugar)}</strong>
+          <span className="fine">{lugar.fuente}{lugar.tipo === "sin_geometria" ? " · sin geometría publicada; ubicado en su comuna" : ""}</span>
+          {!readOnly && onGame && (
+            <div className="choice-row wrap">
+              <button type="button" data-testid="lugar-decision" onClick={() => onGame(decidirEnLugar(elegirLugar(game, lugar), "escuchar"))}>Decidir aquí</button>
+              <button type="button" data-testid="lugar-obra" disabled={!map} onClick={() => { if (!map) return; onGame(placeCityWork(decidirEnLugar(elegirLugar(game, lugar), "obra"), territory, map, lugar.kind === "vereda" ? "acueducto" : "parque", lugar.lat, lugar.lng)); }}>Obra aquí</button>
+              <button type="button" data-testid="lugar-problema" onClick={() => onGame(decidirEnLugar(elegirLugar(game, lugar), "problema"))}>Problema aquí</button>
+            </div>
+          )}
+        </aside>
+      )}
+      {subdivOpen && (
+        <MuniSubdivMap
+          divipola={territory.id}
+          name={territory.name}
+          focusId={subdivFocus}
+          selected={lugar}
+          onSelect={(chosen) => {
+            setLugar(chosen);
+            if (onGame) onGame(elegirLugar(game, chosen));
+          }}
+          onClose={() => setSubdivOpen(false)}
+        />
       )}
       {game.pueblo?.divipola === territory.id && (
         <aside className={`pueblo-live${game.pueblo.festival?.open ? " con-fiesta" : ""}`} data-testid="pueblo-live">
@@ -780,7 +805,7 @@ export function CityDesk({
           <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
           {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : paintedLandmark(inspect.id) ? "Hito pintado en su coordenada." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
           {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
-          <span>Necesidad: {sectorNeed(game, sector)}</span>
+          <span>Necesidad: {game.lugar ? `En ${etiquetaLugar(game.lugar)}. ` : ""}{sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
           <span>Huecos {sector.potholes} · basuras {sector.trash} · informales {sector.informal} · aprobación {sector.approval}</span>
           <span>Promesas pendientes: {(game.promises ?? []).filter((item) => !item.kept && !item.broken).map((item) => item.text).join(" · ") || "ninguna"}</span>

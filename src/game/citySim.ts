@@ -3,6 +3,7 @@ import { PROJECTS } from "./content";
 import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { metersBetween, type UrbanMap } from "./osmUrban";
 import { nearWater } from "./waterNear";
+import { locateSubdivision } from "./subdivisiones";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
 export type CityStage = "cerramiento" | "maquinaria" | "estructura" | "apertura" | "parada";
@@ -40,6 +41,7 @@ export interface CityWork {
   beforeClosed: number;
   openedQuarter?: number;
   celebrated?: boolean;
+  lugar?: string;
 }
 
 export interface CityState {
@@ -213,12 +215,14 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
   const city = cloned.city!;
   const sector = nearestSector(city, lat, lng);
   const soil = soilAt(map, lat, lng);
+  const sitio = locateSubdivision(territory.id, lat, lng) ?? cloned.lugar ?? null;
+  const donde = sitio ? sitio.name : sector.name;
   if (cloned.treasury < cost) {
     city.works.push({
       id: `obra-${cloned.quarter}-${city.works.length}`,
       projectId: "",
       kind,
-      name: spec.label,
+      name: `${spec.label} en ${donde}`,
       lat,
       lng,
       stage: "parada",
@@ -226,6 +230,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
       risk: soil === "proteccion",
       beforeHouses: sector.houses,
       beforeClosed: sector.closed,
+      lugar: sitio?.name,
     });
     cloned.log.unshift(`${spec.label} quedó con valla de obra parada: no hay caja para ${cost.toLocaleString("es-CO")} pesos. Fuente ${fundLabel(fundFor(spec.project))}.`);
     cloned.mood = "tension";
@@ -240,7 +245,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
   const project: Project = {
     id: `${spec.project}-${cloned.quarter}-${city.works.length + 1}`,
     kind: spec.project,
-    name: `${spec.label} en ${sector.name}`,
+    name: `${spec.label} en ${donde}`,
     cost,
     method: "licitacion",
     stage: "licitacion",
@@ -261,6 +266,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
     risk: soil === "proteccion",
     beforeHouses: sector.houses,
     beforeClosed: sector.closed,
+    lugar: sitio?.name,
   });
   cloned.quarterFlags = cloned.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
   cloned.quarterFlags.licensed = true;

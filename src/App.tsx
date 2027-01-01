@@ -812,7 +812,7 @@ function Game({
         <aside className="guide-banner first-decision" data-testid="primera-decision">
           <p className="kicker">Primera decisión</p>
           <strong>{firstDecisionCopy(territory).title}</strong>
-          <p>{firstDecisionCopy(territory).body}</p>
+          <p>{firstDecisionCopy(territory).body}{game.lugar ? ` La atención queda en ${game.lugar.kind === "vereda" ? "la vereda" : game.lugar.kind === "comuna" ? "la comuna" : "el barrio"} ${game.lugar.name}${game.lugar.comuna && game.lugar.kind === "barrio" ? `, ${game.lugar.comuna}` : ""}.` : ""}</p>
           <div className="choice-row wrap">
             {firstChoices(territory).map((choice) => (
               <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id, territory))}>

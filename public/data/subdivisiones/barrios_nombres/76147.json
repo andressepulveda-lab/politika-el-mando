@@ -1,0 +1,2150 @@
+{
+ "divipola": "76147",
+ "municipio": "Cartago",
+ "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+ "nota": "Lista oficial del indice del plano POT 2013. Incluye barrios, urbanizaciones, condominios y sectores tal como aparecen en el plano. geometria indica si hay poligono o punto en barrios/76147.geojson con el mismo nombre; si es null no hay geometria publicada y no se inventa.",
+ "total": 213,
+ "con_geometria": 43,
+ "nombres": [
+  {
+   "numero_indice": "1",
+   "nombre": "ORTEZ",
+   "nombre_en_plano": "BARRIO ORTEZ",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268559 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "2",
+   "nombre": "BRISAS DEL RIO",
+   "nombre_en_plano": "BARRIO BRISAS DEL RIO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "3",
+   "nombre": "LA PLAYA",
+   "nombre_en_plano": "SECTOR LA PLAYA",
+   "tipo_en_plano": "sector",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "4",
+   "nombre": "LA PLATANERA",
+   "nombre_en_plano": "BARRIO LA PLATANERA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "5",
+   "nombre": "EL PARAISO",
+   "nombre_en_plano": "BARRIO EL PARAISO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268580 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "6",
+   "nombre": "LOS ALPEZ",
+   "nombre_en_plano": "BARRIO LOS ALPEZ",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "7",
+   "nombre": "HORIZONTE",
+   "nombre_en_plano": "BARRIO HORIZONTE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268558 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "8",
+   "nombre": "LA MILAGROSA",
+   "nombre_en_plano": "COND. LA MILAGROSA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268579 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "9",
+   "nombre": "SAN FRANCISCO",
+   "nombre_en_plano": "URB. SAN FRANCISCO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "10",
+   "nombre": "LA ARENERA",
+   "nombre_en_plano": "BARRIO LA ARENERA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268557 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "11",
+   "nombre": "SAN VICENTE",
+   "nombre_en_plano": "BARRIO SAN VICENTE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268578 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "12",
+   "nombre": "COLLAREJO",
+   "nombre_en_plano": "BARRIO COLLAREJO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251361 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "13",
+   "nombre": "BOLIVAR",
+   "nombre_en_plano": "BARRIO BOLIVAR",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268583 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "14",
+   "nombre": "SAN FERNANDO",
+   "nombre_en_plano": "URB. SAN FERNANDO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "15",
+   "nombre": "SAN FERNANDO II",
+   "nombre_en_plano": "URB. SAN FERNANDO II",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "16",
+   "nombre": "ALAMEDA",
+   "nombre_en_plano": "URB. ALAMEDA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "17",
+   "nombre": "LA ESPERANZA",
+   "nombre_en_plano": "BARRIO LA ESPERANZA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268554 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "18",
+   "nombre": "EL LIBERTADOR",
+   "nombre_en_plano": "BARRIO EL LIBERTADOR",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268561 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "19",
+   "nombre": "CHAVARRIAGA WILKIN",
+   "nombre_en_plano": "SECTOR CHAVARRIAGA WILKIN",
+   "tipo_en_plano": "sector",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268562 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "20",
+   "nombre": "CAMELLON DEL QUINDIO",
+   "nombre_en_plano": "BARRIO CAMELLON DEL QUINDIO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268560 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "21",
+   "nombre": "BELLAVISTA",
+   "nombre_en_plano": "BARRIO BELLAVISTA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268563 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "22",
+   "nombre": "BELLAVISTA",
+   "nombre_en_plano": "URB. BELLAVISTA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268563 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "23",
+   "nombre": "VERACRUZ",
+   "nombre_en_plano": "BARRIO VERACRUZ",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "24",
+   "nombre": "EL POLO",
+   "nombre_en_plano": "BARRIO EL POLO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819266572 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "25",
+   "nombre": "FABIO SALAZAR",
+   "nombre_en_plano": "BARRIO FABIO SALAZAR",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819266571 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "26",
+   "nombre": "SAN JOSE",
+   "nombre_en_plano": "BARRIO SAN JOSE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268565 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "27",
+   "nombre": "LOS CONQUISTADORES",
+   "nombre_en_plano": "BARRIO LOS CONQUISTADORES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 1",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268564 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "28",
+   "nombre": "SUIZO",
+   "nombre_en_plano": "URB. SUIZO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "29",
+   "nombre": "LAS COLINAS",
+   "nombre_en_plano": "BARRIO LAS COLINAS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268570 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "30",
+   "nombre": "EL GUADUAL",
+   "nombre_en_plano": "BARRIO EL GUADUAL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "31",
+   "nombre": "MELQUISEDEC Q.",
+   "nombre_en_plano": "BARRIO MELQUISEDEC Q.",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "32",
+   "nombre": "LA FLORESTA",
+   "nombre_en_plano": "BARRIO LA FLORESTA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268566 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "33",
+   "nombre": "OBRERO DPTAL",
+   "nombre_en_plano": "BARRIO OBRERO DPTAL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "34",
+   "nombre": "BERLIN",
+   "nombre_en_plano": "BARRIO BERLIN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268572 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "35",
+   "nombre": "LA CRISTINA",
+   "nombre_en_plano": "URB. LA CRISTINA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "36",
+   "nombre": "EL DIVINO NIÑO",
+   "nombre_en_plano": "BARRIO EL DIVINO NIÑO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "37",
+   "nombre": "LOS SAUCES",
+   "nombre_en_plano": "BARRIO LOS SAUCES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268573 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "38",
+   "nombre": "LOS PINOS",
+   "nombre_en_plano": "URB. LOS PINOS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "39",
+   "nombre": "LA VIÑA",
+   "nombre_en_plano": "URB. LA VIÑA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "40",
+   "nombre": "PAMPA LINDA",
+   "nombre_en_plano": "URB. PAMPA LINDA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "41",
+   "nombre": "LOS NARANJOS",
+   "nombre_en_plano": "BARRIO LOS NARANJOS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "42",
+   "nombre": "CARLOS H. TRUJILLO",
+   "nombre_en_plano": "BARRIO CARLOS H. TRUJILLO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "43",
+   "nombre": "SANTA BARBARA",
+   "nombre_en_plano": "COND. SANTA BARBARA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "44",
+   "nombre": "CIUDAD JARDIN",
+   "nombre_en_plano": "COND. CIUDAD JARDIN",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "45",
+   "nombre": "SAN JERONIMO",
+   "nombre_en_plano": "BARRIO SAN JERONIMO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268567 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "46",
+   "nombre": "LA PLAZUELA",
+   "nombre_en_plano": "URB. LA PLAZUELA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "47",
+   "nombre": "IPANEMA",
+   "nombre_en_plano": "COND. IPANEMA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "48",
+   "nombre": "VILLA MARTHA",
+   "nombre_en_plano": "COND. VILLA MARTHA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "49",
+   "nombre": "LOS CRISTALES",
+   "nombre_en_plano": "COND. LOS CRISTALES",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "50",
+   "nombre": "EL RETIRO",
+   "nombre_en_plano": "COND. EL RETIRO",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "51",
+   "nombre": "SAN JUAN DE LA CRUZ",
+   "nombre_en_plano": "BARRIO SAN JUAN DE LA CRUZ",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "52",
+   "nombre": "EL ROSARIO",
+   "nombre_en_plano": "BARRIO EL ROSARIO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268568 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "53",
+   "nombre": "LA PRADERA",
+   "nombre_en_plano": "BARRIO LA PRADERA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "54",
+   "nombre": "SAN MARCOS",
+   "nombre_en_plano": "COND. SAN MARCOS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "55",
+   "nombre": "LOS CAMINOS",
+   "nombre_en_plano": "URB. LOS CAMINOS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap w782126333 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+  },
+  {
+   "numero_indice": "56",
+   "nombre": "CAMILO TORRES",
+   "nombre_en_plano": "URB. CAMILO TORRES",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "57",
+   "nombre": "LAS VERANERAS",
+   "nombre_en_plano": "URB. LAS VERANERAS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "58",
+   "nombre": "PUEBLITO PAISA",
+   "nombre_en_plano": "URB. PUEBLITO PAISA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 2",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "59",
+   "nombre": "EL JARDIN",
+   "nombre_en_plano": "BARRIO EL JARDIN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "60",
+   "nombre": "LOS CHORROS",
+   "nombre_en_plano": "BARRIO LOS CHORROS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "61",
+   "nombre": "LA FRESNEDA I",
+   "nombre_en_plano": "URB. LA FRESNEDA I",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "62",
+   "nombre": "CIUDADELA COMFANDI",
+   "nombre_en_plano": "URB. CIUDADELA COMFANDI",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "63",
+   "nombre": "VILLA DEL SOL",
+   "nombre_en_plano": "BARRIO VILLA DEL SOL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "64",
+   "nombre": "SANTA ROSA DE LIMA",
+   "nombre_en_plano": "URB. SANTA ROSA DE LIMA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "65",
+   "nombre": "EL CIPRES",
+   "nombre_en_plano": "BARRIO EL CIPRES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "66",
+   "nombre": "SAN AGUSTIN",
+   "nombre_en_plano": "BARRIO SAN AGUSTIN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "67",
+   "nombre": "SANTA HELENA",
+   "nombre_en_plano": "URB. SANTA HELENA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "68",
+   "nombre": "EL ROBLE",
+   "nombre_en_plano": "BARRIO EL ROBLE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "69",
+   "nombre": "ROBERTULIO LORA",
+   "nombre_en_plano": "BARRIO ROBERTULIO LORA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap w780997889 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+  },
+  {
+   "numero_indice": "70",
+   "nombre": "CARACOLI",
+   "nombre_en_plano": "BARRIO CARACOLI",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "71",
+   "nombre": "LA INMACULADA",
+   "nombre_en_plano": "BARRIO LA INMACULADA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "72",
+   "nombre": "EL POBLADO",
+   "nombre_en_plano": "URB. EL POBLADO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "73",
+   "nombre": "BOSQUES DE LOS LAGOS",
+   "nombre_en_plano": "COND. BOSQUES DE LOS LAGOS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "74",
+   "nombre": "LOS LAGOS",
+   "nombre_en_plano": "COND. LOS LAGOS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "75",
+   "nombre": "LOS LAGUITOS",
+   "nombre_en_plano": "COND. LOS LAGUITOS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "76",
+   "nombre": "TORRE LA VEGA",
+   "nombre_en_plano": "BARRIO TORRE LA VEGA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "77",
+   "nombre": "BULEVAR DE LAS PALMAS",
+   "nombre_en_plano": "URB. BULEVAR DE LAS PALMAS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "78",
+   "nombre": "NUESTRA SRA DE LA POBREZA",
+   "nombre_en_plano": "URB. NUESTRA SRA DE LA POBREZA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "79",
+   "nombre": "RINCON DE LA LOMA",
+   "nombre_en_plano": "RINCON DE LA LOMA",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "80",
+   "nombre": "VERONA",
+   "nombre_en_plano": "URB. VERONA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 3",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "81",
+   "nombre": "VILLAS DEL SAMAN",
+   "nombre_en_plano": "URB. VILLAS DEL SAMAN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "82",
+   "nombre": "VILLA MARCELA",
+   "nombre_en_plano": "URB. VILLA MARCELA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "83",
+   "nombre": "LOS SAMANES",
+   "nombre_en_plano": "COND. LOS SAMANES",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "84",
+   "nombre": "EL SAMAN",
+   "nombre_en_plano": "BARRIO EL SAMAN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "85",
+   "nombre": "JUAN XXIII 2da ETAPA",
+   "nombre_en_plano": "BARRIO JUAN XXIII 2da ETAPA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "86",
+   "nombre": "CIUDAD JARDIN",
+   "nombre_en_plano": "URB. CIUDAD JARDIN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "87",
+   "nombre": "BOTERO OBIRNE",
+   "nombre_en_plano": "BARRIO BOTERO OBIRNE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251349 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "88",
+   "nombre": "REP. DE FRANCIA",
+   "nombre_en_plano": "BARRIO REP. DE FRANCIA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "89",
+   "nombre": "FLOR DE DAMAS",
+   "nombre_en_plano": "SECTOR FLOR DE DAMAS",
+   "tipo_en_plano": "sector",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "90",
+   "nombre": "LA TRINIDAD",
+   "nombre_en_plano": "BARRIO LA TRINIDAD",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "91",
+   "nombre": "EMPRESAS MUNICIPALES",
+   "nombre_en_plano": "BARRIO EMPRESAS MUNICIPALES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "92",
+   "nombre": "VILLA DEL MAR",
+   "nombre_en_plano": "URB. VILLA DEL MAR",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "93",
+   "nombre": "ANTONIO NARIÑO",
+   "nombre_en_plano": "BARRIO ANTONIO NARIÑO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "94",
+   "nombre": "BUENOS AIRES",
+   "nombre_en_plano": "BARRIO BUENOS AIRES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819268577 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "95",
+   "nombre": "LA LIBERTAD",
+   "nombre_en_plano": "BARRIO LA LIBERTAD",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251352 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "96",
+   "nombre": "LA CASCADA",
+   "nombre_en_plano": "URB. LA CASCADA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "97",
+   "nombre": "LA CASTELLANA",
+   "nombre_en_plano": "BARRIO LA CASTELLANA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251359 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "98",
+   "nombre": "EL PALATINO",
+   "nombre_en_plano": "BARRIO EL PALATINO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251358 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "99",
+   "nombre": "EL PORVENIR",
+   "nombre_en_plano": "BARRIO EL PORVENIR",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251360 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "100",
+   "nombre": "QUINTAS DE NAVARRA",
+   "nombre_en_plano": "COND. QUINTAS DE NAVARRA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "101",
+   "nombre": "JUAN XXIII 1ra ETAPA",
+   "nombre_en_plano": "BARRIO JUAN XXIII 1ra ETAPA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "102",
+   "nombre": "SAN NICOLAS",
+   "nombre_en_plano": "BARRIO SAN NICOLAS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251357 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "103",
+   "nombre": "JORGE ELIECER GAITAN",
+   "nombre_en_plano": "BARRIO JORGE ELIECER GAITAN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251356 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "104",
+   "nombre": "TERRAZAS DE LA CATORCE",
+   "nombre_en_plano": "URB. TERRAZAS DE LA CATORCE",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "105",
+   "nombre": "RESERVAS DEL SAMAN",
+   "nombre_en_plano": "URB. RESERVAS DEL SAMAN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251350 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "106",
+   "nombre": "CIUDADELA DE PAZ",
+   "nombre_en_plano": "URB. CIUDADELA DE PAZ",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "107",
+   "nombre": "LOS ROSALES",
+   "nombre_en_plano": "URB. LOS ROSALES",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "108",
+   "nombre": "COOPERATIVO",
+   "nombre_en_plano": "URB. COOPERATIVO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 4",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "109",
+   "nombre": "GUADALUPE",
+   "nombre_en_plano": "BARRIO GUADALUPE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251355 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "110",
+   "nombre": "LA ISLETA",
+   "nombre_en_plano": "BARRIO LA ISLETA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap r10824557 (ODbL), extracto Geofabrik Colombia, admin_level=9, place=neighbourhood"
+  },
+  {
+   "numero_indice": "111",
+   "nombre": "EL CENTRO",
+   "nombre_en_plano": "BARRIO EL CENTRO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251354 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "112",
+   "nombre": "EL CARMEN",
+   "nombre_en_plano": "BARRIO EL CARMEN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251353 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "113",
+   "nombre": "EL CARMEN",
+   "nombre_en_plano": "COND. EL CARMEN",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "punto",
+   "geometria_fuente": "OpenStreetMap n8819251353 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+  },
+  {
+   "numero_indice": "114",
+   "nombre": "EL PRADO",
+   "nombre_en_plano": "BARRIO EL PRADO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 5",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap r10824558 (ODbL), extracto Geofabrik Colombia, admin_level=9, place=neighbourhood"
+  },
+  {
+   "numero_indice": "115",
+   "nombre": "LA ISABELA",
+   "nombre_en_plano": "BARRIO LA ISABELA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "116",
+   "nombre": "LA ISABELA",
+   "nombre_en_plano": "COND. LA ISABELA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "117",
+   "nombre": "VILLA DEL RIO",
+   "nombre_en_plano": "COND. VILLA DEL RIO",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "118",
+   "nombre": "PRADO NORTE",
+   "nombre_en_plano": "BARRIO PRADO NORTE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "119",
+   "nombre": "TORRES DEL SOL",
+   "nombre_en_plano": "URB. TORRES DEL SOL",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "120",
+   "nombre": "TORRE MOLINOS",
+   "nombre_en_plano": "COND. TORRE MOLINOS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "121",
+   "nombre": "ALTAMAR CLUB",
+   "nombre_en_plano": "COND. ALTAMAR CLUB",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "122",
+   "nombre": "FLAMINGO CLUB",
+   "nombre_en_plano": "URB. FLAMINGO CLUB",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "123",
+   "nombre": "ENTRE RIOS",
+   "nombre_en_plano": "URB. ENTRE RIOS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "124",
+   "nombre": "PRADO VERDE",
+   "nombre_en_plano": "URB. PRADO VERDE",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "125",
+   "nombre": "PRADO ALTO",
+   "nombre_en_plano": "URB. PRADO ALTO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "126",
+   "nombre": "VILLA HELENA",
+   "nombre_en_plano": "BARRIO VILLA HELENA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "127",
+   "nombre": "MONTE VERDE",
+   "nombre_en_plano": "URB. MONTE VERDE",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "128",
+   "nombre": "SANTA LUCIA",
+   "nombre_en_plano": "URB. SANTA LUCIA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "129",
+   "nombre": "MARBELLA",
+   "nombre_en_plano": "COND. MARBELLA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "130",
+   "nombre": "BALCONES DE STA LUCIA",
+   "nombre_en_plano": "COND. BALCONES DE STA LUCIA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "132",
+   "nombre": "LOS ALAMOS",
+   "nombre_en_plano": "BARRIO LOS ALAMOS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "133",
+   "nombre": "LA INDEPENDENCIA",
+   "nombre_en_plano": "BARRIO LA INDEPENDENCIA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "134",
+   "nombre": "LAS AMERICAS",
+   "nombre_en_plano": "COND. LAS AMERICAS",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "135",
+   "nombre": "EL LLANO",
+   "nombre_en_plano": "BARRIO EL LLANO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "136",
+   "nombre": "MARISCAL ROBLEDO",
+   "nombre_en_plano": "BARRIO MARISCAL ROBLEDO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "137",
+   "nombre": "SANTA MONICA",
+   "nombre_en_plano": "BARRIO SANTA MONICA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "138",
+   "nombre": "CUCHARA LARGA",
+   "nombre_en_plano": "SECTOR CUCHARA LARGA",
+   "tipo_en_plano": "sector",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "139",
+   "nombre": "VILLA VIVIANA",
+   "nombre_en_plano": "URB. VILLA VIVIANA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "140",
+   "nombre": "LOS LAURELES",
+   "nombre_en_plano": "BARRIO LOS LAURELES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "141",
+   "nombre": "QUINTAS DE ESTEBAN",
+   "nombre_en_plano": "COND. QUINTAS DE ESTEBAN",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "142",
+   "nombre": "LOS ANGELES",
+   "nombre_en_plano": "BARRIO LOS ANGELES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "143",
+   "nombre": "ARGOS",
+   "nombre_en_plano": "URB. ARGOS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "144",
+   "nombre": "VILLA CAROLINA",
+   "nombre_en_plano": "URB. VILLA CAROLINA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "145",
+   "nombre": "PORTAL DE KYRENA",
+   "nombre_en_plano": "IND. PORTAL DE KYRENA",
+   "tipo_en_plano": "otro",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "146",
+   "nombre": "PINARES",
+   "nombre_en_plano": "BARRIO PINARES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "147",
+   "nombre": "TERRAZAS DEL LLANO",
+   "nombre_en_plano": "URB. TERRAZAS DEL LLANO",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "148",
+   "nombre": "TERRAZAS DEL LLANO",
+   "nombre_en_plano": "COND. TERRAZAS DEL LLANO",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "149",
+   "nombre": "SANTA MARIA",
+   "nombre_en_plano": "BARRIO SANTA MARIA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "150",
+   "nombre": "LA EPIFANIA I ETAPA",
+   "nombre_en_plano": "BARRIO LA EPIFANIA I ETAPA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "151",
+   "nombre": "LA PAZ",
+   "nombre_en_plano": "BARRIO LA PAZ",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "152",
+   "nombre": "PORTAL DE ALAMOS I II III ETAPA",
+   "nombre_en_plano": "URB. PORTAL DE ALAMOS I II III ETAPA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "153",
+   "nombre": "PRADO OCCIDENTAL",
+   "nombre_en_plano": "BARRIO PRADO OCCIDENTAL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "154",
+   "nombre": "SAN GABRIEL",
+   "nombre_en_plano": "BARRIO SAN GABRIEL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "155",
+   "nombre": "GUAYACANES",
+   "nombre_en_plano": "BARRIO GUAYACANES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "156",
+   "nombre": "VILLA LORENA",
+   "nombre_en_plano": "URB. VILLA LORENA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "157",
+   "nombre": "VILLA JULIANA",
+   "nombre_en_plano": "URB. VILLA JULIANA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "158",
+   "nombre": "PORTAL DE TORRELAVEGA",
+   "nombre_en_plano": "URB. PORTAL DE TORRELAVEGA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "159",
+   "nombre": "LA LINDA",
+   "nombre_en_plano": "URB. LA LINDA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "160",
+   "nombre": "MILAN",
+   "nombre_en_plano": "URB. MILAN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 6",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "161",
+   "nombre": "LAS ACACIAS",
+   "nombre_en_plano": "URB. LAS ACACIAS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "162",
+   "nombre": "LA ESPAÑOLA I y II ETAPA",
+   "nombre_en_plano": "URB. LA ESPAÑOLA I y II ETAPA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "163",
+   "nombre": "VILLAS DE SANTA MARIA",
+   "nombre_en_plano": "COND. VILLAS DE SANTA MARIA",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "164",
+   "nombre": "PRAGA",
+   "nombre_en_plano": "URB. PRAGA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "165",
+   "nombre": "SANTA MARIA REAL",
+   "nombre_en_plano": "URB. SANTA MARIA REAL",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "166",
+   "nombre": "TERRAZAS SANTA MARIA",
+   "nombre_en_plano": "URB. TERRAZAS SANTA MARIA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "167",
+   "nombre": "CHIMINANGOS",
+   "nombre_en_plano": "URB. CHIMINANGOS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "168",
+   "nombre": "LA EPIFANIA II y III ETAPA",
+   "nombre_en_plano": "BARRIO LA EPIFANIA II y III ETAPA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "169",
+   "nombre": "GRUPO DE LOS 60",
+   "nombre_en_plano": "URB. GRUPO DE LOS 60",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "170",
+   "nombre": "LOS CAMBULOS",
+   "nombre_en_plano": "BARRIO LOS CAMBULOS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "171",
+   "nombre": "LAS PALMAS",
+   "nombre_en_plano": "URB. LAS PALMAS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "172",
+   "nombre": "VILLA DEL ROBLE",
+   "nombre_en_plano": "COND. VILLA DEL ROBLE",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "173",
+   "nombre": "VILLA AMALIA",
+   "nombre_en_plano": "URB. VILLA AMALIA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "174",
+   "nombre": "PRIMERO DE MAYO",
+   "nombre_en_plano": "BARRIO PRIMERO DE MAYO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "175",
+   "nombre": "EL BULEVAR",
+   "nombre_en_plano": "URB. EL BULEVAR",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "176",
+   "nombre": "CERROS DE PUERTO ASIS",
+   "nombre_en_plano": "URB. CERROS DE PUERTO ASIS",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "177",
+   "nombre": "CAMPO ALEGRE",
+   "nombre_en_plano": "BARRIO CAMPO ALEGRE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "178",
+   "nombre": "LA FRESNEDA II ETAPA",
+   "nombre_en_plano": "URB. LA FRESNEDA II ETAPA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "179",
+   "nombre": "SAN CARLOS",
+   "nombre_en_plano": "BARRIO SAN CARLOS",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "180",
+   "nombre": "COOTECMCA",
+   "nombre_en_plano": "URB. COOTECMCA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "181",
+   "nombre": "SANTA CATALINA",
+   "nombre_en_plano": "URB. SANTA CATALINA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "182",
+   "nombre": "SAN PABLO",
+   "nombre_en_plano": "BARRIO SAN PABLO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "183",
+   "nombre": "CONVIVIR",
+   "nombre_en_plano": "SECTOR CONVIVIR",
+   "tipo_en_plano": "sector",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "184",
+   "nombre": "SANTA ISABEL",
+   "nombre_en_plano": "URB. SANTA ISABEL",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "185",
+   "nombre": "SAN JOAQUIN",
+   "nombre_en_plano": "BARRIO SAN JOAQUIN",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "186",
+   "nombre": "EL DANUBIO",
+   "nombre_en_plano": "BARRIO EL DANUBIO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "187",
+   "nombre": "EL VERDUM",
+   "nombre_en_plano": "URB. EL VERDUM",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "188",
+   "nombre": "JOSE GABRIEL CALDERON",
+   "nombre_en_plano": "URB. JOSE GABRIEL CALDERON",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "189",
+   "nombre": "LA AURORA",
+   "nombre_en_plano": "URB. LA AURORA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "190",
+   "nombre": "LOS ANGELES",
+   "nombre_en_plano": "URB. LOS ANGELES",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "191",
+   "nombre": "LUIS CARLOS GALAN",
+   "nombre_en_plano": "URB. LUIS CARLOS GALAN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "192",
+   "nombre": "VILLA COMUNERA",
+   "nombre_en_plano": "URB. VILLA COMUNERA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "193",
+   "nombre": "EL TREBOL",
+   "nombre_en_plano": "URB. EL TREBOL",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "194",
+   "nombre": "EL JAZMIN",
+   "nombre_en_plano": "URB. EL JAZMIN",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "195",
+   "nombre": "BRISAS DEL NORTE",
+   "nombre_en_plano": "URB. BRISAS DEL NORTE",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "196",
+   "nombre": "LA VALENCIANA",
+   "nombre_en_plano": "URB. LA VALENCIANA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "197",
+   "nombre": "SANTA ANA NORTE",
+   "nombre_en_plano": "BARRIO SANTA ANA NORTE",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "198",
+   "nombre": "LA FRESNEDA III ETAPA",
+   "nombre_en_plano": "URB. LA FRESNEDA III ETAPA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "199",
+   "nombre": "EL HIGUERON",
+   "nombre_en_plano": "COND. EL HIGUERON",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "200",
+   "nombre": "VILLA CAMPESTRE",
+   "nombre_en_plano": "COND. VILLA CAMPESTRE",
+   "tipo_en_plano": "condominio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "201",
+   "nombre": "NUEVA COLOMBIA",
+   "nombre_en_plano": "BARRIO NUEVA COLOMBIA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "202",
+   "nombre": "LOS ALCAZARES",
+   "nombre_en_plano": "BARRIO LOS ALCAZARES",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap w1318891868 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+  },
+  {
+   "numero_indice": "203",
+   "nombre": "LA FRESNEDA IV ETAPA",
+   "nombre_en_plano": "URB. LA FRESNEDA IV ETAPA",
+   "tipo_en_plano": "urbanizacion",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "204",
+   "nombre": "GUAYABAL",
+   "nombre_en_plano": "BARRIO GUAYABAL",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": "poligono",
+   "geometria_fuente": "OpenStreetMap w1318891867 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+  },
+  {
+   "numero_indice": "205",
+   "nombre": "SANTA ANA",
+   "nombre_en_plano": "BARRIO SANTA ANA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Comuna 7",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "175",
+   "nombre": "PROVIVIENDA III - IV ETAPA",
+   "nombre_en_plano": "PROVIVIENDA III - IV ETAPA",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "176",
+   "nombre": "AGRARIO",
+   "nombre_en_plano": "BARRIO AGRARIO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "177",
+   "nombre": "SANTA BARBARA",
+   "nombre_en_plano": "SANTA BARBARA",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "178",
+   "nombre": "JUAN XXIII",
+   "nombre_en_plano": "JUAN XXIII",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "179",
+   "nombre": "PROVIVIENDA I - II ETAPA",
+   "nombre_en_plano": "PROVIVIENDA I - II ETAPA",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "180",
+   "nombre": "EL CRUCERO",
+   "nombre_en_plano": "EL CRUCERO",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "181",
+   "nombre": "CASIERRA",
+   "nombre_en_plano": "CASIERRA",
+   "tipo_en_plano": "sin especificar",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "182",
+   "nombre": "LA ESPUMA",
+   "nombre_en_plano": "BARRIO LA ESPUMA",
+   "tipo_en_plano": "barrio",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "numero_indice": "183",
+   "nombre": "MARACAIBO",
+   "nombre_en_plano": "BARRIO MARACAIBO",
+   "tipo_en_plano": "barrio",
+   "comuna": "Sector especial urbano Zaragoza",
+   "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
+   "geometria": null,
+   "geometria_fuente": null
+  }
+ ],
+ "geometrias_osm_no_en_indice": [
+  "Urbanización La Arboleda",
+  "El Limonar",
+  "Ciudadela de la Paz",
+  "Terrazas de la 14",
+  "Carlos Holmes Trujillo",
+  "Melquisedec",
+  "La Cristalina",
+  "Obrero"
+ ]
+}

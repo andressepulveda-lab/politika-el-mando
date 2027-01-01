@@ -227,6 +227,7 @@ export function EmergencyPilot({
             <p className="fine" data-testid="situation-fuente">
               {crisisEvidenceLine(em.crisis)}
             </p>
+            {game.lugar && <p className="fine" data-testid="situation-lugar">Problema ubicado en {game.lugar.kind === "vereda" ? "la vereda" : game.lugar.kind === "comuna" ? (game.lugar.comunaTipo === "localidad" ? "la localidad" : "la comuna") : "el barrio"} {game.lugar.name}{game.lugar.kind === "barrio" && game.lugar.comuna ? `, ${game.lugar.comuna}` : ""}.</p>}
             <div className="emergency-person">
               <div className="risk-portrait" aria-hidden="true">{em.crisis.characterRole.slice(0, 2).toUpperCase()}</div>
               <div>
