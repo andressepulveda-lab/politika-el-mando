@@ -1,4 +1,4 @@
-import type { Identidad } from "./identidad";
+import { festivalQuarter, type Identidad } from "./identidad";
 import type { PuebloState } from "./pueblo";
 import type { Territory } from "../types";
 
@@ -12,7 +12,7 @@ export interface MisionLocal {
 export function misionLocal(territory: Territory, identity: Identidad | null, pueblo: PuebloState | null): MisionLocal {
   const rio = identity?.rios[0];
   const producto = identity?.producto?.nombre;
-  const fiesta = identity?.fiesta?.nombre;
+  const fiesta = identity?.fiesta && festivalQuarter(territory.id, identity.fiesta) ? identity.fiesta.nombre : null;
   const riesgo = identity?.riesgos[0]?.tipo;
   if (pueblo?.alert?.open || (riesgo && !pueblo?.alert?.result && pueblo?.alert)) {
     return {

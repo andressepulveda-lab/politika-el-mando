@@ -63,6 +63,8 @@ export function quarterOfMonth(month: number) {
 
 export function festivalQuarter(id: string, fiesta: Identidad["fiesta"]) {
   if (!fiesta) return null;
+  // Una frase de fundación no es una fiesta del trimestre, aunque nombre al patrono.
+  if (/^\s*Fue fundad[oa]\b/i.test(fiesta.frase)) return null;
   if (fiesta.mes) return { quarter: quarterOfMonth(fiesta.mes), mesEstimado: false };
   let hash = 2166136261;
   for (let i = 0; i < id.length; i++) {

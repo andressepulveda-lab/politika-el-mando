@@ -1060,6 +1060,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .pueblo-live { position: absolute; left: 8px; right: 8px; bottom: 58px; z-index: 4; display: grid; gap: 6px; max-height: 22dvh; overflow: auto; pointer-events: none; }
 @media (max-width: 520px) {
   .pueblo-live { max-height: 16dvh; bottom: 56px; }
+  .pueblo-live.con-fiesta { max-height: 42dvh; }
   .city-board .pueblo-plaza { display: none; }
   .city-board .city-float-note { bottom: 148px; font-size: 11px; }
 }

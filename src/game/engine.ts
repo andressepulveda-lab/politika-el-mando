@@ -1175,9 +1175,8 @@ export function previewQuarterTreasury(state: GameState, t: Territory) {
   const operatingQ = Math.round(state.operatingSpend / 4);
   const debtQ = quarterlyDebtService(t);
   const investmentQ = quarterlyInvestment(state, t);
-  let closing = state.treasury + incomeQ - operatingQ - debtQ - investmentQ;
-  const floor = -Math.round(state.annualIncome * 0.1);
-  if (closing < floor) closing = floor;
+  // El cierre mueve predial, obras y servicios antes de liquidar. El aviso usa esa misma caja final.
+  const closing = closeQuarter(state, t).treasury;
   return { closing, incomeQ, spendQ: operatingQ + debtQ + investmentQ };
 }
 

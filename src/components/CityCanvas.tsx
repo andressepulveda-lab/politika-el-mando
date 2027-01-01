@@ -164,6 +164,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   const drawToolRef = useRef(drawTool);
   const kidRef = useRef(kid);
   const liveRef = useRef(live);
+  const rainRef = useRef(rain);
   const alertOriginRef = useRef<{ lat: number; lng: number } | null>(null);
   const traceRef = useRef<{ lat: number; lng: number }[]>([]);
   const onTraceRef = useRef(onTrace);
@@ -178,6 +179,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   drawToolRef.current = drawTool;
   kidRef.current = kid;
   liveRef.current = live;
+  rainRef.current = rain;
   if (alertOriginRef.current && mapRef.current !== map) alertOriginRef.current = null;
   onTraceRef.current = onTrace;
   onInspectRef.current = onInspect;
@@ -534,7 +536,8 @@ export const CityCanvas = forwardRef<CityHandle, {
       const dark = night;
       const zoom = cam.current.zoom;
       const cityNow = cityRef.current;
-      const flood = Boolean(crisis && (crisis.kind === "inundacion" || routeCut)) || rain;
+      const raining = rainRef.current;
+      const flood = Boolean(crisis && (crisis.kind === "inundacion" || routeCut)) || raining;
       const scene = sceneRef.current;
       canvas.dataset.built = String(scene?.buildings.length ?? 0);
       canvas.dataset.osm = String(map.buildings.length);
@@ -798,7 +801,7 @@ export const CityCanvas = forwardRef<CityHandle, {
           ctx.fillStyle = dusk;
           ctx.fillRect(0, 0, w, h);
         }
-        if (rain || flood) {
+        if (raining || flood) {
           ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
           ctx.lineWidth = 1;
           for (let i = 0; i < 42; i++) {
@@ -947,10 +950,10 @@ export const CityCanvas = forwardRef<CityHandle, {
         ctx.strokeStyle = dark ? "#5c564c" : "#e6dccb";
         ctx.lineWidth = Math.max(3.4 / zoom, (asphalt + 4.4) * ppm);
         ctx.stroke();
-        ctx.strokeStyle = dark ? "#2a2724" : rain || flood ? "#3a4550" : "#4a453e";
+        ctx.strokeStyle = dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
         ctx.lineWidth = Math.max(2.2 / zoom, asphalt * ppm);
         ctx.stroke();
-        if (rain || flood) {
+        if (raining || flood) {
           strokePath(road.coords);
           ctx.strokeStyle = "rgba(186, 214, 230, 0.28)";
           ctx.lineWidth = Math.max(1.2, asphalt * ppm * 0.45);
@@ -1032,7 +1035,7 @@ export const CityCanvas = forwardRef<CityHandle, {
           const style = massStyle(climate, building.use, building.kind, dark, building.variant);
           drawMass(ctx, ground, lift, style, dark, windows, building.variant + building.levels, flat);
         }
-        if (far && ranked.length > drawn.length) {
+        if (ranked.length > drawn.length) {
           for (const row of ranked.slice(drawn.length)) {
             const building = row.item;
             if (building.coords.length < 3) continue;
@@ -1471,7 +1474,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", onResize);
     };
-  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, rain, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
+  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
 
   return (
     <canvas

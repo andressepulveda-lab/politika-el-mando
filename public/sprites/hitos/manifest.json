@@ -348,5 +348,435 @@
     "spanM": 36,
     "file": "63212-parroquia-san-jose.webp",
     "credit": "Parroquia San José, Córdoba · coordenada way/313629761 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, CamiloB4 · sprite pintado"
+  },
+  {
+    "id": "17388-iglesia-principal-de-la-merced",
+    "divipola": "17388",
+    "name": "Iglesia principal de La Merced",
+    "lat": 5.3992013,
+    "lng": -75.5477741,
+    "spanM": 36,
+    "file": "17388-iglesia-principal.webp",
+    "credit": "Iglesia principal de La Merced, La Merced · coordenada node/2521026046 · foto de referencia Wikimedia Commons, Public domain, Androsoma · sprite pintado"
+  },
+  {
+    "id": "17444-parroquia-nuestra-senora-de-los-dolores",
+    "divipola": "17444",
+    "name": "Parroquia Nuestra Señora de los Dolores",
+    "lat": 5.2974921,
+    "lng": -75.0529324,
+    "spanM": 36,
+    "file": "17444-parroquia-nuestra-senora-de-los-dolores.webp",
+    "credit": "Parroquia Nuestra Señora de los Dolores, Marquetalia · coordenada node/5110083741 · foto de referencia Wikimedia Commons, CC0, JPDAFT · sprite pintado"
+  },
+  {
+    "id": "66572-parroquia-corazon-de-maria",
+    "divipola": "66572",
+    "name": "Parroquia Corazón de María",
+    "lat": 5.2209686,
+    "lng": -76.030503,
+    "spanM": 36,
+    "file": "66572-parroquia-corazon-de-maria.webp",
+    "credit": "Parroquia Corazón de María, Pueblo Rico · coordenada way/1050668498 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Fabio.morales · sprite pintado"
+  },
+  {
+    "id": "76243-iglesia-la-inmaculada-concepcion",
+    "divipola": "76243",
+    "name": "Iglesia La Inmaculada Concepción",
+    "lat": 4.9072721,
+    "lng": -76.0423144,
+    "spanM": 36,
+    "file": "76243-iglesia-inmaculada-concepcion.webp",
+    "credit": "Iglesia La Inmaculada Concepción, El Águila · coordenada way/1550661902 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Hoako · sprite pintado"
+  },
+  {
+    "id": "76606-iglesia-de-restrepo",
+    "divipola": "76606",
+    "name": "Iglesia de Restrepo",
+    "lat": 3.8227441,
+    "lng": -76.5222218,
+    "spanM": 36,
+    "file": "76606-iglesia-de-restrepo.webp",
+    "credit": "Iglesia de Restrepo, Restrepo · coordenada way/1567469981 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Remux · sprite pintado"
+  },
+  {
+    "id": "63401-iglesia-nuestra-senora-del-carmen",
+    "divipola": "63401",
+    "name": "Iglesia Nuestra Señora del Carmen",
+    "lat": 4.4528758,
+    "lng": -75.7894881,
+    "spanM": 36,
+    "file": "63401-iglesia-nuestra-senora-del-carmen.webp",
+    "credit": "Iglesia Nuestra Señora del Carmen, La Tebaida · coordenada way/304157604 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Hoako · sprite pintado"
+  },
+  {
+    "id": "76828-iglesia-principal-de-trujillo",
+    "divipola": "76828",
+    "name": "Iglesia principal de Trujillo",
+    "lat": 4.2130896,
+    "lng": -76.3193192,
+    "spanM": 36,
+    "file": "76828-iglesia-principal.webp",
+    "credit": "Iglesia principal de Trujillo, Trujillo · coordenada way/1563313341 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Wojciech Kocot · sprite pintado"
+  },
+  {
+    "id": "05042-catedral-basilica-de-la-inmaculada-concepcion",
+    "divipola": "05042",
+    "name": "Catedral Basílica de la Inmaculada Concepción",
+    "lat": 6.5571044,
+    "lng": -75.827343,
+    "spanM": 42,
+    "file": "05042-catedral-santa-fe-de-antioquia.webp",
+    "credit": "Catedral Basílica de la Inmaculada Concepción, Santa Fe de Antioquia · coordenada way/499932341 · foto de referencia Wikimedia Commons, CC BY-SA 2.0, laloking97 · sprite pintado"
+  },
+  {
+    "id": "25899-catedral-de-la-santisima-trinidad",
+    "divipola": "25899",
+    "name": "Catedral de la Santísima Trinidad",
+    "lat": 5.0241772,
+    "lng": -74.0035442,
+    "spanM": 42,
+    "file": "25899-catedral-santisima-trinidad.webp",
+    "credit": "Catedral de la Santísima Trinidad, Zipaquirá · coordenada way/116943050 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Lais Castro · sprite pintado"
+  },
+  {
+    "id": "05321-iglesia-de-nuestra-senora-del-carmen",
+    "divipola": "05321",
+    "name": "Iglesia de Nuestra Señora del Carmen",
+    "lat": 6.2340509,
+    "lng": -75.1610226,
+    "spanM": 36,
+    "file": "05321-iglesia-nuestra-senora-del-carmen.webp",
+    "credit": "Iglesia de Nuestra Señora del Carmen, Guatapé · coordenada way/332972336 · foto de referencia Wikimedia Commons, CC BY-SA 2.0, Familia Restrepo Fernández · sprite pintado"
+  },
+  {
+    "id": "15407-iglesia-de-nuestra-senora-del-rosario",
+    "divipola": "15407",
+    "name": "Iglesia de Nuestra Señora del Rosario",
+    "lat": 5.6331977,
+    "lng": -73.5232496,
+    "spanM": 36,
+    "file": "15407-iglesia-nuestra-senora-del-rosario.webp",
+    "credit": "Iglesia de Nuestra Señora del Rosario, Villa de Leyva · coordenada way/1018319257 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Chiffre01 · sprite pintado"
+  },
+  {
+    "id": "05615-concatedral-de-san-nicolas-el-magno",
+    "divipola": "05615",
+    "name": "Concatedral de San Nicolás el Magno",
+    "lat": 6.1534701,
+    "lng": -75.3734484,
+    "spanM": 42,
+    "file": "05615-concatedral-san-nicolas.webp",
+    "credit": "Concatedral de San Nicolás el Magno, Rionegro · coordenada way/518424194 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "15516-parroquia-de-san-miguel-arcangel",
+    "divipola": "15516",
+    "name": "Parroquia de San Miguel Arcángel",
+    "lat": 5.7819707,
+    "lng": -73.1177175,
+    "spanM": 36,
+    "file": "15516-parroquia-san-miguel-arcangel.webp",
+    "credit": "Parroquia de San Miguel Arcángel, Paipa · coordenada way/1054017655 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Juanseptimo VII · sprite pintado"
+  },
+  {
+    "id": "05368-catedral-nuestra-senora-de-las-mercedes",
+    "divipola": "05368",
+    "name": "Catedral Nuestra Señora de las Mercedes",
+    "lat": 5.7911214,
+    "lng": -75.7867333,
+    "spanM": 42,
+    "file": "05368-catedral-nuestra-senora-de-las-mercedes.webp",
+    "credit": "Catedral Nuestra Señora de las Mercedes, Jericó · coordenada way/795676071 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Xemenendura · sprite pintado"
+  },
+  {
+    "id": "15600-iglesia-de-san-antonio",
+    "divipola": "15600",
+    "name": "Iglesia de San Antonio",
+    "lat": 5.537543,
+    "lng": -73.6329527,
+    "spanM": 36,
+    "file": "15600-iglesia-san-antonio.webp",
+    "credit": "Iglesia de San Antonio, Ráquira · coordenada way/518091123 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Novoaparra · sprite pintado"
+  },
+  {
+    "id": "52356-santuario-de-nuestra-senora-del-rosario-de-las-lajas",
+    "divipola": "52356",
+    "name": "Santuario de Nuestra Señora del Rosario de Las Lajas",
+    "lat": 0.8056041,
+    "lng": -77.5860082,
+    "spanM": 36,
+    "file": "52356-santuario-de-las-lajas.webp",
+    "credit": "Santuario de Nuestra Señora del Rosario de Las Lajas, Ipiales · coordenada way/531600820 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Diego Delso · sprite pintado"
+  },
+  {
+    "id": "15238-catedral-de-duitama",
+    "divipola": "15238",
+    "name": "Catedral de Duitama",
+    "lat": 5.8284003,
+    "lng": -73.0342045,
+    "spanM": 42,
+    "file": "15238-catedral-de-duitama.webp",
+    "credit": "Catedral de Duitama, Duitama · coordenada node/9997908962 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Mabusfer · sprite pintado"
+  },
+  {
+    "id": "15176-basilica-de-nuestra-senora-del-rosario-de-chiquinquira",
+    "divipola": "15176",
+    "name": "Basílica de Nuestra Señora del Rosario de Chiquinquirá",
+    "lat": 5.6188035,
+    "lng": -73.8172344,
+    "spanM": 36,
+    "file": "15176-basilica-nuestra-senora-del-rosario.webp",
+    "credit": "Basílica de Nuestra Señora del Rosario de Chiquinquirá, Chiquinquirá · coordenada way/1058691649 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Docfon · sprite pintado"
+  },
+  {
+    "id": "15759-catedral-de-san-martin-de-tours",
+    "divipola": "15759",
+    "name": "Catedral de San Martín de Tours",
+    "lat": 5.7143404,
+    "lng": -72.9269287,
+    "spanM": 42,
+    "file": "15759-catedral-san-martin-de-tours.webp",
+    "credit": "Catedral de San Martín de Tours, Sogamoso · coordenada way/1054923666 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Anaidaacilegna · sprite pintado"
+  },
+  {
+    "id": "47189-iglesia-de-san-juan-bautista",
+    "divipola": "47189",
+    "name": "Iglesia de San Juan Bautista",
+    "lat": 11.0106941,
+    "lng": -74.25097,
+    "spanM": 36,
+    "file": "47189-iglesia-san-juan-bautista.webp",
+    "credit": "Iglesia de San Juan Bautista, Ciénaga · coordenada way/691541820 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Luisnh1210 · sprite pintado"
+  },
+  {
+    "id": "05088-iglesia-de-nuestra-senora-del-rosario",
+    "divipola": "05088",
+    "name": "Iglesia de Nuestra Señora del Rosario",
+    "lat": 6.3357573,
+    "lng": -75.5581229,
+    "spanM": 36,
+    "file": "05088-iglesia-nuestra-senora-del-rosario.webp",
+    "credit": "Iglesia de Nuestra Señora del Rosario, Bello · coordenada way/403351372 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Mateo fdz · sprite pintado"
+  },
+  {
+    "id": "25754-catedral-jesucristo-nuestra-paz",
+    "divipola": "25754",
+    "name": "Catedral Jesucristo Nuestra Paz",
+    "lat": 4.5948409,
+    "lng": -74.194967,
+    "spanM": 42,
+    "file": "25754-catedral-jesucristo-nuestra-paz.webp",
+    "credit": "Catedral Jesucristo Nuestra Paz, Soacha · coordenada way/386569079 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Otwo1983 · sprite pintado"
+  },
+  {
+    "id": "23417-iglesia-central-de-lorica",
+    "divipola": "23417",
+    "name": "Iglesia Central de Lorica",
+    "lat": 9.2270929,
+    "lng": -75.8190288,
+    "spanM": 36,
+    "file": "23417-iglesia-central-de-lorica.webp",
+    "credit": "Iglesia Central de Lorica, Santa Cruz de Lorica · coordenada way/154316111 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, fdoandres · sprite pintado"
+  },
+  {
+    "id": "05541-iglesia-de-nuestra-senora-de-chiquinquira",
+    "divipola": "05541",
+    "name": "Iglesia de Nuestra Señora de Chiquinquirá",
+    "lat": 6.2164004,
+    "lng": -75.2437129,
+    "spanM": 36,
+    "file": "05541-iglesia-nuestra-senora-de-chiquinquira.webp",
+    "credit": "Iglesia de Nuestra Señora de Chiquinquirá, El Peñol · coordenada way/105107847 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Javadumper · sprite pintado"
+  },
+  {
+    "id": "05266-parroquia-santa-gertrudis",
+    "divipola": "05266",
+    "name": "Parroquia Santa Gertrudis",
+    "lat": 6.1698424,
+    "lng": -75.5869528,
+    "spanM": 36,
+    "file": "05266-parroquia-santa-gertrudis.webp",
+    "credit": "Parroquia Santa Gertrudis, Envigado · coordenada way/552362722 · foto de referencia Wikimedia Commons, CC BY 2.0, jenny pee [2] · sprite pintado"
+  },
+  {
+    "id": "25290-catedral-nuestra-senora-de-belen",
+    "divipola": "25290",
+    "name": "Catedral Nuestra Señora de Belén",
+    "lat": 4.3440391,
+    "lng": -74.361262,
+    "spanM": 42,
+    "file": "25290-catedral-nuestra-senora-de-belen.webp",
+    "credit": "Catedral Nuestra Señora de Belén, Fusagasugá · coordenada way/669169737 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, María cristina garzón cifuentes · sprite pintado"
+  },
+  {
+    "id": "25320-iglesia-de-san-miguel-arcangel",
+    "divipola": "25320",
+    "name": "Iglesia de San Miguel Arcángel",
+    "lat": 5.0674045,
+    "lng": -74.5945182,
+    "spanM": 36,
+    "file": "25320-iglesia-san-miguel-arcangel.webp",
+    "credit": "Iglesia de San Miguel Arcángel, Guaduas · coordenada way/1025649192 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Álvaro Tobón Hincapié · sprite pintado"
+  },
+  {
+    "id": "05376-basilica-menor-nuestra-senora-del-carmen",
+    "divipola": "05376",
+    "name": "Basílica Menor Nuestra Señora del Carmen",
+    "lat": 6.0311842,
+    "lng": -75.4324125,
+    "spanM": 36,
+    "file": "05376-basilica-nuestra-senora-del-carmen.webp",
+    "credit": "Basílica Menor Nuestra Señora del Carmen, La Ceja · coordenada way/386738420 · foto de referencia Wikimedia Commons, CC BY 4.0, Marcas1613 · sprite pintado"
+  },
+  {
+    "id": "73443-santuario-diocesano-del-milagroso-senor-de-la-ermita",
+    "divipola": "73443",
+    "name": "Santuario Diocesano del Milagroso Señor de la Ermita",
+    "lat": 5.201981,
+    "lng": -74.89595,
+    "spanM": 36,
+    "file": "73443-santuario-senor-de-la-ermita.webp",
+    "credit": "Santuario Diocesano del Milagroso Señor de la Ermita, Mariquita · Coordenadas de la foto en Wikimedia Commons; sin objeto OSM identificado. · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XalD · sprite pintado"
+  },
+  {
+    "id": "54518-catedral-metropolitana-de-pamplona",
+    "divipola": "54518",
+    "name": "Catedral Metropolitana de Pamplona",
+    "lat": 7.3757279,
+    "lng": -72.6485352,
+    "spanM": 42,
+    "file": "54518-catedral-pamplona.webp",
+    "credit": "Catedral Metropolitana de Pamplona, Pamplona · coordenada way/373516110 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, EEIM · sprite pintado"
+  },
+  {
+    "id": "05045-iglesia-principal-de-apartado",
+    "divipola": "05045",
+    "name": "Iglesia principal de Apartadó",
+    "lat": 7.8829388,
+    "lng": -76.627559,
+    "spanM": 36,
+    "file": "05045-iglesia-principal.webp",
+    "credit": "Iglesia principal de Apartadó, Apartadó · coordenada way/313904386 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Moterocolombia · sprite pintado"
+  },
+  {
+    "id": "68895-parroquia-de-san-joaquin",
+    "divipola": "68895",
+    "name": "Parroquia de San Joaquín",
+    "lat": 6.8172245,
+    "lng": -73.2693152,
+    "spanM": 36,
+    "file": "68895-parroquia-san-joaquin.webp",
+    "credit": "Parroquia de San Joaquín, Zapatoca · coordenada way/1209562193 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Socialjulio · sprite pintado"
+  },
+  {
+    "id": "47053-iglesia-de-san-jose-de-aracataca",
+    "divipola": "47053",
+    "name": "Iglesia de San José de Aracataca",
+    "lat": 10.5940221,
+    "lng": -74.1926111,
+    "spanM": 36,
+    "file": "47053-iglesia-san-jose.webp",
+    "credit": "Iglesia de San José de Aracataca, Aracataca · coordenada way/162711129 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, Jdvillalobos · sprite pintado"
+  },
+  {
+    "id": "68755-sacrosanta-basilica-nuestra-senora-del-socorro",
+    "divipola": "68755",
+    "name": "Sacrosanta Basílica Nuestra Señora del Socorro",
+    "lat": 6.4698378,
+    "lng": -73.2608418,
+    "spanM": 36,
+    "file": "68755-basilica-nuestra-senora-del-socorro.webp",
+    "credit": "Sacrosanta Basílica Nuestra Señora del Socorro, Socorro · coordenada way/1174466408 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Kaluaran · sprite pintado"
+  },
+  {
+    "id": "41668-iglesia-de-san-agustin",
+    "divipola": "41668",
+    "name": "Iglesia de San Agustín",
+    "lat": 1.8820623,
+    "lng": -76.2733015,
+    "spanM": 36,
+    "file": "41668-iglesia-san-agustin.webp",
+    "credit": "Iglesia de San Agustín, San Agustín · coordenada way/370803111 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Aliman5040 · sprite pintado"
+  },
+  {
+    "id": "54498-catedral-de-santa-ana",
+    "divipola": "54498",
+    "name": "Catedral de Santa Ana",
+    "lat": 8.23462,
+    "lng": -73.3538715,
+    "spanM": 42,
+    "file": "54498-catedral-santa-ana.webp",
+    "credit": "Catedral de Santa Ana, Ocaña · coordenada way/657202375 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, N.A · sprite pintado"
+  },
+  {
+    "id": "25269-catedral-de-facatativa",
+    "divipola": "25269",
+    "name": "Catedral de Facatativá",
+    "lat": 4.8092542,
+    "lng": -74.3536736,
+    "spanM": 42,
+    "file": "25269-catedral-facatativa.webp",
+    "credit": "Catedral de Facatativá, Facatativá · coordenada way/243834716 · foto de referencia Wikimedia Commons, Public domain, Camilo Sanchez at en.wikipedia · sprite pintado"
+  },
+  {
+    "id": "25758-iglesia-del-divino-salvador",
+    "divipola": "25758",
+    "name": "Iglesia del Divino Salvador",
+    "lat": 4.9081331,
+    "lng": -73.9399457,
+    "spanM": 36,
+    "file": "25758-iglesia-divino-salvador.webp",
+    "credit": "Iglesia del Divino Salvador, Sopó · coordenada node/1039453642 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Javier Segura · sprite pintado"
+  },
+  {
+    "id": "25126-iglesia-de-la-inmaculada-concepcion",
+    "divipola": "25126",
+    "name": "Iglesia de la Inmaculada Concepción",
+    "lat": 4.9167706,
+    "lng": -74.0248537,
+    "spanM": 36,
+    "file": "25126-iglesia-inmaculada-concepcion.webp",
+    "credit": "Iglesia de la Inmaculada Concepción, Cajicá · coordenada way/1321452785 · foto de referencia Wikimedia Commons, CC BY-SA 2.5, Tomada por Gabriel M. Barrera. · sprite pintado"
+  },
+  {
+    "id": "54874-templo-historico",
+    "divipola": "54874",
+    "name": "Templo Histórico",
+    "lat": 7.8294929,
+    "lng": -72.462606,
+    "spanM": 36,
+    "file": "54874-templo-historico.webp",
+    "credit": "Templo Histórico, Villa del Rosario · coordenada node/598789678 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Ruben Valero · sprite pintado"
+  },
+  {
+    "id": "08573-muelle-de-puerto-colombia",
+    "divipola": "08573",
+    "name": "Muelle de Puerto Colombia",
+    "lat": 10.9892948,
+    "lng": -74.9611979,
+    "spanM": 36,
+    "file": "08573-muelle-puerto-colombia.webp",
+    "credit": "Muelle de Puerto Colombia, Puerto Colombia · coordenada way/1024056501 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Miromen4 · sprite pintado"
+  },
+  {
+    "id": "73349-catedral-de-nuestra-senora-del-rosario",
+    "divipola": "73349",
+    "name": "Catedral de Nuestra Señora del Rosario",
+    "lat": 5.2019428,
+    "lng": -74.7378924,
+    "spanM": 42,
+    "file": "73349-catedral-nuestra-senora-del-rosario.webp",
+    "credit": "Catedral de Nuestra Señora del Rosario, Honda · coordenada way/242415890 · foto de referencia Wikimedia Commons, CC BY-SA 4.0, camilogaleano.com · sprite pintado"
+  },
+  {
+    "id": "13468-basilica-menor-de-la-inmaculada-concepcion",
+    "divipola": "13468",
+    "name": "Basílica menor de la Inmaculada Concepción",
+    "lat": 9.2411639,
+    "lng": -74.4238251,
+    "spanM": 42,
+    "file": "13468-catedral-inmaculada-concepcion.webp",
+    "credit": "Basílica menor de la Inmaculada Concepción, Santa Cruz de Mompós · coordenada way/986844979 · foto de referencia Wikimedia Commons, Public domain, Einer3088 · sprite pintado"
   }
 ]

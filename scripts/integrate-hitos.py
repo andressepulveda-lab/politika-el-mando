@@ -61,7 +61,9 @@ def main() -> int:
             continue
         webp = Path(archivo).with_suffix(".webp").name
         png = source / archivo
-        if webp in known_files or (SPRITES / webp).exists():
+        # Honda y Mompox se rehicieron: el PNG nuevo reemplaza el sprite anterior.
+        replace = divipola in {"73349", "13468"}
+        if not replace and (webp in known_files or (SPRITES / webp).exists()):
             continue
         if any(div == divipola and abs(lat0 - float(lat)) < 0.0004 and abs(lng0 - float(lon)) < 0.0004 for div, lat0, lng0 in known_points):
             print(f"ya estaba {divipola} {nombre}")
@@ -69,13 +71,17 @@ def main() -> int:
         if not png.exists():
             print(f"falta PNG: {archivo}")
             continue
+        existed = (SPRITES / webp).exists()
         image = Image.open(png).convert("RGBA")
         image.save(SPRITES / webp, "WEBP", quality=86, method=6)
         osm = str(row.get("osm_id") or "").strip()
+        fuente_coord = str(row.get("fuente_coordenadas") or "").strip()
         municipio = str(row.get("municipio") or "").strip()
         credit = f"{nombre}, {municipio}"
         if osm:
             credit += f" · coordenada {osm}"
+        elif fuente_coord:
+            credit += f" · {fuente_coord}"
         credit += f" · foto de referencia Wikimedia Commons, {licencia}, {autor} · sprite pintado"
         entry = {
             "id": f"{divipola}-{slug(nombre)}",
@@ -87,10 +93,11 @@ def main() -> int:
             "file": webp,
             "credit": credit,
         }
+        extra = [item for item in extra if item.get("file") != webp and item.get("id") != entry["id"]]
         extra.append(entry)
         known_files.add(webp)
         added.append(webp)
-        print(f"integrado {webp}")
+        print(f"{'reemplazado' if replace and existed else 'integrado'} {webp}")
     MANIFEST.write_text(json.dumps(extra, ensure_ascii=False, indent=2) + "\n")
     print(f"nuevos: {len(added)}")
     return 0

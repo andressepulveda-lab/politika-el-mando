@@ -114,13 +114,13 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
     const buckets = indexBuildings(kept);
     let google = 0;
     let microsoft = 0;
-    const absorbNear = (rows: SatFile["google"], source: SatSource, around: { lat: number; lng: number }) => {
+    const absorbNear = (rows: SatFile["google"], source: SatSource, around: { lat: number; lng: number }, civic = false) => {
       for (let index = 0; index < rows.length; index++) {
         const ring = rows[index][1];
         if (!ring || ring.length < 3) continue;
         const c = centroid(ring);
         if (metersBetween(c, around) > 700) continue;
-        if (kept.length >= 18000) break;
+        if (kept.length >= 18000 && !(civic && kept.length < 19600)) break;
         if (overlaps(buckets, c.lat, c.lng)) continue;
         const building = toBuilding(map.divipola, source, ring, rows[index][2], index);
         kept.push(building);
@@ -135,8 +135,8 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
     absorbNear(file.google ?? [], "google", map.center);
     absorbNear(file.microsoft ?? [], "microsoft", map.center);
     if (metersBetween(focus, map.center) > 180) {
-      absorbNear(file.google ?? [], "google", focus);
-      absorbNear(file.microsoft ?? [], "microsoft", focus);
+      absorbNear(file.google ?? [], "google", focus, true);
+      absorbNear(file.microsoft ?? [], "microsoft", focus, true);
     }
     if (!google && !microsoft) {
       return { ...map, footprints: { osm: osmCount, google: 0, microsoft: 0 } };

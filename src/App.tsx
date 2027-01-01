@@ -1105,6 +1105,9 @@ function Game({
           <button onClick={() => { setMoreOpen(false); onTab("gabinete"); }}>Gabinete</button>
           <button onClick={() => { setMoreOpen(false); onTab("seguridad"); }}>Seguridad</button>
           <button onClick={() => { setMoreOpen(false); onTab("servicios"); }}>Servicios</button>
+          {game.mode !== "explorador" && game.phase !== "fin" && previewQuarterTreasury(game, territory).closing < 0 && (
+            <p className="bad" data-testid="caja-alerta">Si cierras ahora, la caja queda en {cop(previewQuarterTreasury(game, territory).closing)}. El trimestre puede terminar bajo cero.</p>
+          )}
           {game.phase !== "fin" && <button className="primary" data-testid="more-close-quarter" onClick={() => { setMoreOpen(false); closeTurn(); }}>{game.mode === "explorador" ? "Cerrar el turno" : "Cerrar Trimestre"}</button>}
         </div>
       )}
@@ -1336,6 +1339,9 @@ function PhaseCard({
       <p className="kicker">Cierre</p>
       <h2>Ejecutar el trimestre</h2>
       <p>{game.mode === "explorador" ? "Al cerrar el turno ves qué cambió en el pueblo, en la plata y en la gente." : `La simulación mueve obras, caja, grupos e indicadores. ${territory.kind === "nacion" ? "La regla fiscal y el déficit se verifican aquí." : "El tope de la Ley 617 se verifica aquí."}`}</p>
+      {game.mode !== "explorador" && previewQuarterTreasury(game, territory).closing < 0 && (
+        <p className="bad" data-testid="caja-alerta">Si cierras ahora, la caja queda en {cop(previewQuarterTreasury(game, territory).closing)}. El trimestre puede terminar bajo cero.</p>
+      )}
       <CashCloseBoard game={game} />
       {territory.kind === "municipio" && <VecinosCierre territory={territory} game={game} />}
       <button className="primary" onClick={() => onGame(closeQuarter(game, territory))}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>

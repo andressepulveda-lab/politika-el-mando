@@ -402,8 +402,8 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
       return (n >>> 0) / 4294967296;
     };
     let placed = 0;
-    const fillCap = cascoFill ? 3400 : 180;
-    const roadCap = cascoFill ? 1400 : fillCap;
+    const fillCap = cascoFill ? 5200 : 180;
+    const roadCap = cascoFill ? 1800 : fillCap;
     const skip = cascoFill ? 0.08 : 0.38;
     const cascoM = cascoFill ? 2200 : 820;
     const ordered = [...map.roads].sort((a, b) => {
@@ -546,7 +546,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
             }
           }
         }
-        if (roadDist < roadHalfM + 5 || roadDist > 68) continue;
+        if (roadDist < roadHalfM + 5 || roadDist > 118) continue;
         if (markets.some((market) => metersBetween(market, { lat, lng }) < 52 || (market.coords.length >= 3 && pointInRing(lng, lat, market.coords)))) continue;
         if (parks.some((park) => pointInRing(lng, lat, park.coords))) continue;
         if (map.pois.some((poi) => (poi.kind === "square" || poi.kind === "park" || poi.kind === "church" || poi.kind === "townhall") && metersBetween(poi, { lat, lng }) < 28)) continue;

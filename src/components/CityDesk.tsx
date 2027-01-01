@@ -699,7 +699,7 @@ export function CityDesk({
         </aside>
       )}
       {game.pueblo?.divipola === territory.id && (
-        <aside className="pueblo-live" data-testid="pueblo-live">
+        <aside className={`pueblo-live${game.pueblo.festival?.open ? " con-fiesta" : ""}`} data-testid="pueblo-live">
           {identity && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
             <p className="fine" data-testid="pueblo-ficha">
               {identity.altitudM != null ? `${Math.round(identity.altitudM)} m` : "altitud sin dato"} · piso {identity.piso ?? "sin dato"}{identity.pisoEstimado ? " estimado" : ""}
@@ -711,8 +711,6 @@ export function CityDesk({
           {identity?.plaza.foto && identity.plaza.tipo === "plaza_o_parque_principal" && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
             <img className="pueblo-plaza" src={identity.plaza.foto} alt={`Plaza de ${territory.name}`} />
           )}
-          {game.pueblo.voice && <p className="pueblo-voice" data-testid="pueblo-voice"><strong>{game.pueblo.voice.who}.</strong> {game.pueblo.voice.text}</p>}
-          {game.pueblo.jump && <p className={`pueblo-jump ${game.pueblo.jump.tone}`} data-testid="pueblo-jump">{game.pueblo.jump.text}</p>}
           {game.pueblo.festival?.open && !readOnly && (
             <div className="pueblo-event" data-testid="pueblo-fiesta">
               <strong>{game.pueblo.festival.nombre} en la plaza</strong>
@@ -724,6 +722,8 @@ export function CityDesk({
               </div>
             </div>
           )}
+          {game.pueblo.voice && !game.pueblo.festival?.open && <p className="pueblo-voice" data-testid="pueblo-voice"><strong>{game.pueblo.voice.who}.</strong> {game.pueblo.voice.text}</p>}
+          {game.pueblo.jump && <p className={`pueblo-jump ${game.pueblo.jump.tone}`} data-testid="pueblo-jump">{game.pueblo.jump.text}</p>}
           {game.pueblo.festival?.result && !game.pueblo.festival.open && <p className="fine">{game.pueblo.festival.result}</p>}
           {game.pueblo.harvest && !game.pueblo.harvest.choice && !readOnly && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (game.mode === "explorador" || game.tutorialDone) && (
             <div className="pueblo-event" data-testid="pueblo-cosecha">
