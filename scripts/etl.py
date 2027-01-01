@@ -437,7 +437,8 @@ def main() -> None:
     municipalities = []
     missing_pop = 0
     for row in mpios:
-        if row.get("tipo_municipio") != "Municipio":
+        kind = row.get("tipo_municipio")
+        if kind not in {"Municipio", "Isla"}:
             continue
         code = str(row["cod_mpio"]).zfill(5)
         dpto = str(row["cod_dpto"]).zfill(2)
@@ -447,6 +448,10 @@ def main() -> None:
             missing_pop += 1
             total = 0
         dep_pop[dpto] += total or 0
+        # San Andrés isla (DIVIPOLA 88001, tipo Isla) entra en la población.
+        # No entra al catálogo de alcaldías: OEC municipal y Ley 617 no traen ficha propia.
+        if kind == "Isla":
+            continue
         municipalities.append((row, code, dpto, p, total or 0))
 
     # Category medians from official OEC, used only when a figure is missing.
@@ -649,7 +654,7 @@ def main() -> None:
                     "population": {
                         "value": pop_d or None,
                         "year": 2026,
-                        "source": "Suma de proyecciones DANE 2026 de los municipios DIVIPOLA del departamento",
+                        "source": "Suma de proyecciones DANE 2026 de los municipios DIVIPOLA del departamento, incluida San Andrés isla cuando aplica",
                         "status": "oficial" if pop_d else "faltante",
                     },
                     "ley617": {
@@ -713,7 +718,7 @@ def main() -> None:
             "population": {
                 "value": sum(dep_pop.values()),
                 "year": 2026,
-                "source": "Suma de proyecciones DANE 2026 de los 1.103 municipios DIVIPOLA",
+                "source": "Suma de proyecciones DANE 2026 de los municipios DIVIPOLA, incluida San Andrés isla (88001)",
                 "status": "oficial",
             },
             "pgn": {

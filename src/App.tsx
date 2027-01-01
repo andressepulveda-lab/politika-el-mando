@@ -363,25 +363,27 @@ function TitleScreen({
       </div>
       <div className="title-dock">
         <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
-        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha suave: ${racha.days} ${racha.days === 1 ? "día" : "días"}. Un día sin jugar no la rompe.` : "Racha suave: juega hoy. Si faltas un día, la racha sigue."}</p>
+        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days} ${racha.days === 1 ? "día" : "días"}.` : "Un mandato corto dura unos minutos."}</p>
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
-          <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
-          <button className="cta-ghost" onClick={onDaily}>Reto diario</button>
-          <button className="cta-ghost" onClick={onAlbum}>Álbum</button>
-          <button className="cta-ghost" onClick={onClass}>Modo aula</button>
-          <button className="cta-ghost" onClick={onTest}>Mini test</button>
-          <button className="cta-ghost" data-testid="abrir-desafios" onClick={onDesafios}>Desafíos</button>
         </div>
-        <LeaderBoard />
-        <MayorPicker />
-        <details className="reto-fold">
-          <summary>Jugar con código</summary>
+        <details className="reto-fold" data-testid="portada-mas">
+          <summary>Más opciones</summary>
+          <div className="title-actions">
+            <button className="cta-ghost" onClick={onPassport}>Pasaporte</button>
+            <button className="cta-ghost" onClick={onDaily}>Reto diario</button>
+            <button className="cta-ghost" onClick={onAlbum}>Álbum</button>
+            <button className="cta-ghost" onClick={onClass}>Modo aula</button>
+            <button className="cta-ghost" onClick={onTest}>Mini test</button>
+            <button className="cta-ghost" data-testid="abrir-desafios" onClick={onDesafios}>Desafíos</button>
+          </div>
+          <LeaderBoard />
+          <MayorPicker />
           <label className="reto-field" data-testid="start-challenge-code">
             Código de reto (opcional)
             <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
-            <span>Pegue un código como RET-76147-2026, AMIGO-76147-123456 o AULA-76147-123456. Luego pulse Nuevo Mandato. El mismo código repite las mismas crisis.</span>
+            <span>El mismo código repite las mismas crisis. Luego pulse Nuevo Mandato.</span>
           </label>
         </details>
       </div>
@@ -455,6 +457,7 @@ function Game({
   const [audioOff, setAudioOff] = useState(() => isMuted());
   const [voteReady, setVoteReady] = useState(true);
   const [closeAsk, setCloseAsk] = useState(false);
+  const [closeHint, setCloseHint] = useState("");
   const [vecinos, setVecinos] = useState<null | { quarter: number; score: number; approval: number }>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -542,18 +545,41 @@ function Game({
   }
 
   function closeTurn() {
-    const pending = quarterChecks(game).some((item) => !item.done) || Boolean(game.debate?.active);
-    if (pending && !closeAsk) {
-      setCloseAsk(true);
+    const missing = quarterChecks(game).filter((item) => !item.done);
+    const pending = missing.length > 0 || Boolean(game.debate?.active);
+    if (game.mode === "explorador") {
+      if (pending && !closeAsk) {
+        setCloseAsk(true);
+        return;
+      }
+      setCloseAsk(false);
+      if (pending) {
+        const skipped = fastForward(game, territory);
+        skipped.politicalCapital = Math.max(0, (skipped.politicalCapital ?? 4) - 2);
+        skipped.log.unshift("Cerró el trimestre con pasos pendientes: −2 Capital Político.");
+        commit(skipped);
+        return;
+      }
+    } else if (pending && !closeAsk) {
+      setCloseHint(missing.map((item) => item.label).join(", ") || "Debate");
+      goNext();
       return;
-    }
-    setCloseAsk(false);
-    if (pending) {
+    } else if (pending && closeAsk) {
+      setCloseAsk(false);
+      setCloseHint("");
       const skipped = fastForward(game, territory);
-      skipped.politicalCapital = Math.max(0, (skipped.politicalCapital ?? 4) - 2);
-      skipped.log.unshift("Cerró el trimestre con pasos pendientes: −2 Capital Político.");
+      const before = skipped.politicalCapital ?? 4;
+      skipped.politicalCapital = Math.max(0, before - 2);
+      const lost = before - (skipped.politicalCapital ?? 0);
+      const steps = missing.map((item) => item.label).join(", ") || "Debate";
+      skipped.log.unshift(lost > 0
+        ? `Cerraste sin terminar ${steps}: −${lost} Capital Político.`
+        : `Cerraste sin terminar ${steps}. El Capital Político ya estaba en 0.`);
       commit(skipped);
       return;
+    } else {
+      setCloseAsk(false);
+      setCloseHint("");
     }
     if (game.debate?.active) {
       onTab("politica");
@@ -783,15 +809,17 @@ function Game({
 
       {game.mode !== "explorador" && !game.tutorialDone && (
         <aside className="guide-banner first-decision" data-testid="primera-decision">
-          <p className="kicker">Tutorial jugado</p>
+          <p className="kicker">Primera decisión</p>
           <strong>{firstDecisionCopy(territory).title}</strong>
           <p>{firstDecisionCopy(territory).body}</p>
           <div className="choice-row wrap">
             {FIRST_CHOICES.map((choice) => (
-              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id))}>{choice.label}</button>
+              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id))}>
+                {choice.label}
+                <small>{choice.hint}</small>
+              </button>
             ))}
           </div>
-          <p className="fine">{FIRST_CHOICES[0].hint}</p>
         </aside>
       )}
 
@@ -1043,6 +1071,10 @@ function Game({
           ))}
         </ul>
         {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>}
+        {game.mode !== "explorador" && game.phase !== "fin" && quarterChecks(game).some((item) => !item.done) && (
+          <button className="ghost" data-testid="close-skip" onClick={() => setCloseAsk(true)}>Cerrar sin terminar</button>
+        )}
+        {closeHint && game.mode !== "explorador" && <p className="fine" data-testid="close-hint">Falta: {closeHint}. El trimestre sigue abierto y no se cobra Capital Político.</p>}
       </footer>
       <nav className="thumb-nav" aria-label="Navegación principal" data-testid="thumb-nav">
         {([
@@ -1083,7 +1115,9 @@ function Game({
       {closeAsk && (
         <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
           <div className="protect-card">
-            <p>{game.mode === "explorador" ? "Todavía faltan pasos. Si cierras ahora, pierdes 2 decisiones. ¿Cerrar de todas formas?" : "Tienes pasos pendientes; si cierras ahora perderás −2 Capital Político. ¿Cerrar de todas formas?"}</p>
+            <p>{game.mode === "explorador"
+              ? "Todavía faltan pasos. Si cierras ahora, pierdes 2 decisiones. ¿Cerrar de todas formas?"
+              : closeConfirmText(game)}</p>
             <div className="choice-row">
               <button className="ghost" onClick={() => setCloseAsk(false)}>Seguir el trimestre</button>
               <button className="primary" data-testid="close-anyway" onClick={closeTurn}>Cerrar de todas formas</button>
@@ -2011,6 +2045,12 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
   return { label: "Revisar la rendición de cuentas", tab: "despacho" };
 }
 
+function closeConfirmText(game: GameState) {
+  const missing = quarterChecks(game).filter((item) => !item.done).map((item) => item.label);
+  const steps = missing.length ? missing.join(", ") : "Debate";
+  return `Faltan estos pasos: ${steps}. Si cierras ahora, el juego decide esos pasos por ti y el próximo trimestre empieza con 2 menos de Capital Político. ¿Cerrar de todas formas?`;
+}
+
 function quarterChecks(game: GameState) {
   if (game.phase === "voto") {
     return [
@@ -2019,7 +2059,7 @@ function quarterChecks(game: GameState) {
       { label: "Votación", done: Boolean(game.vote?.done) },
     ];
   }
-  const crisisDone = game.phase !== "briefing" && game.phase !== "audience";
+  const crisisDone = game.phase !== "briefing" || Boolean(game.cardPick);
   const worksDone = game.phase === "medios" || game.phase === "cierre" || game.phase === "cabildo" || game.phase === "periodico" || game.phase === "fin";
   return [
     { label: "Crisis", done: crisisDone },

@@ -409,6 +409,7 @@ export function CityDesk({
       {(cine || game.pueblo?.alert?.open) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
       <header className="city-board-bar">
         <strong>{territory.name}</strong>
+        {game.mode !== "explorador" && !game.tutorialDone ? null : <>
         <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
         <button type="button" className={nightOn ? "chip on" : "chip"} data-testid="city-night" onClick={() => { setBoardNight(true); onNight?.(true); }}>Noche</button>
         <button type="button" className={paused ? "chip on" : "chip"} data-testid="city-pause" onClick={() => setPaused((value) => !value)}>{paused ? "Seguir" : "Pausa"}</button>
@@ -431,6 +432,7 @@ export function CityDesk({
         }}>Veredas</button>}
         {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => setBarrioOpen((value) => !value)}>Mi barrio</button>}
         <button type="button" className="chip" data-testid="city-exit" onClick={closeBoard}>Salir</button>
+        </>}
         <button type="button" className="chip on" data-testid="city-seguir" onClick={closeBoard}>Seguir el mandato</button>
       </header>
       {panel && (
@@ -527,13 +529,13 @@ export function CityDesk({
               <span>Toque los barrios marcados para evacuar. Van {game.pueblo.alert.evacuated.length}.</span>
             </div>
           )}
-          {factura && (
+          {factura && (game.mode === "explorador" || game.tutorialDone) && (
             <p className="factura-viva" data-testid="factura-viva">
               Factura · invertido {cop(factura.invertido)} · perdido en obras paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}
               <span> Cifras de obra parada y de crisis: estimación del juego.</span>
             </p>
           )}
-          {mision && !game.pueblo?.festival?.open && !party && (
+          {mision && (game.mode === "explorador" || game.tutorialDone) && !game.pueblo?.festival?.open && !party && (
             <aside className="mision-local" data-testid="mision-local">
               <strong>{mision.hecha ? "Misión cumplida" : "Misión"} · {mision.titulo}</strong>
               <span>{mision.historia}</span>

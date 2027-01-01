@@ -63,6 +63,8 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 }
 .comeback-banner .choice-row { display: grid; }
 .first-decision .choice-row button, .comeback-banner .choice-row button { min-height: 44px; }
+.first-decision .choice-row { display: grid; }
+.first-decision .choice-row small { display: block; font-weight: 500; opacity: 0.86; }
 .whatsapp-share { margin: 12px 0; }
 .mini-test .choice-row button { min-height: 44px; }
 .challenge-grid { display: grid; gap: 8px; }
@@ -353,6 +355,10 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
 .picked-card, .nation-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
 .nation-card h2 { margin: 0 0 6px; }
 .mandate-start .choice-row { margin-top: 8px; }
+.mandate-start { padding-bottom: 72px; }
+.mandate-go { position: sticky; bottom: 0; padding: 10px 0 12px; background: #05080f; }
+.role-card { min-height: 0; padding: 14px; }
+.turn-strip .ghost { margin-top: 6px; }
 .search { width: 100%; }
 .results { list-style: none; padding: 0; }
 .results button { width: 100%; border-radius: 10px; display: flex; justify-content: space-between; margin-top: 8px; }

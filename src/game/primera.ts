@@ -13,18 +13,18 @@ export function firstDecisionCopy(t: Territory) {
   if (t.kind === "nacion") {
     return {
       title: "Primera decisión, antes del primer minuto",
-      body: "En la puerta de la Casa de Nariño hay gobernadores, prensa y una fila de reclamos. El país no espera a que leas el manual.",
+      body: "Hay una fila de reclamos en la puerta. Decide ahora.",
     };
   }
   if (t.kind === "departamento") {
     return {
       title: "Primera decisión, antes del primer minuto",
-      body: `En ${t.name} un alcalde llama: la vía secundaria amaneció rota y el hospital pide insumos. Hay que decidir ya.`,
+      body: `En ${t.name} la vía amaneció rota y el hospital pide insumos. Decide ahora.`,
     };
   }
   return {
     title: "Primera decisión, antes del primer minuto",
-    body: `En ${t.name} la plaza ya está llena. Un hueco en la vía principal y una fila en la alcaldía. Tú decides ahora, jugando.`,
+    body: `En ${t.name} hay un hueco en la vía y una fila en la alcaldía. Decide ahora.`,
   };
 }
 

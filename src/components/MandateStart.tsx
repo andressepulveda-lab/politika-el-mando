@@ -11,17 +11,17 @@ const ROLES: { id: CommandRole; title: string; text: string }[] = [
   {
     id: "presidente",
     title: "Modo Presidente",
-    text: "Gobernar la República de Colombia: Presidencia, Congreso, PGN y política exterior.",
+    text: "Gobiernas el país.",
   },
   {
     id: "gobernador",
     title: "Modo Gobernador",
-    text: "Gobernar un departamento: Gobernación, Asamblea, regalías y vías secundarias.",
+    text: "Gobiernas un departamento.",
   },
   {
     id: "alcalde",
     title: "Modo Alcalde",
-    text: "Gobernar un municipio: Alcaldía, Concejo, SGP, SECOP II y servicios públicos locales.",
+    text: "Gobiernas un municipio.",
   },
 ];
 
@@ -84,8 +84,7 @@ function RoleStep({
   return (
     <>
       <h1>Elige el cargo</h1>
-      <p>Primero el mando. Después, el territorio que vas a gobernar.</p>
-      <p className="fine">{mode === "explorador" ? "Elige si vas a cuidar un pueblo, un departamento o todo el país." : "Ejemplo: si el río crece junto a un puente, decides por dónde pasan las ambulancias y qué colegio abre como albergue. Luego vienen las siglas del cargo."}</p>
+      <p className="fine">{mode === "explorador" ? "Elige si vas a cuidar un pueblo, un departamento o todo el país." : "Después eliges el territorio."}</p>
       <div className="role-grid">
         {ROLES.map((role) => (
           <button key={role.id} className="role-card" onClick={() => onRole(role.id)}>
@@ -103,7 +102,7 @@ function RoleStep({
             </button>
           ))}
         </div>
-        <p className="fine">{AGE_MODES.find((item) => item.id === mode)?.ages}. {AGE_MODES.find((item) => item.id === mode)?.text}</p>
+        <p className="fine">{AGE_MODES.find((item) => item.id === mode)?.ages}.</p>
       </section>
       <button className="ghost" onClick={onBack}>Volver a la portada</button>
     </>
@@ -166,36 +165,11 @@ function TerritoryStep({
   return (
     <>
       <h1>{title}</h1>
-      <p>
-        {role === "presidente" && "El mandato nacional cubre los 32 departamentos y Bogotá D.C."}
-        {role === "gobernador" && "Busca entre los 32 departamentos. Bogotá D.C. se gobierna como alcaldía, no como gobernación."}
-        {role === "alcalde" && "Filtra por departamento o busca el municipio por nombre. Incluye Bogotá D.C."}
-        {" "}
-        Modo: {mode === "explorador" ? "Explorador" : mode === "ciudadano" ? "Ciudadano" : "Mando"}.
+      <p className="fine">
+        {role === "presidente" && "Mandato nacional."}
+        {role === "gobernador" && "Busca el departamento. Bogotá se gobierna como alcaldía."}
+        {role === "alcalde" && "Busca el municipio o elige uno de la lista."}
       </p>
-      {mode !== "explorador" && (
-        <section className="challenge-modes" data-testid="mandate-span">
-          <p className="kicker">Duración</p>
-          <div className="mode-toggle" role="group" aria-label="Duración del mandato">
-            <button className={span === 4 ? "on" : ""} onClick={() => onSpan(4)}>Mandato corto · 5 a 10 min</button>
-            <button className={span === 16 ? "on" : ""} onClick={() => onSpan(16)}>Cuatrienio · 16 trimestres</button>
-          </div>
-          <p className="fine">{span === 4 ? "Cuatro trimestres, una audiencia por turno y la primera decisión al empezar. Se puede terminar." : "El mandato largo sigue disponible: 4 años, 16 trimestres."}</p>
-        </section>
-      )}
-      <label className="reto-field" data-testid="mandate-challenge-code">
-        Código de reto (opcional)
-        <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
-      </label>
-      {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
-      {mode !== "explorador" && <p className="fine glossary-line">
-        {role === "presidente" ? <Term id="regla" /> : <Term id="ley617" />}
-        {role === "presidente" && <Term id="pgn" />}
-        {role === "alcalde" && <Term id="pdet" />}
-        {role === "alcalde" && <Term id="sgp" />}
-        {role !== "presidente" && <Term id="sgr" />}
-        {role === "alcalde" && <Term id="secop" />}
-      </p>}
 
       {role === "presidente" && <NationCard nation={catalog.nation} />}
 
@@ -227,6 +201,17 @@ function TerritoryStep({
         </div>
       )}
 
+      {role === "alcalde" && islandSearch(query) && catalog.departments.some((d) => d.id === "88") && (
+        <button
+          className={picked?.id === "88" ? "territory-row on" : "territory-row"}
+          data-testid="san-andres-isla"
+          onClick={() => setPicked(catalog.departments.find((d) => d.id === "88") ?? null)}
+        >
+          <strong>San Andrés isla</strong>
+          <span>Gobernación del Archipiélago · Población de la isla 57.185 · DANE 2026 · DIVIPOLA 88001</span>
+        </button>
+      )}
+
       {role !== "presidente" && (
         <ul className="territory-list">
           {rows.slice(0, role === "alcalde" && !deptFilter ? 80 : rows.length).map((t) => (
@@ -247,28 +232,49 @@ function TerritoryStep({
       {picked && role !== "presidente" && (
         <article className="picked-card">
           <p className="kicker">Territorio elegido</p>
-          <strong>{picked.name}</strong>
-          <span>{profileLine(picked, mode)}</span>
-          <SourceNote territory={picked} />
+          <strong>{role === "alcalde" && picked.id === "88" ? "San Andrés isla" : picked.name}</strong>
+          <span>{role === "alcalde" && picked.id === "88" ? "Se gobierna con el Archipiélago. Providencia tiene alcaldía propia." : profileLine(picked, mode)}</span>
+          {!(role === "alcalde" && picked.id === "88") && <SourceNote territory={picked} />}
+          {role === "alcalde" && picked.id === "88" && <small>Población de la isla: DANE, proyecciones municipales 2026. Las finanzas abiertas de la isla están en la ficha del departamento.</small>}
         </article>
       )}
 
-      <section className="challenge-modes" data-testid="challenge-modes">
-        <p className="kicker">Modo de reto</p>
-        <div className="mode-toggle" role="group" aria-label="Modo de reto">
-          <button className={challengeMode === "estandar" ? "on" : ""} onClick={() => onChallengeMode("estandar")}>Estándar</button>
-          <button className={challengeMode === "crisis" ? "on" : ""} onClick={() => onChallengeMode("crisis")}>Crisis Inicial</button>
-          <button className={challengeMode === "realista" ? "on" : ""} onClick={() => onChallengeMode("realista")}>Modo Realista</button>
-        </div>
-        <p className="fine">
-          {challengeMode === "estandar" && "Estándar: caja, riesgos y audiencias en equilibrio."}
-          {challengeMode === "crisis" && "Crisis Inicial: arrancas con caja apretada, dos riesgos y protesta activa."}
-          {challengeMode === "realista" && "Modo Realista: las audiencias no muestran la pista de impacto antes de decidir."}
-        </p>
-      </section>
+      <details className="reto-fold" data-testid="mandato-opciones">
+        <summary>Opciones del mandato</summary>
+        {mode !== "explorador" && (
+          <section className="challenge-modes" data-testid="mandate-span">
+            <p className="kicker">Duración</p>
+            <div className="mode-toggle" role="group" aria-label="Duración del mandato">
+              <button className={span === 4 ? "on" : ""} onClick={() => onSpan(4)}>Corto · 4 trimestres</button>
+              <button className={span === 16 ? "on" : ""} onClick={() => onSpan(16)}>Cuatrienio · 16</button>
+            </div>
+          </section>
+        )}
+        <label className="reto-field" data-testid="mandate-challenge-code">
+          Código de reto (opcional)
+          <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
+        </label>
+        {challenge.trim() && <p className="fine">Reto comparativo activo: {challenge.trim()}.</p>}
+        {mode !== "explorador" && <p className="fine glossary-line">
+          {role === "presidente" ? <Term id="regla" /> : <Term id="ley617" />}
+          {role === "presidente" && <Term id="pgn" />}
+          {role === "alcalde" && <Term id="pdet" />}
+          {role === "alcalde" && <Term id="sgp" />}
+          {role !== "presidente" && <Term id="sgr" />}
+          {role === "alcalde" && <Term id="secop" />}
+        </p>}
+        <section className="challenge-modes" data-testid="challenge-modes">
+          <p className="kicker">Modo de reto</p>
+          <div className="mode-toggle" role="group" aria-label="Modo de reto">
+            <button className={challengeMode === "estandar" ? "on" : ""} onClick={() => onChallengeMode("estandar")}>Estándar</button>
+            <button className={challengeMode === "crisis" ? "on" : ""} onClick={() => onChallengeMode("crisis")}>Crisis Inicial</button>
+            <button className={challengeMode === "realista" ? "on" : ""} onClick={() => onChallengeMode("realista")}>Modo Realista</button>
+          </div>
+        </section>
+      </details>
 
-      <div className="choice-row">
-        <button className="ghost" onClick={onBack}>Cambiar modo</button>
+      <div className="choice-row mandate-go">
+        <button className="ghost" onClick={onBack}>Cambiar cargo</button>
         <button className="primary" disabled={!picked} onClick={() => picked && onStart(picked)}>Iniciar mandato</button>
       </div>
     </>
@@ -335,4 +341,9 @@ function SourceNote({ territory }: { territory: Territory }) {
 
 function fold(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
+function islandSearch(query: string) {
+  const q = fold(query.trim());
+  return q.length >= 2 && (q.includes("san andres") || q === "isla" || q === "88001" || "san andres isla".includes(q));
 }
