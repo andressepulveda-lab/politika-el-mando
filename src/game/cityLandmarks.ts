@@ -641,16 +641,6 @@ export const LANDMARKS: LandmarkDef[] = [
     credit: "Catedral Nuestra Señora de la Paz, Leticia · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Aliman5040 · Iglesia de la Paz, Leticia.JPG · coordenada OSM way 500808748 · sprite pintado",
   },
   {
-    id: "valledupar-catedral",
-    divipola: "20001",
-    name: "Catedral del Santo Ecce Homo",
-    lat: 10.47075,
-    lng: -73.25623,
-    spanM: 48,
-    file: "valledupar-catedral.webp",
-    credit: "Nueva Catedral de Valledupar · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XAVA · Nueva Catedral Valledupar.jpg · OSM no nombra la huella; la coordenada es la publicada de Carrera 18, junto a las vías OSM Carrera 18 y Calle 15 · sprite pintado",
-  },
-  {
     id: "valledupar-alcaldia",
     divipola: "20001",
     name: "Edificio Alfonso López Michelsen · Plaza Alfonso López",

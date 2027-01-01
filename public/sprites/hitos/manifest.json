@@ -778,5 +778,75 @@
     "spanM": 42,
     "file": "13468-catedral-inmaculada-concepcion.webp",
     "credit": "Basílica menor de la Inmaculada Concepción, Santa Cruz de Mompós · coordenada way/986844979 · foto de referencia Wikimedia Commons, Public domain, Einer3088 · sprite pintado"
+  },
+  {
+    "id": "20001-catedral-de-santo-eccehomo",
+    "divipola": "20001",
+    "name": "Catedral de Santo Eccehomo",
+    "lat": 10.47078,
+    "lng": -73.25625,
+    "spanM": 42,
+    "file": "20001-catedral-santo-ecce-homo.webp",
+    "credit": "Catedral de Santo Eccehomo, Valledupar · Wikidata Q117470045; sin objeto OSM identificado. · foto de referencia Wikimedia Commons, CC BY-SA 4.0, XAVARDILA · sprite pintado"
+  },
+  {
+    "id": "25772-iglesia-de-nuestra-senora-del-rosario",
+    "divipola": "25772",
+    "name": "Iglesia de Nuestra Señora del Rosario",
+    "lat": 5.103574,
+    "lng": -73.7983829,
+    "spanM": 36,
+    "file": "25772-iglesia-nuestra-senora-del-rosario.webp",
+    "credit": "Iglesia de Nuestra Señora del Rosario, Suesca · coordenada way/517364832 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Marcin Gwizdon · sprite pintado"
+  },
+  {
+    "id": "25486-parroquia-san-francisco-de-asis",
+    "divipola": "25486",
+    "name": "Parroquia San Francisco de Asís",
+    "lat": 5.0660675,
+    "lng": -73.8767505,
+    "spanM": 36,
+    "file": "25486-parroquia-san-francisco-de-asis.webp",
+    "credit": "Parroquia San Francisco de Asís, Nemocón · coordenada way/1338987416 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Petruss · sprite pintado"
+  },
+  {
+    "id": "91540-alcaldia-de-puerto-narino",
+    "divipola": "91540",
+    "name": "Alcaldía de Puerto Nariño",
+    "lat": -3.7821021,
+    "lng": -70.3655273,
+    "spanM": 36,
+    "file": "91540-alcaldia-puerto-narino.webp",
+    "credit": "Alcaldía de Puerto Nariño, Puerto Nariño · coordenada node/9361145147 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Aliman5040 · sprite pintado"
+  },
+  {
+    "id": "25175-castillo-marroquin",
+    "divipola": "25175",
+    "name": "Castillo Marroquín",
+    "lat": 4.862575,
+    "lng": -74.02590833,
+    "spanM": 36,
+    "file": "25175-castillo-marroquin.webp",
+    "credit": "Castillo Marroquín, Chía · Wikidata Q8342145; sin objeto OSM identificado. · foto de referencia Wikimedia Commons, CC BY-SA 3.0, Santiago jurado · sprite pintado"
+  },
+  {
+    "id": "05308-catedral-de-nuestra-senora-del-rosario-de-girardota",
+    "divipola": "05308",
+    "name": "Catedral de Nuestra Señora del Rosario de Girardota",
+    "lat": 6.3768983,
+    "lng": -75.4458312,
+    "spanM": 42,
+    "file": "05308-catedral-girardota.webp",
+    "credit": "Catedral de Nuestra Señora del Rosario de Girardota, Girardota · coordenada way/1093461135 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, XalD · sprite pintado"
+  },
+  {
+    "id": "25843-basilica-del-santo-cristo-de-ubate",
+    "divipola": "25843",
+    "name": "Basílica del Santo Cristo de Ubaté",
+    "lat": 5.3074411,
+    "lng": -73.814544,
+    "spanM": 36,
+    "file": "25843-basilica-santo-cristo-ubate.webp",
+    "credit": "Basílica del Santo Cristo de Ubaté, Ubaté · coordenada way/1381814016 · foto de referencia Wikimedia Commons, CC BY-SA 3.0, NicolasGrisales · sprite pintado"
   }
 ]

@@ -61,11 +61,11 @@ def main() -> int:
             continue
         webp = Path(archivo).with_suffix(".webp").name
         png = source / archivo
-        # Honda y Mompox se rehicieron: el PNG nuevo reemplaza el sprite anterior.
-        replace = divipola in {"73349", "13468"}
+        # Honda, Mompox y Valledupar reemplazan el sprite o el punto anterior.
+        replace = divipola in {"73349", "13468", "20001"}
         if not replace and (webp in known_files or (SPRITES / webp).exists()):
             continue
-        if any(div == divipola and abs(lat0 - float(lat)) < 0.0004 and abs(lng0 - float(lon)) < 0.0004 for div, lat0, lng0 in known_points):
+        if not replace and any(div == divipola and abs(lat0 - float(lat)) < 0.0004 and abs(lng0 - float(lon)) < 0.0004 for div, lat0, lng0 in known_points):
             print(f"ya estaba {divipola} {nombre}")
             continue
         if not png.exists():
