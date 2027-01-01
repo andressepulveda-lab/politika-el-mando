@@ -163,7 +163,7 @@ export function layerNote(layer: CityLayer, map: UrbanMap): string {
     const huellas = map.buildingsApprox
       ? "casas aproximadas solo donde no hubo huella OSM ni satelital"
       : counts
-        ? `huellas OSM ${counts.osm}, Google Open Buildings ${counts.google}, Microsoft ${counts.microsoft}`
+        ? `huellas OSM ${counts.osm}, Google Open Buildings ${counts.google}, Microsoft ${counts.microsoft}${map.divipola === "99001" ? "; donde no hubo huella, el casco lleva casas aproximadas marcadas" : ""}`
         : `huellas OSM (${map.buildings.length}${map.buildingsTruncated ? ` de ${map.buildingsFound}` : ""})`;
     return `Vías, ríos, colegios y hospitales: OSM ${when}. Edificios: ${huellas}. Google Open Buildings v3, CC BY 4.0 / ODbL. Microsoft Building Footprints, CDLA Permissive 2.0. Barrios ${map.places.length >= 3 ? "nombres OSM" : "sectores aproximados"}. Centro ${map.centerSource === "osm" ? "urbano OSM; la cabecera DANE queda aparte" : "cabecera DANE"}.`;
   }

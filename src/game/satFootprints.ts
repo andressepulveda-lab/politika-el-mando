@@ -119,7 +119,8 @@ export async function mergeSatellite(map: UrbanMap): Promise<UrbanMap> {
   let google = 0;
   let microsoft = 0;
   const cap = 18000;
-  const reach = map.radiusM + 200;
+  // Puerto Carreño: el casco y su borde llegan más lejos que el radio de dibujo.
+  const reach = map.divipola === "99001" ? Math.max(map.radiusM + 200, 3600) : map.radiusM + 200;
 
   let civicFilled = civicCount;
   const absorb = (rows: SatFile["google"], source: SatSource, around: { lat: number; lng: number }, boxM = reach) => {

@@ -451,6 +451,7 @@ export function CityDesk({
       )}
       {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
       {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
+      {!panel && territory.id === "99001" && !map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Puerto Carreño: las huellas satelitales llenan el casco. Donde no hubo huella, la casa es aproximada.</p>}
       {!panel && fabricHint && fabricHint.near < 18 && <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p>}
       {sourceOpen && map?.centerSource === "osm" && <p className="fine city-panel-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
       <div

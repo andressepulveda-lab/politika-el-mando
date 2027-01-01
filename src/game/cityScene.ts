@@ -109,9 +109,18 @@ export function civicFocus(map: UrbanMap) {
   const cathedral = [...churches]
     .filter((poi) => /catedral|bas[ií]lica/i.test(poi.name) && metersBetween(poi, map.center) < 1800)
     .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
-  const church = cathedral ?? [...churches]
+  const nearestChurch = cathedral ?? [...churches]
     .filter((poi) => metersBetween(poi, map.center) < 650)
     .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  // En Ibagué la iglesia más cercana al centro OSM queda en un borde flojo. Si el casco es grande, se abre sobre la iglesia con más huellas cerca.
+  const denserChurch = map.buildings.length > 2500 && nearestChurch && footprintsNear(map, nearestChurch, 260) < 90
+    ? [...churches]
+      .filter((poi) => metersBetween(poi, map.center) < 900)
+      .sort((a, b) => footprintsNear(map, b, 260) - footprintsNear(map, a, 260) || metersBetween(a, map.center) - metersBetween(b, map.center))[0]
+    : null;
+  const church = denserChurch && nearestChurch && footprintsNear(map, denserChurch, 260) >= footprintsNear(map, nearestChurch, 260) + 80
+    ? denserChurch
+    : nearestChurch;
   const plaza = church
     ? [...squares].sort((a, b) => metersBetween(a, church) - metersBetween(b, church))[0]
     : [...squares].sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
@@ -191,6 +200,21 @@ function nearestRoad(index: Map<string, RoadPoint[]>, lat: number, lng: number, 
     }
   }
   return best ? { point: best, dist: bestD } : null;
+}
+
+function metersToSegment(lat: number, lng: number, a: [number, number], b: [number, number]) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  const px = lng * kx;
+  const py = lat * 110540;
+  const ax = a[0] * kx;
+  const ay = a[1] * 110540;
+  const bx = b[0] * kx;
+  const by = b[1] * 110540;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 
 function offsetFromRoad(lat: number, hit: { point: RoadPoint; dist: number }, side: number, extra: number) {
@@ -342,9 +366,34 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
   ];
   const parks = map.landuses.filter((land) => land.kind === "park" && land.coords.length >= 3);
   // Si OSM ya trajo la ciudad, no se inventan casas en los lotes vacíos.
-  const gapFill = map.buildingsApprox || map.buildings.length < 36;
+  // En Puerto Carreño el casco sí se completa, y cada casa de relleno queda marcada como aproximada.
+  const cascoFill = map.divipola === "99001";
+  const gapFill = map.buildingsApprox || map.buildings.length < 36 || cascoFill;
   if (gapFill) {
     const roads = buildRoadIndex(map);
+    const occupied = new Map<string, { lat: number; lng: number }[]>();
+    const remember = (lat: number, lng: number) => {
+      const key = keyOf(lat, lng, map.center.lat);
+      const list = occupied.get(key) ?? [];
+      list.push({ lat, lng });
+      occupied.set(key, list);
+    };
+    for (const item of buildings) remember(item.lat, item.lng);
+    const taken = (lat: number, lng: number, gap: number) => {
+      const kx = 111320 * Math.cos((map.center.lat * Math.PI) / 180);
+      const cx = Math.floor((lng * kx) / CELL_M);
+      const cy = Math.floor((lat * 110540) / CELL_M);
+      for (let ix = cx - 2; ix <= cx + 2; ix++) {
+        for (let iy = cy - 2; iy <= cy + 2; iy++) {
+          const list = occupied.get(`${ix}:${iy}`);
+          if (!list) continue;
+          for (const point of list) {
+            if (metersBetween(point, { lat, lng }) < gap) return true;
+          }
+        }
+      }
+      return false;
+    };
     let n = hash(map.divipola);
     const next = () => {
       n ^= n << 13;
@@ -353,8 +402,10 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
       return (n >>> 0) / 4294967296;
     };
     let placed = 0;
-    const fillCap = 180;
-    const skip = 0.38;
+    const fillCap = cascoFill ? 3400 : 180;
+    const roadCap = cascoFill ? 1400 : fillCap;
+    const skip = cascoFill ? 0.08 : 0.38;
+    const cascoM = cascoFill ? 2200 : 820;
     const ordered = [...map.roads].sort((a, b) => {
       const am = a.coords[Math.floor(a.coords.length / 2)];
       const bm = b.coords[Math.floor(b.coords.length / 2)];
@@ -363,12 +414,12 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
     for (const road of ordered) {
       if (!isDrivable(road.highway) || road.coords.length < 2) continue;
       if (road.highway === "motorway" || road.highway === "trunk") continue;
-      for (let i = 0; i < road.coords.length - 1 && placed < fillCap; i++) {
+      for (let i = 0; i < road.coords.length - 1 && placed < roadCap; i++) {
         const a = road.coords[i];
         const b = road.coords[i + 1];
         const span = metersBetween({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] });
         const steps = Math.max(1, Math.floor(span / 22));
-        for (let s = 0; s < steps && placed < fillCap; s++) {
+        for (let s = 0; s < steps && placed < roadCap; s++) {
           const t = (s + 0.5) / steps;
           const lat = a[1] + (b[1] - a[1]) * t;
           const lng = a[0] + (b[0] - a[0]) * t;
@@ -377,16 +428,18 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
             dist: 0,
           };
           for (const side of [1, -1]) {
-            if (placed >= fillCap) break;
+            if (placed >= roadCap) break;
             if (next() < skip) continue;
-            const spot = offsetFromRoad(lat, hit, side, 14 + (hash(`${road.id}-${s}-${side}`) % 5));
-            if (covered(spot.lat, spot.lng)) continue;
-            if (buildings.some((item) => !item.approx && metersBetween(item, spot) < 20)) continue;
-            if (buildings.some((item) => !item.approx && item.coords.length >= 3 && pointInRing(spot.lng, spot.lat, item.coords))) continue;
+            const curb = 14 + (hash(`${road.id}-${s}-${side}`) % 5);
+            const spot = offsetFromRoad(lat, hit, side, curb);
+            if (cascoFill ? taken(spot.lat, spot.lng, 13) : covered(spot.lat, spot.lng)) continue;
+            if (!cascoFill && buildings.some((item) => !item.approx && metersBetween(item, spot) < 20)) continue;
+            if (!cascoFill && buildings.some((item) => !item.approx && item.coords.length >= 3 && pointInRing(spot.lng, spot.lat, item.coords))) continue;
             if (markets.some((market) => metersBetween(market, spot) < 52 || (market.coords.length >= 3 && pointInRing(spot.lng, spot.lat, market.coords)))) continue;
             if (parks.some((park) => pointInRing(spot.lng, spot.lat, park.coords))) continue;
             if (map.pois.some((poi) => (poi.kind === "square" || poi.kind === "park" || poi.kind === "church" || poi.kind === "townhall") && metersBetween(poi, spot) < 28)) continue;
-            if (metersBetween(spot, focus) > 820) continue;
+            if (nearWater(map, spot.lat, spot.lng, 26, "open")) continue;
+            if (metersBetween(spot, map.center) > cascoM && metersBetween(spot, focus) > cascoM) continue;
             const near = nearestRoad(roads, spot.lat, spot.lng, map.center.lat);
             if (near && near.dist < near.point.half + 3) continue;
             const kx = 111320 * Math.cos((spot.lat * Math.PI) / 180);
@@ -405,6 +458,7 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
               seed,
               urbanCore: population >= 80000 && downtown,
             });
+            remember(spot.lat, spot.lng);
             addMass({
               id: `approx-${road.id}-${i}-${s}-${side}`,
               lat: spot.lat,
@@ -425,8 +479,103 @@ export function buildScene(map: UrbanMap, city: CityState | null | undefined, po
               approx: true,
             });
             placed += 1;
+            if (cascoFill && placed < roadCap) {
+              const inner = offsetFromRoad(lat, hit, side, curb + 18 + (seed % 6));
+              if (!taken(inner.lat, inner.lng, 13) && !nearWater(map, inner.lat, inner.lng, 26, "open") && !parks.some((park) => pointInRing(inner.lng, inner.lat, park.coords)) && metersBetween(inner, map.center) <= cascoM) {
+                const innerSeed = hash(`approx-in-${road.id}-${i}-${s}-${side}`);
+                const innerWide = 4.2 + (innerSeed % 6) * 0.85;
+                const innerDeep = 3.4 + ((innerSeed >> 3) % 5) * 0.7;
+                const innerDLat = innerDeep / 110540;
+                const innerDLng = innerWide / kx;
+                remember(inner.lat, inner.lng);
+                addMass({
+                  id: `approx-in-${road.id}-${i}-${s}-${side}`,
+                  lat: inner.lat,
+                  lng: inner.lng,
+                  kind: innerSeed % 7 === 0 ? "shop" : "house",
+                  variant: innerSeed % 12,
+                  scale: 1,
+                  coords: [
+                    [inner.lng - innerDLng, inner.lat - innerDLat],
+                    [inner.lng + innerDLng, inner.lat - innerDLat],
+                    [inner.lng + innerDLng, inner.lat + innerDLat],
+                    [inner.lng - innerDLng, inner.lat + innerDLat],
+                  ],
+                  heightM: 3.6,
+                  levels: 1,
+                  name: null,
+                  use: "residential",
+                  approx: true,
+                });
+                placed += 1;
+              }
+            }
           }
         }
+      }
+    }
+    // Donde el casco de Puerto Carreño sigue vacío junto a una vía, se completa con casas aproximadas.
+    if (cascoFill && placed < fillCap) {
+      const stepM = 14;
+      const kx0 = 111320 * Math.cos((map.center.lat * Math.PI) / 180);
+      const cells: { lat: number; lng: number; dist: number }[] = [];
+      for (let lat = map.center.lat - cascoM / 110540; lat <= map.center.lat + cascoM / 110540; lat += stepM / 110540) {
+        for (let lng = map.center.lng - cascoM / kx0; lng <= map.center.lng + cascoM / kx0; lng += stepM / kx0) {
+          const dist = metersBetween({ lat, lng }, focus);
+          if (metersBetween({ lat, lng }, map.center) > cascoM && dist > cascoM) continue;
+          cells.push({ lat, lng, dist });
+        }
+      }
+      cells.sort((a, b) => a.dist - b.dist);
+      for (const cell of cells) {
+        if (placed >= fillCap) break;
+        const seed = hash(`approx-grid-${cell.lat.toFixed(5)}-${cell.lng.toFixed(5)}`);
+        const lat = cell.lat + (((seed % 5) - 2) * 1.1) / 110540;
+        const lng = cell.lng + ((((seed >> 3) % 5) - 2) * 1.1) / kx0;
+        if (taken(lat, lng, 12)) continue;
+        let roadDist = 80;
+        let roadHalfM = 5.2;
+        for (const road of map.roads) {
+          if (!isDrivable(road.highway) || road.coords.length < 2) continue;
+          if (road.highway === "motorway" || road.highway === "trunk") continue;
+          for (let i = 0; i < road.coords.length - 1; i++) {
+            const dist = metersToSegment(lat, lng, road.coords[i], road.coords[i + 1]);
+            if (dist < roadDist) {
+              roadDist = dist;
+              roadHalfM = roadHalf(road.highway);
+            }
+          }
+        }
+        if (roadDist < roadHalfM + 5 || roadDist > 68) continue;
+        if (markets.some((market) => metersBetween(market, { lat, lng }) < 52 || (market.coords.length >= 3 && pointInRing(lng, lat, market.coords)))) continue;
+        if (parks.some((park) => pointInRing(lng, lat, park.coords))) continue;
+        if (map.pois.some((poi) => (poi.kind === "square" || poi.kind === "park" || poi.kind === "church" || poi.kind === "townhall") && metersBetween(poi, { lat, lng }) < 28)) continue;
+        if (nearWater(map, lat, lng, 26, "open")) continue;
+        const wide = 4.2 + (seed % 6) * 0.85;
+        const deep = 3.4 + ((seed >> 3) % 5) * 0.7;
+        const dLat = deep / 110540;
+        const dLng = wide / kx0;
+        remember(lat, lng);
+        addMass({
+          id: `approx-grid-${lat.toFixed(5)}-${lng.toFixed(5)}`,
+          lat,
+          lng,
+          kind: seed % 7 === 0 ? "shop" : "house",
+          variant: seed % 12,
+          scale: 1,
+          coords: [
+            [lng - dLng, lat - dLat],
+            [lng + dLng, lat - dLat],
+            [lng + dLng, lat + dLat],
+            [lng - dLng, lat + dLat],
+          ],
+          heightM: 3.6,
+          levels: 1,
+          name: null,
+          use: seed % 7 === 0 ? "commercial" : "residential",
+          approx: true,
+        });
+        placed += 1;
       }
     }
   }

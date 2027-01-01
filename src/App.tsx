@@ -1292,11 +1292,17 @@ function PhaseCard({
     );
   }
   if (game.phase === "obra") {
+    const planBlocked = game.plan?.status === "rechazado";
+    const canOpenWork = PROJECTS.some((project) => (!project.unlock || game.reforms.includes(project.unlock)) && game.treasury >= workCost(game, project.kind));
+    const skipLabel = game.mode === "explorador" ? "Seguir sin obra este turno" : "No abrir obra este trimestre";
+    const skipFirst = game.mode !== "explorador" && !planBlocked && !canOpenWork;
     return (
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? "Misión de obra" : "Obra del trimestre"}</p>
-        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : "Elige una obra y confírmala"}</h2>
+        <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : skipFirst ? "Este trimestre la caja no alcanza" : "Elige una obra y confírmala"}</h2>
         {game.mode !== "explorador" && <p className="fine">Toca una obra disponible. Las que dicen «falta» todavía no se pueden abrir. Si no abres obra, el trimestre sigue sin esa mejora.</p>}
+        {skipFirst && <p className="bad" data-testid="obra-sin-caja-trimestre">Ninguna obra cabe en la caja de {cop(game.treasury)}. Sigue sin obra o espera el próximo trimestre.</p>}
+        {skipFirst && <button className="primary" data-testid="obra-seguir-sin-caja" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
         <div className="chip-row">
           {(["licitacion", "abreviada", "directa"] as ContractMethod[]).map((m) => (
             <button key={m} className={method === m ? "chip on" : "chip"} onClick={() => onMethod(m)}>
@@ -1305,7 +1311,7 @@ function PhaseCard({
           ))}
         </div>
         {game.mode === "explorador" && method === "directa" && <p className="fine">El atajo es más rápido. Después puede salir caro y la gente se entera.</p>}
-        {game.plan?.status === "rechazado" ? (
+        {planBlocked ? (
           <div className="factcard" data-testid="plan-rejected">
             <strong>{game.mode === "explorador" ? "El concejo no aprobó el plan" : "El Concejo rechazó el Plan de Desarrollo"}</strong>
             <p>{game.mode === "explorador" ? "Hasta que aprueben el plan, no se puede abrir una obra nueva. Puedes pedir que lo miren otra vez." : "No se pueden abrir obras nuevas hasta radicar y aprobar un plan ajustado."}</p>
@@ -1314,7 +1320,7 @@ function PhaseCard({
         ) : (
           <WorkSheet game={game} territory={territory} method={method} onGame={onGame} />
         )}
-        <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>{game.mode === "explorador" ? "Seguir sin obra este turno" : "No abrir obra este trimestre"}</button>
+        {!skipFirst && <button className="ghost" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
       </article>
     );
   }
