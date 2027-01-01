@@ -1,4 +1,4 @@
-export type SpriteKind = "house" | "shop" | "tower" | "church" | "school" | "hospital" | "block" | "tree";
+export type SpriteKind = "house" | "shop" | "tower" | "church" | "school" | "hospital" | "block" | "tree" | "alcaldia" | "mercado" | "coliseo" | "parque" | "boat";
 
 export interface SpriteAtlas {
   canvas: HTMLCanvasElement;
@@ -9,15 +9,20 @@ export interface SpriteAtlas {
 export const SPRITE_FOOT_M: Record<SpriteKind, number> = {
   house: 15,
   shop: 15,
-  tower: 14,
+  tower: 16,
   church: 28,
-  school: 20,
-  hospital: 20,
+  school: 22,
+  hospital: 22,
   block: 46,
   tree: 7,
+  alcaldia: 24,
+  mercado: 24,
+  coliseo: 26,
+  parque: 22,
+  boat: 16,
 };
 
-const KINDS: SpriteKind[] = ["house", "shop", "tower", "church", "school", "hospital", "block", "tree"];
+const KINDS: SpriteKind[] = ["house", "shop", "tower", "church", "school", "hospital", "block", "tree", "alcaldia", "mercado", "coliseo", "parque", "boat"];
 const CELL = 160;
 
 function face(ctx: CanvasRenderingContext2D, pts: [number, number][], fill: string) {
@@ -151,8 +156,9 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
   const cx = 80;
   const cy = 122;
   ctx.clearRect(0, 0, CELL, CELL);
+  const drawn = kind === "alcaldia" ? "school" : kind === "mercado" || kind === "parque" ? "shop" : kind === "coliseo" || kind === "boat" ? "tower" : kind;
 
-  if (kind === "tree") {
+  if (drawn === "tree") {
     if (variant === 2) {
       palm(ctx, cx, cy, night);
       return;
@@ -184,7 +190,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
     return;
   }
 
-  if (kind === "shop") {
+  if (drawn === "shop") {
     shadow(ctx, cx, cy, night, 30);
     const p = block(ctx, cx, cy, 18, 13, 17, night ? "#e0ccae" : "#f7ead4", night ? "#a48b6c" : "#dfc29a", night ? "#6a645c" : "#efe6d8");
     windows(ctx, p, night, 18, 13, 13);
@@ -199,7 +205,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
     return;
   }
 
-  if (kind === "tower") {
+  if (drawn === "tower") {
     shadow(ctx, cx, cy, night, 26);
     const h = 32 + (variant % 3) * 6;
     const p = block(ctx, cx, cy, 13, 11, h, night ? "#e4c8a4" : "#f0d2a4", night ? "#8a6244" : "#c48458", night ? "#6a3a2c" : "#c45c42");
@@ -217,7 +223,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
     return;
   }
 
-  if (kind === "church") {
+  if (drawn === "church") {
     shadow(ctx, cx, cy, night, 48);
     const wallL = night ? "#f0e2c4" : "#fff8ea";
     const wallR = night ? "#b7a48a" : "#e4d0ae";
@@ -241,7 +247,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
     return;
   }
 
-  if (kind === "school") {
+  if (drawn === "school") {
     shadow(ctx, cx, cy, night, 32);
     const p = block(ctx, cx, cy, 22, 14, 15, night ? "#d7e7a8" : "#f3f0c8", night ? "#7d8a52" : "#d2c98a", night ? "#3f6212" : "#efe4b0");
     block(ctx, cx + 16, cy + 6, 8, 7, 10, night ? "#d7e7a8" : "#f3f0c8", night ? "#7d8a52" : "#d2c98a", night ? "#3f6212" : "#efe4b0");
@@ -255,7 +261,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: SpriteKind, night: boolean, 
     return;
   }
 
-  if (kind === "hospital") {
+  if (drawn === "hospital") {
     shadow(ctx, cx, cy, night, 32);
     const p = block(ctx, cx, cy, 18, 12, 22, night ? "#f8d0d4" : "#fff4f2", night ? "#b07880" : "#efc4c8", night ? "#9f1239" : "#f8e4e2");
     block(ctx, cx - 16, cy + 8, 9, 8, 14, night ? "#f8d0d4" : "#fff4f2", night ? "#b07880" : "#efc4c8", night ? "#9f1239" : "#f8e4e2");

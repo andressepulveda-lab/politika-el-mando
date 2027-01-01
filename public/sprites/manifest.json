@@ -1,0 +1,128 @@
+{
+  "caliente": [
+    "caliente-0.webp",
+    "caliente-1.webp",
+    "caliente-2.webp"
+  ],
+  "caliente2": [
+    "caliente2-0.webp",
+    "caliente2-1.webp",
+    "caliente2-2.webp"
+  ],
+  "montana": [
+    "montana-0.webp",
+    "montana-1.webp",
+    "montana-2.webp"
+  ],
+  "montana2": [
+    "montana2-0.webp",
+    "montana2-1.webp",
+    "montana2-2.webp"
+  ],
+  "costa": [
+    "costa-0.webp",
+    "costa-1.webp",
+    "costa-2.webp",
+    "costa-3.webp"
+  ],
+  "costa2": [
+    "costa2-0.webp",
+    "costa2-1.webp",
+    "costa2-2.webp"
+  ],
+  "pacifico": [
+    "pacifico-0.webp",
+    "pacifico-1.webp",
+    "pacifico-2.webp",
+    "pacifico-3.webp"
+  ],
+  "pacifico2": [
+    "pacifico2-0.webp",
+    "pacifico2-1.webp",
+    "pacifico2-2.webp"
+  ],
+  "llano": [
+    "llano-0.webp",
+    "llano-1.webp",
+    "llano-2.webp"
+  ],
+  "llano2": [
+    "llano2-0.webp",
+    "llano2-1.webp",
+    "llano2-2.webp"
+  ],
+  "civic": [
+    "civic-0.webp",
+    "civic-1.webp",
+    "civic-2.webp",
+    "civic-3.webp",
+    "civic-4.webp"
+  ],
+  "civic2": [
+    "civic2-0.webp",
+    "civic2-1.webp",
+    "civic2-2.webp",
+    "civic2-3.webp",
+    "civic2-4.webp"
+  ],
+  "civic3": [
+    "civic3-0.webp",
+    "civic3-1.webp",
+    "civic3-2.webp",
+    "civic3-3.webp"
+  ],
+  "vehicles": [
+    "vehicles-0.webp",
+    "vehicles-1.webp",
+    "vehicles-2.webp",
+    "vehicles-3.webp",
+    "vehicles-4.webp",
+    "vehicles-5.webp",
+    "vehicles-6.webp"
+  ],
+  "vehicles2": [
+    "vehicles2-0.webp",
+    "vehicles2-1.webp",
+    "vehicles2-2.webp",
+    "vehicles2-3.webp",
+    "vehicles2-4.webp",
+    "vehicles2-5.webp"
+  ],
+  "people": [
+    "people-0.webp",
+    "people-1.webp",
+    "people-2.webp",
+    "people-3.webp",
+    "people-4.webp",
+    "people-5.webp"
+  ],
+  "people2": [
+    "people2-0.webp",
+    "people2-1.webp",
+    "people2-2.webp",
+    "people2-3.webp",
+    "people2-4.webp",
+    "people2-5.webp"
+  ],
+  "obra": [
+    "obra-0.webp",
+    "obra-1.webp",
+    "obra-2.webp",
+    "obra-3.webp"
+  ],
+  "condor": [
+    "condor-0.webp"
+  ],
+  "fondo-montana": [
+    "fondo-montana.webp"
+  ],
+  "fondo-mar": [
+    "fondo-mar.webp"
+  ],
+  "fondo-pacifico": [
+    "fondo-pacifico.webp"
+  ],
+  "fondo-llano": [
+    "fondo-llano.webp"
+  ]
+}

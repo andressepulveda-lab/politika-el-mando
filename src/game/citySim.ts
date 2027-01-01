@@ -5,7 +5,8 @@ import { metersBetween, type UrbanMap } from "./osmUrban";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
 export type CityStage = "cerramiento" | "maquinaria" | "estructura" | "apertura" | "parada";
-export type CityLayer = "ciudad" | "agua" | "energia" | "salud" | "educacion" | "seguridad" | "trafico" | "riesgo" | "suelo" | "aprobacion";
+export type CityLayer = "ciudad" | "agua" | "energia" | "salud" | "educacion" | "seguridad" | "trafico" | "riesgo" | "suelo" | "pot" | "aprobacion";
+export type TraceKind = "via" | "anden" | "ciclo";
 export type SoilBand = "urbano" | "expansion" | "rural" | "proteccion";
 
 export interface CitySector {
@@ -42,6 +43,7 @@ export interface CityState {
   divipola: string;
   sectors: CitySector[];
   works: CityWork[];
+  traces?: { id: string; kind: TraceKind; points: { lat: number; lng: number }[] }[];
   tickedQuarter: number;
   compare: { sectorId: string; before: string; after: string } | null;
 }
@@ -154,7 +156,7 @@ export function neighborVoice(state: GameState, sector: CitySector): string {
 
 export function layerNote(layer: CityLayer, map: UrbanMap): string {
   const when = map.osmTimestamp ?? map.fetchedAt;
-  if (layer === "ciudad") return `Vías, ríos, colegios y hospitales: OSM ${when}. Edificios ${map.buildingsApprox ? "aproximados con semilla sobre la malla vial" : "huellas OSM"}. Barrios ${map.places.length >= 3 ? "nombres OSM" : "sectores aproximados"}.`;
+  if (layer === "ciudad") return `Vías, ríos, colegios y hospitales: OSM ${when}. Edificios ${map.buildingsApprox ? "aproximados: OSM no trajo huellas suficientes" : `huellas OSM (${map.buildings.length}${map.buildingsTruncated ? ` de ${map.buildingsFound}` : ""})`}. Barrios ${map.places.length >= 3 ? "nombres OSM" : "sectores aproximados"}. Centro ${map.centerSource === "osm" ? "urbano OSM; la cabecera DANE queda aparte" : "cabecera DANE"}.`;
   if (layer === "suelo") return "Zonas urbano, expansión, rural y protección: modelo del mandato alineado al POT. No es el plano oficial IGAC predio a predio.";
   if (layer === "riesgo") return `Riesgo junto a ríos OSM (${when}) y suelo de protección del juego. La mancha de inundación es simulada.`;
   return "La capa pinta el indicador simulado del trimestre sobre barrios reales o aproximados. No es un censo DANE por barrio.";

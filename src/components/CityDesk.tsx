@@ -13,9 +13,13 @@ import {
   sectorNeed,
   type CityLayer,
   type CityWorkKind,
+  type TraceKind,
 } from "../game/citySim";
+import type { SpriteKind } from "../game/citySprites";
 import { fundFor, fundLabel } from "../game/hacienda";
-import { loadUrbanMap, type UrbanMap } from "../game/osmUrban";
+import { LANDMARKS, landmarkCredits } from "../game/cityLandmarks";
+import { buildScene, fabricPoint } from "../game/cityScene";
+import { loadUrbanMap, metersBetween, type UrbanMap } from "../game/osmUrban";
 import { loadMuniMaps } from "../game/territorio";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
@@ -30,8 +34,31 @@ const LAYERS: { id: CityLayer; label: string }[] = [
   { id: "trafico", label: "Tráfico" },
   { id: "riesgo", label: "Riesgo" },
   { id: "suelo", label: "Suelo y predial" },
+  { id: "pot", label: "POT" },
   { id: "aprobacion", label: "Aprobación" },
 ];
+
+const TRACE_TOOLS: { id: TraceKind; label: string }[] = [
+  { id: "via", label: "Trazar vía" },
+  { id: "anden", label: "Andén" },
+  { id: "ciclo", label: "Ciclorruta" },
+];
+
+const KIND_LABEL: Partial<Record<SpriteKind, string>> = {
+  house: "Casa",
+  shop: "Local",
+  tower: "Edificio",
+  church: "Iglesia",
+  school: "Colegio",
+  hospital: "Hospital",
+  alcaldia: "Alcaldía",
+  mercado: "Plaza de mercado",
+  coliseo: "Coliseo",
+  parque: "Parque",
+  boat: "Lancha",
+  block: "Manzana",
+  tree: "Árbol",
+};
 
 export function CityDesk({
   territory,
@@ -63,7 +90,11 @@ export function CityDesk({
   const [trayOpen, setTrayOpen] = useState(false);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [boardNight, setBoardNight] = useState(night);
-  const [board, setBoard] = useState(false);
+  const [board, setBoard] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [drawTool, setDrawTool] = useState<TraceKind | null>(null);
+  const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean } | null>(null);
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef(game);
@@ -144,7 +175,11 @@ export function CityDesk({
     onGame(ensureCity(game, map));
   }, [map, game, onGame, readOnly]);
 
-  const city = game.city?.divipola === territory.id ? game.city : null;
+  const city = game.city?.divipola === territory.id
+    ? game.city
+    : map
+      ? ensureCity({ ...game, city: null }, map).city
+      : null;
   const sector = city?.sectors.find((item) => item.id === sectorId) ?? null;
   const preview = map && workKind && lot ? previewWork(game, map, workKind, lot.lat, lot.lng) : null;
   const rainy = game.climate === "nina" || game.mood === "tension";
@@ -160,9 +195,22 @@ export function CityDesk({
         <strong>{territory.name}</strong>
         <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
         <button type="button" className={nightOn ? "chip on" : "chip"} data-testid="city-night" onClick={() => { setBoardNight(true); onNight?.(true); }}>Noche</button>
+        <button type="button" className={paused ? "chip on" : "chip"} data-testid="city-pause" onClick={() => setPaused((value) => !value)}>{paused ? "Seguir" : "Pausa"}</button>
+        {[1, 2, 3].map((value) => (
+          <button key={value} type="button" className={speed === value && !paused ? "chip on" : "chip"} data-testid={`city-speed-${value}`} onClick={() => { setSpeed(value); setPaused(false); }}>x{value}</button>
+        ))}
         <button type="button" className="chip" data-testid="city-zoom-out" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
         <button type="button" className="chip" data-testid="city-zoom-in" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
         <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => setPanel((value) => !value)}>{panel ? "Plegar" : "Capas"}</button>
+        <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
+        {map && !map.buildingsApprox && (() => {
+          const scene = buildScene(map, city, territory.facts.population.cabecera ?? territory.facts.population.value ?? 0);
+          const near = scene.buildings.filter((item) => !item.approx && metersBetween(item, scene.focus) < 280).length;
+          const fabric = fabricPoint(map);
+          const fabricNear = scene.buildings.filter((item) => !item.approx && metersBetween(item, fabric) < 280).length;
+          if (near >= 18 || fabricNear < 18 || metersBetween(fabric, scene.focus) < 140) return null;
+          return <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabric.lat, fabric.lng)}>Huellas mapeadas</button>;
+        })()}
         <button type="button" className="chip" data-testid="city-exit" onClick={() => { setBoard(false); onExit?.(); }}>Salir</button>
       </header>
       {panel && (
@@ -172,7 +220,6 @@ export function CityDesk({
               {item.label}
             </button>
           ))}
-          <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
           <p className="city-legend" data-testid="city-legend">
             <span><i style={{ background: "#38bdf8" }} />Agua</span>
             <span><i style={{ background: "#facc15" }} />Energía</span>
@@ -184,12 +231,18 @@ export function CityDesk({
             <span><i style={{ background: "#84cc16" }} />Suelo</span>
             <span><i style={{ background: "#22c55e" }} />Aprobación alta</span>
           </p>
-          {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
-          {map?.buildingsApprox && <p className="fine city-panel-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
+          {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
+          {map?.buildingsApprox && <p className="fine city-panel-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
         </div>
       )}
-      {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)}</p>}
-      {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Edificios y barrios aproximados: OSM trajo poca huella. La malla vial sí es la cargada.</p>}
+      {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
+      {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
+      {!panel && map && !map.buildingsApprox && (() => {
+        const scene = buildScene(map, city, territory.facts.population.cabecera ?? territory.facts.population.value ?? 0);
+        const near = scene.buildings.filter((item) => !item.approx && metersBetween(item, scene.focus) < 280).length;
+        return near < 18 ? <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p> : null;
+      })()}
+      {!panel && map?.centerSource === "osm" && <p className="fine city-float-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
       <div
         className="city-stage"
         ref={stageRef}
@@ -207,12 +260,26 @@ export function CityDesk({
             city={city}
             night={nightOn}
             rain={rainy}
+            paused={paused}
+            speed={speed}
+            drawTool={readOnly ? null : drawTool}
+            kid={game.mode === "explorador"}
+            population={territory.facts.population.cabecera ?? territory.facts.population.value ?? 0}
             layer={layer}
             readOnly={readOnly}
             cofinanced={cofinanced}
             placing={Boolean(workKind) && !readOnly}
             ghost={ghost}
             ghostKind={workKind}
+            onInspect={(hit) => {
+              setInspect(hit);
+              if (!city) return;
+              setSectorId(nearestSector(city, hit.lat, hit.lng).id);
+            }}
+            onTrace={(points) => {
+              if (!onGame || !map || !drawTool || readOnly) return;
+              onGame(addTrace(game, map, drawTool, points));
+            }}
             onTap={(point) => {
               if (!city) return;
               if (workKind && !readOnly) {
@@ -229,6 +296,21 @@ export function CityDesk({
         <div className={`city-works city-tray ${trayOpen || workKind ? "open" : ""}`} data-testid="city-works">
           <p className="kicker">Obras del mapa · mismo sistema que SECOP</p>
           <div className="chip-row">
+            {TRACE_TOOLS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={drawTool === item.id ? "chip on" : "chip"}
+                data-testid={`city-trace-${item.id}`}
+                onClick={() => {
+                  setDrawTool((current) => current === item.id ? null : item.id);
+                  setWorkKind(null);
+                  setLot(null);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
             {CITY_WORKS.map((item) => (
               <button
                 key={item.kind}
@@ -240,6 +322,7 @@ export function CityDesk({
                     droppedRef.current = false;
                     return;
                   }
+                  setDrawTool(null);
                   setWorkKind(item.kind);
                   setLot(null);
                   setTrayOpen(true);
@@ -258,7 +341,7 @@ export function CityDesk({
               </button>
             ))}
           </div>
-          <p className="fine">Arrastre la obra hasta un lote marcado, o tóquela y luego toque el lote.</p>
+          <p className="fine">Arrastre para trazar vía, andén o ciclorruta. La obra se ubica con un fantasma verde si el lote sirve, o rojo si cae en protección.</p>
           {preview && workKind && lot && map && (
             <article className="city-preview" data-testid="city-work-preview">
               <strong>Antes de aprobar</strong>
@@ -296,7 +379,9 @@ export function CityDesk({
       </div>
       {sector && city && !trayOpen && !panel && (
         <article className="city-sector city-float-sector" data-testid="city-sector">
-          <strong>{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
+          <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
+          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí OSM no trajo huella." : LANDMARKS.some((item) => item.id === inspect.id) ? "Hito pintado en su coordenada OSM." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella OSM · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}`}</span>}
+          {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
           <span>Necesidad: {sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
           <span>Huecos {sector.potholes} · basuras {sector.trash} · informales {sector.informal} · aprobación {sector.approval}</span>
@@ -305,6 +390,11 @@ export function CityDesk({
           {!readOnly && onGame && (
             <button type="button" data-testid="city-compare" onClick={() => onGame(compareNeighborhood(game, sector.id))}>Comparar antes y después</button>
           )}
+          {!readOnly && (
+            <button type="button" data-testid="city-act-obra" onClick={() => { setTrayOpen(true); setWorkKind(inspect?.kind === "hospital" ? "hospital" : inspect?.kind === "school" ? "colegio" : inspect?.kind === "mercado" ? "mercado" : "parque"); }}>
+              Actuar en este lugar
+            </button>
+          )}
           {city.compare?.sectorId === sector.id && (
             <p data-testid="city-compare-note">{city.compare.before} {city.compare.after}</p>
           )}
@@ -312,6 +402,15 @@ export function CityDesk({
       )}
     </section>
   );
+}
+
+function addTrace(game: GameState, map: UrbanMap, kind: TraceKind, points: { lat: number; lng: number }[]) {
+  const next = ensureCity(game, map);
+  const cloned = structuredClone(next);
+  const city = cloned.city!;
+  city.traces = [...(city.traces ?? []), { id: `trazo-${cloned.quarter}-${city.traces?.length ?? 0}`, kind, points }];
+  cloned.log.unshift("El trazo quedó dibujado sobre las calles del mapa.");
+  return cloned;
 }
 
 export function cityTerritory(base: Territory, id: string, name: string, lat: number, lng: number): Territory {

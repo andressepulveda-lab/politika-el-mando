@@ -1,6 +1,6 @@
 import type { CityState } from "./citySim";
-import { nearestSector } from "./citySim";
 import type { SpriteKind } from "./citySprites";
+import { estimateHeightM } from "./cityMass";
 import { isDrivable, metersBetween, type UrbanMap } from "./osmUrban";
 
 export interface SceneBuilding {
@@ -10,6 +10,13 @@ export interface SceneBuilding {
   kind: SpriteKind;
   variant: number;
   scale: number;
+  shore?: boolean;
+  coords: [number, number][];
+  heightM: number;
+  levels: number;
+  name: string | null;
+  use: UrbanMap["buildings"][number]["use"];
+  approx?: boolean;
 }
 
 export interface SceneBlock {
@@ -26,6 +33,7 @@ interface RoadPoint {
   dx: number;
   dy: number;
   half: number;
+  highway: string;
 }
 
 const CELL_M = 18;
@@ -39,6 +47,17 @@ function hash(text: string) {
   return h >>> 0;
 }
 
+function pointInRing(lng: number, lat: number, ring: [number, number][]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const hit = yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi;
+    if (hit) inside = !inside;
+  }
+  return inside;
+}
+
 function centroid(coords: [number, number][]) {
   const n = Math.max(1, coords.length);
   return {
@@ -47,12 +66,66 @@ function centroid(coords: [number, number][]) {
   };
 }
 
-function kindOf(use: UrbanMap["buildings"][number]["use"], levels: number): SpriteKind {
-  if (use === "church") return "church";
-  if (use === "civic") return "school";
-  if (use === "commercial") return levels >= 4 ? "tower" : "shop";
-  if (use === "industrial") return "tower";
-  return levels >= 4 ? "tower" : "house";
+function nearbyFootprints(map: UrbanMap, point: { lat: number; lng: number }, radius: number) {
+  let n = 0;
+  for (const building of map.buildings) {
+    if (building.coords.length < 3) continue;
+    if (metersBetween(centroid(building.coords), point) < radius) n += 1;
+  }
+  return n;
+}
+
+export function fabricPoint(map: UrbanMap) {
+  const cell = 160;
+  const kx = 111320 * Math.cos((map.center.lat * Math.PI) / 180);
+  const buckets = new Map<string, { lat: number; lng: number; n: number }>();
+  for (const building of map.buildings) {
+    if (building.coords.length < 3) continue;
+    const c = centroid(building.coords);
+    if (metersBetween(c, map.center) > 1800) continue;
+    const x = Math.round(((c.lng - map.center.lng) * kx) / cell);
+    const y = Math.round(((c.lat - map.center.lat) * 110540) / cell);
+    const key = `${x}:${y}`;
+    const hit = buckets.get(key) ?? { lat: 0, lng: 0, n: 0 };
+    hit.lat += c.lat;
+    hit.lng += c.lng;
+    hit.n += 1;
+    buckets.set(key, hit);
+  }
+  let best: { lat: number; lng: number; n: number } | null = null;
+  for (const hit of buckets.values()) {
+    if (!best || hit.n > best.n) best = hit;
+  }
+  if (!best || best.n < 10) return map.center;
+  return { lat: best.lat / best.n, lng: best.lng / best.n };
+}
+
+function distToWater(map: UrbanMap, lat: number, lng: number, openOnly: boolean) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  let best = Infinity;
+  for (const water of map.waters) {
+    if (openOnly && water.waterway !== "river" && water.waterway !== "canal" && water.waterway !== "coastline" && water.waterway !== "water") continue;
+    if (!openOnly && water.waterway === "drain") continue;
+    const coords = water.coords;
+    for (let i = 0; i < coords.length; i++) {
+      const ax = coords[i][0] * kx;
+      const ay = coords[i][1] * 110540;
+      const px = lng * kx;
+      const py = lat * 110540;
+      if (i === 0) {
+        best = Math.min(best, Math.hypot(px - ax, py - ay));
+        continue;
+      }
+      const bx = coords[i - 1][0] * kx;
+      const by = coords[i - 1][1] * 110540;
+      const dx = ax - bx;
+      const dy = ay - by;
+      const len = dx * dx + dy * dy;
+      const t = len > 0 ? Math.max(0, Math.min(1, ((px - bx) * dx + (py - by) * dy) / len)) : 0;
+      best = Math.min(best, Math.hypot(px - (bx + dx * t), py - (by + dy * t)));
+    }
+  }
+  return best;
 }
 
 function roadHalf(highway: string) {
@@ -77,7 +150,7 @@ function buildRoadIndex(map: UrbanMap) {
       const [lng, lat] = road.coords[i];
       const prev = road.coords[Math.max(0, i - 1)];
       const next = road.coords[Math.min(road.coords.length - 1, i + 1)];
-      const point = { lat, lng, dx: next[0] - prev[0], dy: next[1] - prev[1], half };
+      const point = { lat, lng, dx: next[0] - prev[0], dy: next[1] - prev[1], half, highway: road.highway };
       const key = keyOf(lat, lng, map.center.lat);
       const bucket = index.get(key);
       if (bucket) bucket.push(point);
@@ -123,275 +196,236 @@ function offsetFromRoad(lat: number, hit: { point: RoadPoint; dist: number }, si
   return { lat: hit.point.lat + dLat * sign, lng: hit.point.lng + dLng * sign };
 }
 
-export function buildScene(map: UrbanMap, city: CityState | null | undefined) {
-  const roads = buildRoadIndex(map);
+export function buildScene(map: UrbanMap, city: CityState | null | undefined, population = 0) {
+  void city;
   const buildings: SceneBuilding[] = [];
-  const occupied = new Set<string>();
+  const squares = map.pois.filter((poi) => poi.kind === "square");
+  const churches = map.pois.filter((poi) => poi.kind === "church");
+  const cathedral = [...churches]
+    .filter((poi) => /catedral|bas[ií]lica/i.test(poi.name) && metersBetween(poi, map.center) < 1800)
+    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const church = cathedral ?? [...churches]
+    .filter((poi) => metersBetween(poi, map.center) < 650)
+    .sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const plaza = church
+    ? [...squares].sort((a, b) => metersBetween(a, church) - metersBetween(b, church))[0]
+    : [...squares].sort((a, b) => metersBetween(a, map.center) - metersBetween(b, map.center))[0];
+  const fabric = fabricPoint(map);
+  const fabricNear = nearbyFootprints(map, fabric, 260);
+  const churchNear = church ? nearbyFootprints(map, church, 260) : 0;
+  const largeCity = map.buildings.length > 2500;
+  const churchWins = Boolean(church) && (largeCity ? churchNear >= 16 : churchNear >= 3 || Boolean(cathedral));
+  const civicChurch = churchWins ? church : null;
+  const civicPlaza = civicChurch
+    ? [...squares].sort((a, b) => metersBetween(a, civicChurch) - metersBetween(b, civicChurch))[0]
+    : plaza;
+  const focus = civicChurch && civicPlaza && metersBetween(civicPlaza, civicChurch) < 240
+    ? { lat: civicPlaza.lat, lng: civicPlaza.lng }
+    : civicChurch
+      ? { lat: civicChurch.lat, lng: civicChurch.lng }
+      : fabricNear >= 10
+        ? fabric
+        : map.center;
+  const civic = civicChurch && metersBetween(civicChurch, focus) < 280
+    ? { lat: civicChurch.lat, lng: civicChurch.lng }
+    : focus;
 
-  const remember = (lat: number, lng: number) => {
-    occupied.add(keyOf(lat, lng, map.center.lat));
+  const kindFor = (building: UrbanMap["buildings"][number], heightM: number): SpriteKind => {
+    const name = building.name ?? "";
+    if (building.use === "church" || building.building === "church" || building.building === "cathedral") return "church";
+    if (building.amenity === "marketplace" || /mercado|galer/i.test(name)) return "mercado";
+    if (building.amenity === "townhall" || /alcald/i.test(name)) return "alcaldia";
+    if (building.amenity === "hospital" || building.building === "hospital") return "hospital";
+    if (building.amenity === "school" || building.building === "school") return "school";
+    if (building.use === "commercial" || building.shop || building.amenity === "pharmacy" || building.amenity === "bank") return "shop";
+    if (heightM >= 21) return "tower";
+    if (heightM >= 11) return "block";
+    return "house";
   };
-  const taken = (lat: number, lng: number) => occupied.has(keyOf(lat, lng, map.center.lat));
 
-  const waterCells = new Set<string>();
-  for (const water of map.waters) {
-    for (const [lng, lat] of water.coords) {
-      const key = keyOf(lat, lng, map.center.lat);
-      waterCells.add(key);
-      const [x, y] = key.split(":").map(Number);
-      waterCells.add(`${x + 1}:${y}`);
-      waterCells.add(`${x - 1}:${y}`);
-      waterCells.add(`${x}:${y + 1}`);
-      waterCells.add(`${x}:${y - 1}`);
-    }
-  }
-
-  const push = (item: SceneBuilding, force = false, roadside = false) => {
-    const hit = nearestRoad(roads, item.lat, item.lng, map.center.lat);
-    let lat = item.lat;
-    let lng = item.lng;
-    const civic = item.kind === "church" || item.kind === "school" || item.kind === "hospital";
-    if (!roadside && hit && hit.dist < hit.point.half + 7 && !civic) {
-      const moved = offsetFromRoad(item.lat, hit, hash(item.id) % 2 === 0 ? 1 : -1, 10);
-      lat = moved.lat;
-      lng = moved.lng;
-    }
-    if (!force && (taken(lat, lng) || waterCells.has(keyOf(lat, lng, map.center.lat)))) return false;
-    if (!civic && hit && metersBetween({ lat, lng }, hit.point) < hit.point.half + 6) return false;
-    buildings.push({ ...item, lat, lng });
-    remember(lat, lng);
-    return true;
+  const addMass = (item: SceneBuilding) => {
+    buildings.push(item);
   };
 
-  if (!map.buildingsApprox && map.buildings.length >= 36) {
+  if (map.buildings.length > 0) {
     for (const building of map.buildings) {
+      if (building.coords.length < 3) continue;
       const c = centroid(building.coords);
-      const sector = city ? nearestSector(city, c.lat, c.lng) : null;
-      const kind = kindOf(building.use, building.levels + (sector && sector.level > 3 ? 1 : 0));
-      push({
+      const seed = hash(building.id);
+      const downtown = metersBetween(c, civic) < 520;
+      const heightM = estimateHeightM({
+        heightM: building.heightM,
+        heightKnown: building.heightKnown,
+        levels: building.levels,
+        levelsKnown: building.levelsKnown,
+        use: building.use,
+        name: building.name,
+        downtown,
+        population,
+        seed,
+      });
+      addMass({
         id: building.id,
         lat: c.lat,
         lng: c.lng,
-        kind,
-        variant: hash(building.id) % 3,
-        scale: kind === "church" ? 2.35 : 1.12 + Math.min(0.34, building.levels * 0.05),
-      }, true);
+        kind: kindFor(building, heightM),
+        variant: seed % 12,
+        scale: 1,
+        coords: building.coords,
+        heightM,
+        levels: Math.max(1, Math.round(heightM / 3.05)),
+        name: building.name,
+        use: building.use,
+        shore: distToWater(map, c.lat, c.lng, true) < 34,
+      });
     }
   }
 
-  let n = hash(map.divipola);
-  const next = () => {
-    n ^= n << 13;
-    n ^= n >>> 17;
-    n ^= n << 5;
-    return (n >>> 0) / 4294967296;
-  };
+  const covered = (lat: number, lng: number) => buildings.some((item) => metersBetween(item, { lat, lng }) < 16);
 
-  const focus = buildings.length
-    ? {
-        lat: buildings.reduce((sum, item) => sum + item.lat, 0) / buildings.length,
-        lng: buildings.reduce((sum, item) => sum + item.lng, 0) / buildings.length,
-      }
-    : map.pois.find((poi) => poi.kind === "square") ?? map.center;
+  for (const poi of map.pois) {
+    if (poi.kind !== "pharmacy" && poi.kind !== "bank" && poi.kind !== "supermarket" && poi.kind !== "station") continue;
+    if (covered(poi.lat, poi.lng)) {
+      const host = buildings.find((item) => metersBetween(item, poi) < 16);
+      if (host && !host.name) host.name = poi.name;
+      if (host && host.kind === "house") host.kind = "shop";
+      continue;
+    }
+    const kx = 111320 * Math.cos((poi.lat * Math.PI) / 180);
+    const dLat = 5 / 110540;
+    const dLng = 6 / kx;
+    addMass({
+      id: `poi-${poi.id}`,
+      lat: poi.lat,
+      lng: poi.lng,
+      kind: "shop",
+      variant: hash(poi.id) % 12,
+      scale: 1,
+      coords: [
+        [poi.lng - dLng, poi.lat - dLat],
+        [poi.lng + dLng, poi.lat - dLat],
+        [poi.lng + dLng, poi.lat + dLat],
+        [poi.lng - dLng, poi.lat + dLat],
+      ],
+      heightM: 4.2,
+      levels: 1,
+      name: poi.name,
+      use: "commercial",
+    });
+  }
 
-  const churches = map.pois.filter((poi) => poi.kind === "church");
-  const namedChurch = churches.filter((poi) => /catedral|bas[ií]lica|parroquia/i.test(poi.name));
-  const churchPool = namedChurch.length ? namedChurch : churches;
-  const church = [...churchPool].sort((a, b) => metersBetween(a, focus) - metersBetween(b, focus))[0];
-  const civic = church && metersBetween(church, focus) < 1800
-    ? { lat: church.lat, lng: church.lng }
-    : focus;
-
-  const large = map.buildings.length > 700;
-  const cap = large ? 6400 : 5600;
-  const reach = large ? 3800 : Math.max(3200, map.radiusM);
-  let placed = 0;
-  const ordered = [...map.roads].sort((a, b) => {
-    const am = a.coords[Math.floor(a.coords.length / 2)];
-    const bm = b.coords[Math.floor(b.coords.length / 2)];
-    return metersBetween(focus, { lat: am[1], lng: am[0] }) - metersBetween(focus, { lat: bm[1], lng: bm[0] });
-  });
-  for (const road of ordered) {
-    if (!isDrivable(road.highway) || road.coords.length < 2) continue;
-    if (road.highway === "motorway" || road.highway === "trunk") continue;
-    const mid = road.coords[Math.floor(road.coords.length / 2)];
-    if (metersBetween(focus, { lat: mid[1], lng: mid[0] }) > reach) continue;
-    for (let i = 0; i < road.coords.length - 1 && placed < cap; i++) {
-      const a = road.coords[i];
-      const b = road.coords[i + 1];
-      const span = metersBetween({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] });
-      const steps = Math.max(1, Math.floor(span / 12));
-      for (let s = 0; s < steps && placed < cap; s++) {
-        const t = (s + 0.5) / steps;
-        const lat = a[1] + (b[1] - a[1]) * t;
-        const lng = a[0] + (b[0] - a[0]) * t;
-        const hit = {
-          point: { lat, lng, dx: b[0] - a[0], dy: b[1] - a[1], half: roadHalf(road.highway) },
-          dist: 0,
-        };
-        for (const side of [1, -1]) {
-          if (placed >= cap) break;
-          const roll = next();
-          for (const row of [0, 1]) {
-            if (placed >= cap) break;
-            const spot = offsetFromRoad(lat, hit, side, 14 + row * 13);
+  const markets = [
+    ...buildings.filter((item) => item.kind === "mercado" || /mercado|galer/i.test(item.name ?? "")),
+    ...map.pois.filter((poi) => poi.kind === "market").map((poi) => ({ lat: poi.lat, lng: poi.lng, coords: [] as [number, number][] })),
+  ];
+  const parks = map.landuses.filter((land) => land.kind === "park" && land.coords.length >= 3);
+  // Si OSM ya trajo la ciudad, no se inventan casas en los lotes vacíos.
+  const gapFill = map.buildingsApprox || map.buildings.length < 36;
+  if (gapFill) {
+    const roads = buildRoadIndex(map);
+    let n = hash(map.divipola);
+    const next = () => {
+      n ^= n << 13;
+      n ^= n >>> 17;
+      n ^= n << 5;
+      return (n >>> 0) / 4294967296;
+    };
+    let placed = 0;
+    const fillCap = 180;
+    const skip = 0.38;
+    const ordered = [...map.roads].sort((a, b) => {
+      const am = a.coords[Math.floor(a.coords.length / 2)];
+      const bm = b.coords[Math.floor(b.coords.length / 2)];
+      return metersBetween(focus, { lat: am[1], lng: am[0] }) - metersBetween(focus, { lat: bm[1], lng: bm[0] });
+    });
+    for (const road of ordered) {
+      if (!isDrivable(road.highway) || road.coords.length < 2) continue;
+      if (road.highway === "motorway" || road.highway === "trunk") continue;
+      for (let i = 0; i < road.coords.length - 1 && placed < fillCap; i++) {
+        const a = road.coords[i];
+        const b = road.coords[i + 1];
+        const span = metersBetween({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] });
+        const steps = Math.max(1, Math.floor(span / 22));
+        for (let s = 0; s < steps && placed < fillCap; s++) {
+          const t = (s + 0.5) / steps;
+          const lat = a[1] + (b[1] - a[1]) * t;
+          const lng = a[0] + (b[0] - a[0]) * t;
+          const hit = {
+            point: { lat, lng, dx: b[0] - a[0], dy: b[1] - a[1], half: roadHalf(road.highway), highway: road.highway },
+            dist: 0,
+          };
+          for (const side of [1, -1]) {
+            if (placed >= fillCap) break;
+            if (next() < skip) continue;
+            const spot = offsetFromRoad(lat, hit, side, 14 + (hash(`${road.id}-${s}-${side}`) % 5));
+            if (covered(spot.lat, spot.lng)) continue;
+            if (buildings.some((item) => !item.approx && metersBetween(item, spot) < 20)) continue;
+            if (buildings.some((item) => !item.approx && item.coords.length >= 3 && pointInRing(spot.lng, spot.lat, item.coords))) continue;
+            if (markets.some((market) => metersBetween(market, spot) < 52 || (market.coords.length >= 3 && pointInRing(spot.lng, spot.lat, market.coords)))) continue;
+            if (parks.some((park) => pointInRing(spot.lng, spot.lat, park.coords))) continue;
+            if (map.pois.some((poi) => (poi.kind === "square" || poi.kind === "park" || poi.kind === "church" || poi.kind === "townhall") && metersBetween(poi, spot) < 28)) continue;
+            if (metersBetween(spot, focus) > 820) continue;
             const near = nearestRoad(roads, spot.lat, spot.lng, map.center.lat);
-            if (near && near.dist < near.point.half + 6) continue;
-            if (taken(spot.lat, spot.lng) || waterCells.has(keyOf(spot.lat, spot.lng, map.center.lat))) continue;
-            const downtown = metersBetween(spot, civic) < 360;
-            const ok = push({
-              id: `infill-${road.id}-${i}-${s}-${side}-${row}`,
+            if (near && near.dist < near.point.half + 3) continue;
+            const kx = 111320 * Math.cos((spot.lat * Math.PI) / 180);
+            const seed = hash(`approx-${road.id}-${i}-${s}-${side}`);
+            const wide = 4.2 + (seed % 6) * 0.85;
+            const deep = 3.4 + ((seed >> 3) % 5) * 0.7;
+            const dLat = deep / 110540;
+            const dLng = wide / kx;
+            const downtown = metersBetween(spot, civic) < 520;
+            const heightM = estimateHeightM({
+              levels: 1,
+              use: seed % 7 === 0 ? "commercial" : "residential",
+              name: null,
+              downtown,
+              population,
+              seed,
+            });
+            addMass({
+              id: `approx-${road.id}-${i}-${s}-${side}`,
               lat: spot.lat,
               lng: spot.lng,
-              kind: downtown
-                ? (roll > 0.58 ? "shop" : roll > 0.34 ? "tower" : "house")
-                : roll > 0.86 ? "shop" : roll > 0.78 ? "tower" : "house",
-              variant: Math.floor(next() * 3),
-              scale: 1.12 + next() * 0.14,
-            }, false, true);
-            if (ok) placed += 1;
+              kind: heightM >= 11 ? "block" : seed % 7 === 0 ? "shop" : "house",
+              variant: seed % 12,
+              scale: 1,
+              coords: [
+                [spot.lng - dLng, spot.lat - dLat],
+                [spot.lng + dLng * (0.72 + (seed % 4) * 0.06), spot.lat - dLat * 0.92],
+                [spot.lng + dLng, spot.lat + dLat * (0.78 + (seed % 3) * 0.08)],
+                [spot.lng - dLng * (0.8 + (seed % 3) * 0.05), spot.lat + dLat],
+              ],
+              heightM,
+              levels: Math.max(1, Math.round(heightM / 3.05)),
+              name: null,
+              use: seed % 7 === 0 ? "commercial" : "residential",
+              approx: true,
+            });
+            placed += 1;
           }
         }
       }
     }
   }
 
-  const outer = [...ordered].reverse();
-  for (const road of outer) {
-    if (!isDrivable(road.highway) || road.coords.length < 2) continue;
-    if (road.highway === "motorway" || road.highway === "trunk") continue;
-    const mid = road.coords[Math.floor(road.coords.length / 2)];
-    const dist = metersBetween(focus, { lat: mid[1], lng: mid[0] });
-    if (dist < 700 || dist > reach) continue;
-    for (let i = 0; i < road.coords.length - 1; i++) {
-      const a = road.coords[i];
-      const b = road.coords[i + 1];
-      const span = metersBetween({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] });
-      const steps = Math.max(1, Math.floor(span / 28));
-      for (let s = 0; s < steps; s++) {
-        const t = (s + 0.5) / steps;
-        const lat = a[1] + (b[1] - a[1]) * t;
-        const lng = a[0] + (b[0] - a[0]) * t;
-        const hit = {
-          point: { lat, lng, dx: b[0] - a[0], dy: b[1] - a[1], half: roadHalf(road.highway) },
-          dist: 0,
-        };
-        for (const side of [1, -1]) {
-          const spot = offsetFromRoad(lat, hit, side, 15);
-          const near = nearestRoad(roads, spot.lat, spot.lng, map.center.lat);
-          if (near && near.dist < near.point.half + 6) continue;
-          if (taken(spot.lat, spot.lng) || waterCells.has(keyOf(spot.lat, spot.lng, map.center.lat))) continue;
-          push({
-            id: `edge-${road.id}-${i}-${s}-${side}`,
-            lat: spot.lat,
-            lng: spot.lng,
-            kind: next() > 0.84 ? "shop" : "house",
-            variant: Math.floor(next() * 3),
-            scale: 1.1 + next() * 0.12,
-          }, false, true);
-        }
-      }
-    }
-  }
-
-  for (const poi of map.pois) {
-    const kind = poi.kind === "clinic" ? "hospital" : poi.kind;
-    if (kind !== "church" && kind !== "school" && kind !== "hospital") continue;
-    const existing = buildings.find((item) => metersBetween(item, poi) < 42 && (item.kind === kind || item.kind === "house" || item.kind === "shop"));
-    if (existing) {
-      existing.kind = kind;
-      existing.lat = poi.lat;
-      existing.lng = poi.lng;
-      existing.scale = Math.max(existing.scale, kind === "church" ? 2.35 : 1.28);
-      continue;
-    }
-    if (kind === "church" && buildings.some((item) => item.kind === "church" && metersBetween(item, poi) < 72)) continue;
-    push({
-      id: `poi-${poi.id}`,
-      lat: poi.lat,
-      lng: poi.lng,
-      kind,
-      variant: 0,
-      scale: kind === "church" ? 2.35 : 1.28,
-    }, true);
-  }
-
-  const kept: SceneBuilding[] = [];
-  for (const building of buildings) {
-    if (building.kind === "church") {
-      const twin = kept.find((item) => item.kind === "church" && metersBetween(item, building) < 72);
-      if (twin) {
-        if (building.scale >= twin.scale) {
-          twin.lat = building.lat;
-          twin.lng = building.lng;
-          twin.scale = building.scale;
-        }
-        continue;
-      }
-    }
-    kept.push(building);
-  }
-  buildings.length = 0;
-  buildings.push(...kept);
-
-  const blocks = new Map<string, SceneBlock>();
-  for (const building of buildings) {
-    const key = `${Math.round(building.lat * 980)}:${Math.round(building.lng * 980)}`;
-    const cell = blocks.get(key) ?? { lat: 0, lng: 0, n: 0, kind: building.kind, scale: 1 };
-    cell.lat += building.lat;
-    cell.lng += building.lng;
-    cell.n += 1;
-    cell.scale = Math.max(cell.scale, 1.15 + Math.min(0.7, cell.n * 0.05));
-    if (building.kind === "church" || building.kind === "hospital" || building.kind === "school") cell.kind = building.kind;
-    blocks.set(key, cell);
-  }
-
   const trees: SceneBuilding[] = [];
-  if (church && metersBetween(church, focus) < 1800) {
-    for (let i = 0; i < 12; i++) {
-      const ang = (i / 12) * Math.PI * 2;
-      const ring = i % 2 === 0 ? 0.00034 : 0.00052;
-      trees.push({
-        id: `civic-palm-${i}`,
-        lat: church.lat + Math.sin(ang) * ring,
-        lng: church.lng + Math.cos(ang) * ring,
-        kind: "tree",
-        variant: 2,
-        scale: 1.28,
-      });
-    }
-  }
   for (const land of map.landuses) {
     if (land.kind !== "park" || land.coords.length < 3) continue;
     const c = centroid(land.coords);
-    trees.push({ id: `park-${land.id}`, lat: c.lat, lng: c.lng, kind: "tree", variant: hash(land.id) % 3, scale: 1 });
-    trees.push({ id: `park-b-${land.id}`, lat: c.lat + 0.00008, lng: c.lng - 0.00006, kind: "tree", variant: 1, scale: 0.86 });
-  }
-  const river = map.waters.find((water) => water.waterway === "river") ?? map.waters[0];
-  if (river) {
-    for (let i = 0; i < river.coords.length; i += 2) {
-      const [lng, lat] = river.coords[i];
-      trees.push({ id: `river-${i}`, lat: lat + 0.0001, lng: lng + 0.00007, kind: "tree", variant: i % 3, scale: 0.9 });
-    }
-  }
-
-  for (let i = 0; i < buildings.length && trees.length < 220; i += 17) {
-    const host = buildings[i];
     trees.push({
-      id: `yard-${host.id}`,
-      lat: host.lat + 0.00007,
-      lng: host.lng - 0.00005,
+      id: `park-${land.id}`,
+      lat: c.lat,
+      lng: c.lng,
       kind: "tree",
-      variant: hash(host.id) % 3,
-      scale: 0.92,
+      variant: hash(land.id) % 3,
+      scale: 1,
+      coords: [],
+      heightM: 0,
+      levels: 0,
+      name: null,
+      use: "residential",
     });
   }
 
-  return {
-    focus,
-    civic,
-    buildings,
-    blocks: [...blocks.values()].map((cell) => ({ ...cell, lat: cell.lat / cell.n, lng: cell.lng / cell.n })),
-    trees: trees.slice(0, 280),
-  };
+  return { focus, civic, buildings, blocks: [] as SceneBlock[], trees };
 }

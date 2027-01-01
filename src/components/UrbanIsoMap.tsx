@@ -223,7 +223,7 @@ export function UrbanIsoMap({
         } else if (poi.kind === "hospital" || poi.kind === "clinic") {
           ctx.fillStyle = marked ? "#fb7185" : "#f87171";
           ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
-        } else if (poi.kind === "police" || poi.kind === "square") {
+        } else if (poi.kind === "police" || poi.kind === "square" || poi.kind === "park") {
           ctx.fillStyle = marked ? "#facc15" : "#93c5fd";
           ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
         }

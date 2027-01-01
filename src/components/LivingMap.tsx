@@ -31,6 +31,32 @@ import { fundFor, fundLabel } from "../game/hacienda";
 import type { GameState, LivingBuildingId, LivingPlot, SoilClass, Territory } from "../types";
 import { kidText } from "../game/ages";
 import { CityDesk, cityTerritory } from "./CityDesk";
+import { TownMosaic } from "./TownMosaic";
+
+const DEPT_IDS = ["05", "08", "11", "13", "15", "17", "18", "19", "20", "23", "25", "27", "41", "44", "47", "50", "52", "54", "63", "66", "68", "70", "73", "76", "81", "85", "86", "88", "91", "94", "95", "97", "99"];
+
+let nationPacks: Promise<{ maps: Record<string, MuniMap>; pots: Record<string, PotRecord> }[]> | null = null;
+
+function loadNationPacks() {
+  if (!nationPacks) {
+    nationPacks = Promise.all(DEPT_IDS.map(async (id) => {
+      const res = await fetch(`/data/play/d/${id}.json`);
+      if (!res.ok) throw new Error("No cargó el mapa nacional");
+      return res.json() as Promise<{ maps: Record<string, MuniMap>; pots: Record<string, PotRecord> }>;
+    }));
+  }
+  return nationPacks;
+}
+
+async function loadNationMaps() {
+  const packs = await loadNationPacks();
+  return Object.assign({}, ...packs.map((pack) => pack.maps)) as Record<string, MuniMap>;
+}
+
+async function loadNationPots() {
+  const packs = await loadNationPacks();
+  return Object.assign({}, ...packs.map((pack) => pack.pots)) as Record<string, PotRecord>;
+}
 
 type MapMode = "obras" | "suelo";
 
@@ -104,7 +130,9 @@ export function LivingMap({
 
   useEffect(() => {
     let cancel = false;
-    Promise.all([loadMuniMaps(territory), loadPotRecords(territory)])
+    const mapsPromise = territory.kind === "nacion" ? loadNationMaps() : loadMuniMaps(territory);
+    const potsPromise = territory.kind === "nacion" ? loadNationPots() : loadPotRecords(territory);
+    Promise.all([mapsPromise, potsPromise])
       .then(([nextMaps, nextPots]) => {
         if (cancel) return;
         setMaps(nextMaps);
@@ -125,13 +153,7 @@ export function LivingMap({
       setInspectId(territory.id);
       return;
     }
-    if (!maps) {
-      setInspectId(null);
-      return;
-    }
-    const scopedIds = mapsForTerritory(territory, maps).map(([id]) => id);
-    const capital = territory.kind === "nacion" ? "11001" : `${territory.id}001`;
-    setInspectId(scopedIds.includes(capital) ? capital : scopedIds[0] ?? null);
+    setInspectId(null);
   }, [territory.id, territory.kind, maps]);
 
   useEffect(() => {
@@ -149,6 +171,32 @@ export function LivingMap({
   const works = town?.plots.filter((item) => item.building).length ?? 0;
 
   if (!town) return null;
+
+  if (territory.kind !== "municipio" && !inspectId) {
+    return (
+      <section className="city-desk city-board mosaic-board" data-testid="mosaic-board">
+        <header className="city-board-bar">
+          <strong>{territory.name}</strong>
+          <span className="fine" data-testid="mosaic-hint">
+            {territory.kind === "nacion"
+              ? "Toque un municipio del mapa nacional para entrar a su ciudad viva."
+              : "Toque un municipio del departamento para entrar a su ciudad viva."}
+          </span>
+          <button type="button" className="chip" data-testid="city-exit" onClick={() => onExit?.()}>Salir</button>
+        </header>
+        {loadError && <p className="pot-alert">{loadError}</p>}
+        {!maps && !loadError && <div className="emergency-loading">Cargando el mapa oficial…</div>}
+        {maps && (
+          <TownMosaic
+            maps={scoped}
+            selected={inspectId}
+            nation={territory.kind === "nacion"}
+            onSelect={setInspectId}
+          />
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className={`living-map ${night ? "night" : "day"} ${expanded ? "expanded" : ""} ${celebrate ? "pot-celebrate" : ""}`} data-testid="living-map">
@@ -176,7 +224,24 @@ export function LivingMap({
         ))}
       </div>
 
+      {maps && territory.kind !== "municipio" && !inspectId && (
+        <>
+          <p className="fine" data-testid="mosaic-hint">
+            {territory.kind === "nacion"
+              ? "Toque un municipio del mapa nacional para entrar a su ciudad viva."
+              : "Toque un municipio del departamento para entrar a su ciudad viva."}
+          </p>
+          <TownMosaic
+            maps={scoped}
+            selected={inspectId}
+            nation={territory.kind === "nacion"}
+            onSelect={setInspectId}
+          />
+        </>
+      )}
       {maps && territory.kind !== "municipio" && (
+        <details className="living-lots">
+          <summary>Mapa de suelo y POT</summary>
         <AdminMap
           territory={territory}
           maps={scoped}
@@ -189,6 +254,7 @@ export function LivingMap({
           pacts={game.pacts ?? []}
           onSelect={setInspectId}
         />
+        </details>
       )}
 
       {territory.kind === "municipio" && (
@@ -202,7 +268,7 @@ export function LivingMap({
           readOnly
           cofinanced={(game.cofinanced ?? []).some((item) => item.id === focusId)}
           onNight={onNight}
-          onExit={onExit}
+          onExit={() => setInspectId(null)}
         />
       )}
 

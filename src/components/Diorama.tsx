@@ -24,7 +24,7 @@ export function Diorama({
   onGame: (game: GameState) => void;
 }) {
   const [night, setNight] = useState(false);
-  const [vivo, setVivo] = useState(false);
+  const [vivo, setVivo] = useState(true);
   const [harvestNote, setHarvestNote] = useState<string | null>(null);
   const [openPin, setOpenPin] = useState<string | null>(null);
   const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
@@ -91,13 +91,13 @@ export function Diorama({
     <section className={`panel diorama-panel ${vivo ? "living-on" : ""}`}>
       <header className="panel-head">
         <div>
-          <p className="kicker">Diorama territorial</p>
+          <p className="kicker">Ciudad viva</p>
           <h2>{territory.name}</h2>
         </div>
         <div className="chip-row day-night">
           <button className={vivo ? "chip" : "chip on"} data-testid="view-foto" onClick={() => setVivo(false)}>Foto real</button>
           <button className={vivo ? "chip on" : "chip"} data-testid="view-vivo" onClick={() => setVivo(true)}>
-            🏗️ Territorio Vivo{ready ? " · ¡Cosecha!" : ""}
+            Ciudad viva{ready ? " · ¡Cosecha!" : ""}
           </button>
           <button className={night ? "chip" : "chip on"} onClick={() => setNight(false)}>Día</button>
           <button className={night ? "chip on" : "chip"} data-testid="view-night" onClick={() => setNight(true)}>Noche</button>
