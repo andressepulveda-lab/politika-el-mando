@@ -1,0 +1,136 @@
+{
+ "divipola": "05313",
+ "municipio": "Granada",
+ "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+ "nota": "Lista oficial de nombres (sin geometria en la fuente). geometria indica si barrios/{DIVIPOLA}.geojson tiene un punto u otra geometria con el mismo nombre; si es null no hay geometria y no se inventa.",
+ "total": 14,
+ "con_geometria": 7,
+ "nombres": [
+  {
+   "nombre": "SAGRADO CORAZÓN",
+   "codigo": "3130053",
+   "codigo_corregimiento": "05313005",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "SAN ROQUE",
+   "codigo": "3130054",
+   "codigo_corregimiento": "05313005",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "LA PISCINA",
+   "codigo": "3130501",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "CENTRO",
+   "codigo": "3130502",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "BARRIO SAN JOSE",
+   "codigo": "3130503",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "ASVIPIGRA",
+   "codigo": "3130504",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "BELLO HORIZONTE",
+   "codigo": "3130505",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "LA ESPERANZA",
+   "codigo": "3130506",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "SECTOR DE CRISTO REY",
+   "codigo": "3130507",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "SECTOR LA PAZ",
+   "codigo": "3130508",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "SECTOR NAZARET",
+   "codigo": "3130509",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "SECTOR LA ASUNCION",
+   "codigo": "3130510",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": "punto",
+   "geometria_fuente": "barrios/05313.geojson"
+  },
+  {
+   "nombre": "SECTOR LOURDES",
+   "codigo": "3130511",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "ZONA URBANA",
+   "codigo": "3130999",
+   "codigo_corregimiento": "05313000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  }
+ ]
+}

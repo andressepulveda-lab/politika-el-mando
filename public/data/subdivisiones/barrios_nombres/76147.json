@@ -2,9 +2,9 @@
  "divipola": "76147",
  "municipio": "Cartago",
  "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
- "nota": "Lista oficial del indice del plano POT 2013. Incluye barrios, urbanizaciones, condominios y sectores tal como aparecen en el plano. geometria indica si hay poligono o punto en barrios/76147.geojson con el mismo nombre; si es null no hay geometria publicada y no se inventa.",
+ "nota": "Lista oficial del indice del plano POT 2013. Incluye barrios, urbanizaciones, condominios y sectores tal como aparecen en el plano. geometria indica si hay poligono o punto en barrios/76147.geojson con el mismo nombre; si es null no hay geometria publicada y no se inventa. Desde el 1 de enero de 2027 los poligonos vienen de la IDE del Valle (CARTAGO_1/MapServer/23 Barrios), 213 poligonos.",
  "total": 213,
- "con_geometria": 43,
+ "con_geometria": 199,
  "nombres": [
   {
    "numero_indice": "1",
@@ -13,8 +13,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268559 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "2",
@@ -23,8 +23,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "3",
@@ -33,8 +33,8 @@
    "tipo_en_plano": "sector",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "4",
@@ -43,8 +43,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "5",
@@ -53,8 +53,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268580 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "6",
@@ -63,8 +63,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "7",
@@ -73,8 +73,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268558 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "8",
@@ -83,8 +83,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268579 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "9",
@@ -93,8 +93,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "10",
@@ -103,8 +103,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268557 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "11",
@@ -113,8 +113,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268578 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "12",
@@ -123,8 +123,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251361 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "13",
@@ -133,8 +133,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268583 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "14",
@@ -143,8 +143,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "15",
@@ -153,8 +153,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "16",
@@ -163,8 +163,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "17",
@@ -173,8 +173,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268554 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "18",
@@ -183,8 +183,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268561 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "19",
@@ -203,8 +203,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268560 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "21",
@@ -213,8 +213,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268563 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "22",
@@ -223,8 +223,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268563 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "23",
@@ -233,8 +233,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "24",
@@ -243,8 +243,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819266572 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "25",
@@ -263,8 +263,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268565 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "27",
@@ -273,8 +273,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 1",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268564 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "28",
@@ -283,8 +283,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "29",
@@ -293,8 +293,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268570 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "30",
@@ -303,8 +303,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "31",
@@ -313,8 +313,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "32",
@@ -323,8 +323,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268566 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "33",
@@ -333,8 +333,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "34",
@@ -343,8 +343,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268572 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "35",
@@ -353,8 +353,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "36",
@@ -363,8 +363,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "37",
@@ -373,8 +373,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268573 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "38",
@@ -383,8 +383,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "39",
@@ -393,8 +393,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "40",
@@ -413,8 +413,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "42",
@@ -423,8 +423,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "43",
@@ -433,8 +433,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "44",
@@ -443,8 +443,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "45",
@@ -453,8 +453,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268567 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "46",
@@ -463,8 +463,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "47",
@@ -473,8 +473,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "48",
@@ -483,8 +483,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "49",
@@ -493,8 +493,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "50",
@@ -503,8 +503,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "51",
@@ -513,8 +513,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "52",
@@ -523,8 +523,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268568 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "53",
@@ -533,8 +533,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "54",
@@ -553,8 +553,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap w782126333 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+   "geometria": null,
+   "geometria_fuente": null
   },
   {
    "numero_indice": "56",
@@ -563,8 +563,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "57",
@@ -573,8 +573,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 2",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "58",
@@ -593,8 +593,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "60",
@@ -603,8 +603,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "61",
@@ -613,8 +613,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "62",
@@ -623,8 +623,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "63",
@@ -633,8 +633,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "64",
@@ -643,8 +643,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "65",
@@ -653,8 +653,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "66",
@@ -663,8 +663,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "67",
@@ -673,8 +673,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "68",
@@ -683,8 +683,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "69",
@@ -693,8 +693,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap w780997889 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+   "geometria": null,
+   "geometria_fuente": null
   },
   {
    "numero_indice": "70",
@@ -703,8 +703,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "71",
@@ -713,8 +713,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "72",
@@ -723,8 +723,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "73",
@@ -733,8 +733,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "74",
@@ -743,8 +743,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "75",
@@ -753,8 +753,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "76",
@@ -763,8 +763,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "77",
@@ -773,8 +773,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "78",
@@ -783,8 +783,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "79",
@@ -793,8 +793,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "80",
@@ -803,8 +803,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 3",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "81",
@@ -813,8 +813,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "82",
@@ -823,8 +823,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "83",
@@ -833,8 +833,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "84",
@@ -843,8 +843,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "85",
@@ -853,8 +853,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "86",
@@ -863,8 +863,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "87",
@@ -873,8 +873,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251349 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": null,
+   "geometria_fuente": null
   },
   {
    "numero_indice": "88",
@@ -883,8 +883,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "89",
@@ -893,8 +893,8 @@
    "tipo_en_plano": "sector",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "90",
@@ -903,8 +903,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "91",
@@ -913,8 +913,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "92",
@@ -923,8 +923,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "93",
@@ -933,8 +933,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "94",
@@ -943,8 +943,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819268577 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "95",
@@ -953,8 +953,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251352 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "96",
@@ -963,8 +963,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "97",
@@ -973,8 +973,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251359 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "98",
@@ -983,8 +983,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251358 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "99",
@@ -1003,8 +1003,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "101",
@@ -1013,8 +1013,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "102",
@@ -1023,8 +1023,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251357 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "103",
@@ -1033,8 +1033,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251356 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "104",
@@ -1043,8 +1043,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "105",
@@ -1053,8 +1053,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251350 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "106",
@@ -1063,8 +1063,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "107",
@@ -1073,8 +1073,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 4",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "108",
@@ -1093,8 +1093,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251355 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "110",
@@ -1104,7 +1104,7 @@
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
    "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap r10824557 (ODbL), extracto Geofabrik Colombia, admin_level=9, place=neighbourhood"
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "111",
@@ -1113,8 +1113,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251354 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "112",
@@ -1123,8 +1123,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251353 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "113",
@@ -1133,8 +1133,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": "punto",
-   "geometria_fuente": "OpenStreetMap n8819251353 (ODbL), extracto Geofabrik Colombia, place=neighbourhood"
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "114",
@@ -1144,7 +1144,7 @@
    "comuna": "Comuna 5",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
    "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap r10824558 (ODbL), extracto Geofabrik Colombia, admin_level=9, place=neighbourhood"
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "115",
@@ -1153,8 +1153,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "116",
@@ -1163,8 +1163,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "117",
@@ -1173,8 +1173,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "118",
@@ -1183,8 +1183,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "119",
@@ -1193,8 +1193,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "120",
@@ -1203,8 +1203,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "121",
@@ -1213,8 +1213,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "122",
@@ -1223,8 +1223,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "123",
@@ -1233,8 +1233,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "124",
@@ -1243,8 +1243,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "125",
@@ -1253,8 +1253,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "126",
@@ -1263,8 +1263,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "127",
@@ -1273,8 +1273,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "128",
@@ -1283,8 +1283,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "129",
@@ -1293,8 +1293,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "130",
@@ -1303,8 +1303,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "132",
@@ -1313,8 +1313,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "133",
@@ -1323,8 +1323,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "134",
@@ -1333,8 +1333,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "135",
@@ -1343,8 +1343,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "136",
@@ -1353,8 +1353,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "137",
@@ -1363,8 +1363,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "138",
@@ -1373,8 +1373,8 @@
    "tipo_en_plano": "sector",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "139",
@@ -1383,8 +1383,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "140",
@@ -1393,8 +1393,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "141",
@@ -1403,8 +1403,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "142",
@@ -1413,8 +1413,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "143",
@@ -1423,8 +1423,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "144",
@@ -1433,8 +1433,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "145",
@@ -1453,8 +1453,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "147",
@@ -1463,8 +1463,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "148",
@@ -1473,8 +1473,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "149",
@@ -1483,8 +1483,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "150",
@@ -1493,8 +1493,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "151",
@@ -1503,8 +1503,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "152",
@@ -1523,8 +1523,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "154",
@@ -1533,8 +1533,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "155",
@@ -1543,8 +1543,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "156",
@@ -1553,8 +1553,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "157",
@@ -1563,8 +1563,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "158",
@@ -1573,8 +1573,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "159",
@@ -1583,8 +1583,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "160",
@@ -1593,8 +1593,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 6",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "161",
@@ -1603,8 +1603,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "162",
@@ -1613,8 +1613,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "163",
@@ -1623,8 +1623,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "164",
@@ -1633,8 +1633,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "165",
@@ -1643,8 +1643,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "166",
@@ -1653,8 +1653,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "167",
@@ -1663,8 +1663,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "168",
@@ -1673,8 +1673,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "169",
@@ -1683,8 +1683,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "170",
@@ -1693,8 +1693,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "171",
@@ -1703,8 +1703,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "172",
@@ -1713,8 +1713,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "173",
@@ -1723,8 +1723,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "174",
@@ -1733,8 +1733,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "175",
@@ -1743,8 +1743,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "176",
@@ -1763,8 +1763,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "178",
@@ -1773,8 +1773,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "179",
@@ -1783,8 +1783,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "180",
@@ -1803,8 +1803,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "182",
@@ -1813,8 +1813,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "183",
@@ -1823,8 +1823,8 @@
    "tipo_en_plano": "sector",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "184",
@@ -1833,8 +1833,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "185",
@@ -1853,8 +1853,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "187",
@@ -1863,8 +1863,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "188",
@@ -1873,8 +1873,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "189",
@@ -1883,8 +1883,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "190",
@@ -1893,8 +1893,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "191",
@@ -1903,8 +1903,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "192",
@@ -1913,8 +1913,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "193",
@@ -1923,8 +1923,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "194",
@@ -1943,8 +1943,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "196",
@@ -1953,8 +1953,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "197",
@@ -1963,8 +1963,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "198",
@@ -1973,8 +1973,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "199",
@@ -1983,8 +1983,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "200",
@@ -1993,8 +1993,8 @@
    "tipo_en_plano": "condominio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "201",
@@ -2003,8 +2003,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "202",
@@ -2014,7 +2014,7 @@
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
    "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap w1318891868 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "203",
@@ -2023,8 +2023,8 @@
    "tipo_en_plano": "urbanizacion",
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "204",
@@ -2034,7 +2034,7 @@
    "comuna": "Comuna 7",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
    "geometria": "poligono",
-   "geometria_fuente": "OpenStreetMap w1318891867 (ODbL), extracto Geofabrik Colombia, admin_level=nan, place=neighbourhood"
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "205",
@@ -2053,8 +2053,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "176",
@@ -2063,8 +2063,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "177",
@@ -2073,8 +2073,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "178",
@@ -2083,8 +2083,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "179",
@@ -2093,8 +2093,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "180",
@@ -2103,8 +2103,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "181",
@@ -2113,8 +2113,8 @@
    "tipo_en_plano": "sin especificar",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "182",
@@ -2123,8 +2123,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   },
   {
    "numero_indice": "183",
@@ -2133,8 +2133,8 @@
    "tipo_en_plano": "barrio",
    "comuna": "Sector especial urbano Zaragoza",
    "fuente": "Alcaldia de Cartago, POT 2013 (Acuerdo 023 de 2013), plano 13 Division politico-administrativa urbana, Indice de comunas, barrios y sectores. https://www.municipio.cartago.gov.co/wp-content/uploads/2019/09/13-DIVISION-POLITICO-ADMO-URBANA.pdf",
-   "geometria": null,
-   "geometria_fuente": null
+   "geometria": "poligono",
+   "geometria_fuente": "Gobernacion del Valle del Cauca, IDE del Valle (ORGOT), CARTAGO_1/MapServer/23 Barrios. https://infraestructura.valledelcauca.gov.co/server/rest/services/CARTAGO_1/MapServer/23"
   }
  ],
  "geometrias_osm_no_en_indice": [

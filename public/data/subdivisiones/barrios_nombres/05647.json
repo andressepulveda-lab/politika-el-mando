@@ -1,0 +1,190 @@
+{
+ "divipola": "05647",
+ "municipio": "San Andrés de Cuerquia",
+ "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+ "nota": "Lista oficial de nombres (sin geometria en la fuente). geometria indica si barrios/{DIVIPOLA}.geojson tiene un punto u otra geometria con el mismo nombre; si es null no hay geometria y no se inventa.",
+ "total": 20,
+ "con_geometria": 0,
+ "nombres": [
+  {
+   "nombre": "MANZANA 1",
+   "codigo": "6470033",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 2",
+   "codigo": "6470034",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 3",
+   "codigo": "6470035",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 4",
+   "codigo": "6470036",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 5",
+   "codigo": "6470037",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 6",
+   "codigo": "6470038",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 7",
+   "codigo": "6470039",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 8",
+   "codigo": "6470040",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 9",
+   "codigo": "6470041",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 10",
+   "codigo": "6470042",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 11",
+   "codigo": "6470043",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 12",
+   "codigo": "6470044",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 13",
+   "codigo": "6470045",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 14",
+   "codigo": "6470046",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 15",
+   "codigo": "6470047",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 16",
+   "codigo": "6470048",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "MANZANA 17",
+   "codigo": "6470049",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "EL RECREO",
+   "codigo": "6470501",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "CENTRO",
+   "codigo": "6470502",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  },
+  {
+   "nombre": "ZONA URBANA",
+   "codigo": "6470999",
+   "codigo_corregimiento": "05647000",
+   "zona": "urbana",
+   "fuente": "Gobernacion de Antioquia / Catastro Antioquia, tabla mBarriosVeredas (barrios y veredas del departamento, registros con Zona=U). ArcGIS Online services5.arcgis.com/K90UQIB09TmTjUL8 mBarriosVeredas_/FeatureServer/8",
+   "geometria": null,
+   "geometria_fuente": null
+  }
+ ]
+}

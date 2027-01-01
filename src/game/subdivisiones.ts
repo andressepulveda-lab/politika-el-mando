@@ -43,7 +43,9 @@ export interface SubdivisionPack {
   barriosEstado: "ok" | "sin_datos";
   veredasFuente: string;
   comunasFuente: string | null;
+  comunasOrigen: string | null;
   barriosFuente: string | null;
+  barriosFuentesOficiales: string[];
   nombresFuente: string | null;
   nota: string | null;
 }
@@ -52,7 +54,9 @@ interface IndiceRow {
   veredas_fuente?: string;
   barrios_fuente?: string | null;
   barrios_archivo?: string | null;
+  barrios_fuentes_oficiales?: string[] | null;
   comunas_fuente?: string | null;
+  comunas_origen?: string | null;
   comunas_archivo?: string | null;
   barrios_nombres_archivo?: string | null;
   barrios_nombres_fuente?: string | null;
@@ -60,6 +64,7 @@ interface IndiceRow {
 
 interface NombreOficial {
   numero_indice?: string;
+  codigo?: string;
   nombre?: string;
   nombre_en_plano?: string;
   tipo_en_plano?: string;
@@ -84,8 +89,27 @@ export function claveNombre(raw: string) {
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLocaleLowerCase("es-CO")
-    .replace(/^(barrio|urbanizacion|urb|condominio|cond|sector)\.?\s+/u, "")
+    .replace(/^\d+\s+/u, "")
+    .replace(/^(barrio|barriio|urbanizacion|urb|condominio|cond|sector|ind)\.?\s+/u, "")
     .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function planoKey(raw: string) {
+  return raw
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("es-CO")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^\d+\s+/u, "");
+}
+
+function nucleoNombre(raw: string) {
+  return planoKey(raw)
+    .replace(/^(barrio|barriio|urbanizacion|urb|condominio|cond|sector|ind)\s+/u, "")
+    .replace(/\by\b/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -254,58 +278,82 @@ function anclaDeComuna(comunas: SubdivisionFeature[], veredas: SubdivisionFeatur
   return veredas.find((feature) => key.includes(claveNombre(feature.rawName)) || key.includes(claveNombre(feature.name))) ?? null;
 }
 
+function anclaMunicipio(veredas: SubdivisionFeature[], comunas: SubdivisionFeature[]) {
+  const base = comunas.length ? comunas : veredas;
+  if (!base.length) return null;
+  return {
+    lat: base.reduce((sum, feature) => sum + feature.lat, 0) / base.length,
+    lng: base.reduce((sum, feature) => sum + feature.lng, 0) / base.length,
+  };
+}
+
+function elegirGeometria(item: NombreOficial, candidatas: SubdivisionFeature[]) {
+  if (!candidatas.length) return null;
+  const pedida = item.geometria === "punto" ? "punto" : item.geometria === "poligono" ? "poligono" : null;
+  const delTipo = pedida ? candidatas.filter((feature) => feature.tipo === pedida) : candidatas;
+  const pool = delTipo.length ? delTipo : candidatas;
+  const comuna = item.comuna?.trim();
+  if (comuna) {
+    const misma = pool.filter((feature) => feature.comuna && claveNombre(feature.comuna) === claveNombre(comuna));
+    if (misma.length === 1) return misma[0];
+    if (misma.length > 1) return null;
+  }
+  return pool.length === 1 ? pool[0] : null;
+}
+
 function mezclarNombres(oficiales: NombreOficial[], geometrias: SubdivisionFeature[], comunas: SubdivisionFeature[], veredas: SubdivisionFeature[], fuenteLista: string) {
   const usados = new Set<string>();
-  const porPlano = new Map<string, SubdivisionFeature>();
-  const porNombre = new Map<string, SubdivisionFeature[]>();
-  const planoKey = (raw: string) => raw.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es-CO").replace(/[^a-z0-9]+/g, " ").trim();
-  for (const feature of geometrias) {
-    if (feature.nombrePot) porPlano.set(planoKey(feature.nombrePot), feature);
-    const key = claveNombre(feature.rawName);
-    porNombre.set(key, [...(porNombre.get(key) ?? []), feature]);
-  }
-  const barrios: SubdivisionFeature[] = [];
   const vinculados = new Map<number, SubdivisionFeature>();
-  oficiales.forEach((item, index) => {
-    const plano = item.nombre_en_plano ? planoKey(item.nombre_en_plano) : "";
-    const linked = plano ? porPlano.get(plano) : undefined;
-    if (linked && !usados.has(linked.id)) {
-      usados.add(linked.id);
-      vinculados.set(index, linked);
-    }
-  });
-  oficiales.forEach((item, index) => {
-    if (vinculados.has(index)) return;
-    const rawName = (item.nombre ?? "").trim();
-    const linked = (porNombre.get(claveNombre(rawName)) ?? []).find((feature) => !usados.has(feature.id));
-    if (!linked) return;
-    usados.add(linked.id);
-    vinculados.set(index, linked);
-  });
+  const libres = () => geometrias.filter((feature) => !usados.has(feature.id));
+  const tomar = (index: number, feature: SubdivisionFeature | null) => {
+    if (!feature || usados.has(feature.id) || vinculados.has(index)) return;
+    usados.add(feature.id);
+    vinculados.set(index, feature);
+  };
+  const orden = oficiales.map((_, index) => index).sort((a, b) => Number(Boolean(oficiales[b].geometria)) - Number(Boolean(oficiales[a].geometria)));
+
+  for (const index of orden) {
+    const item = oficiales[index];
+    const plano = planoKey(item.nombre_en_plano || item.nombre || "");
+    if (!plano) continue;
+    const porPot = libres().filter((feature) => feature.nombrePot && planoKey(feature.nombrePot) === plano);
+    tomar(index, elegirGeometria(item, porPot.length ? porPot : libres().filter((feature) => planoKey(feature.rawName) === plano)));
+  }
+  for (const index of orden) {
+    if (vinculados.has(index)) continue;
+    const item = oficiales[index];
+    const nucleo = nucleoNombre(item.nombre_en_plano || item.nombre || "");
+    if (!nucleo) continue;
+    tomar(index, elegirGeometria(item, libres().filter((feature) => nucleoNombre(feature.rawName) === nucleo || (feature.nombrePot ? nucleoNombre(feature.nombrePot) === nucleo : false))));
+  }
+
   const repetidos = new Map<string, number>();
   for (const item of oficiales) {
     const rawName = (item.nombre ?? "").trim();
     if (!rawName) continue;
-    const key = claveNombre(rawName);
+    const key = nucleoNombre(rawName);
     repetidos.set(key, (repetidos.get(key) ?? 0) + 1);
   }
+  const municipio = anclaMunicipio(veredas, comunas);
+  const barrios: SubdivisionFeature[] = [];
   oficiales.forEach((item, index) => {
     const rawName = (item.nombre ?? "").trim();
     if (!rawName) return;
     const usable = vinculados.get(index) ?? null;
     const comuna = item.comuna?.trim() || usable?.comuna || null;
-    const ancla = usable ?? anclaDeComuna(comunas, veredas, comuna);
+    const ancla = usable ?? anclaDeComuna(comunas, veredas, comuna) ?? municipio;
     const visible = nombreVisible(rawName);
     const tipoPlano = item.tipo_en_plano?.trim();
-    const name = (repetidos.get(claveNombre(rawName)) ?? 0) > 1 && tipoPlano
+    const name = (repetidos.get(nucleoNombre(rawName)) ?? 0) > 1 && tipoPlano
       ? `${visible} (${tipoPlano})`
       : visible;
+    const codigo = item.numero_indice ?? item.codigo ?? null;
     barrios.push({
-      id: `barrio-nombre-${item.numero_indice ?? index}`,
+      id: `barrio-nombre-${index}-${codigo ?? "s"}`,
       kind: "barrio",
       name,
       rawName,
-      codigo: item.numero_indice ?? null,
+      codigo,
       categoria: item.tipo_en_plano ?? usable?.categoria ?? "barrio",
       tipo: usable ? usable.tipo : "sin_geometria",
       fuente: usable ? `${fuenteLista}. Geometría: ${usable.fuente}` : fuenteLista,
@@ -316,7 +364,7 @@ function mezclarNombres(oficiales: NombreOficial[], geometrias: SubdivisionFeatu
       polygons: usable?.polygons ?? [],
       point: usable?.point ?? null,
       comuna,
-      comunaTipo: usable?.comunaTipo ?? ancla?.comunaTipo ?? (comuna?.toLocaleLowerCase("es-CO").includes("localidad") ? "localidad" : "comuna"),
+      comunaTipo: comuna ? (usable?.comunaTipo ?? (comuna.toLocaleLowerCase("es-CO").includes("localidad") ? "localidad" : "comuna")) : null,
       nombrePot: item.nombre_en_plano ?? null,
     });
   });
@@ -358,7 +406,9 @@ export function loadSubdivisiones(divipola: string) {
       barriosEstado: barrios.length ? "ok" : "sin_datos",
       veredasFuente: row?.veredas_fuente ?? "DANE, Nivel de referencia de veredas 2025",
       comunasFuente: comunas.length ? (row?.comunas_fuente ?? comunas[0]?.fuente ?? null) : null,
+      comunasOrigen: comunas.length ? (row?.comunas_origen ?? (comunas.some((feature) => /derivad/i.test(feature.fuente)) ? "derivada" : null)) : null,
       barriosFuente: geometrias.length ? (row?.barrios_fuente ?? geometrias[0]?.fuente ?? null) : null,
+      barriosFuentesOficiales: row?.barrios_fuentes_oficiales?.filter(Boolean) ?? [],
       nombresFuente,
       nota: divipola === "76147"
         ? "Guanábano es centro poblado 76147012, no una vereda. Las veredas del DANE 2025 son Cauca, Coloradas, La Grecia, Modin, Piedra de Moler y Zaragoza."
@@ -422,7 +472,9 @@ export function elegirLugar(state: import("../types").GameState, lugar: LugarEle
   const next = structuredClone(state);
   next.lugar = lugar;
   const detalle = lugar.tipo === "sin_geometria"
-    ? " No hay geometría publicada de ese barrio: queda ubicado en su comuna, sin un límite inventado."
+    ? (lugar.comuna
+      ? " No hay geometría publicada de ese barrio: queda ubicado en su comuna, sin un límite inventado."
+      : " No hay geometría publicada de ese barrio: queda ubicado en el municipio, sin un límite inventado.")
     : "";
   next.log.unshift(`El despacho queda en ${etiquetaLugar(lugar)}. Fuente: ${lugar.fuente}.${detalle}`);
   if (next.pueblo?.voice) {
@@ -451,13 +503,22 @@ export function decidirEnLugar(state: import("../types").GameState, pick: "escuc
 
 export function atribucionSubdivision(pack: SubdivisionPack) {
   const parts = [`Veredas: ${pack.veredasFuente}.`];
-  if (pack.comunasFuente) {
-    const osm = /openstreetmap|odbl/i.test(pack.comunasFuente);
-    parts.push(osm ? "Comunas: © colaboradores de OpenStreetMap, ODbL." : `Comunas: ${pack.comunasFuente}.`);
+  if (pack.comunasFuente || pack.comunasOrigen === "derivada") {
+    const derivada = pack.comunasOrigen === "derivada" || /derivad/i.test(pack.comunasFuente ?? "");
+    const osm = /openstreetmap|odbl/i.test(pack.comunasFuente ?? "");
+    if (derivada) {
+      parts.push("Comunas: derivadas de la unión de los barrios de barrios_deval (IDE del Valle). No son un límite oficial publicado como capa propia.");
+    } else if (osm) {
+      parts.push("Comunas: © colaboradores de OpenStreetMap, ODbL.");
+    } else if (pack.comunasFuente) {
+      parts.push(`Comunas: ${pack.comunasFuente}.`);
+    }
   }
   if (pack.barriosFuente) {
-    const osm = /openstreetmap|odbl/i.test(pack.barriosFuente);
-    parts.push(osm ? "Barrios: © colaboradores de OpenStreetMap, ODbL." : `Barrios: ${pack.barriosFuente}.`);
+    const osm = /openstreetmap|odbl/i.test(`${pack.barriosFuente} ${pack.barrios.map((feature) => feature.fuente).join(" ")}`);
+    if (pack.barriosFuentesOficiales.length) parts.push(`Barrios: ${pack.barriosFuentesOficiales.join("; ")}.`);
+    else if (!osm) parts.push(`Barrios: ${pack.barriosFuente}.`);
+    if (osm) parts.push("Barrios de OpenStreetMap: © colaboradores de OpenStreetMap, ODbL.");
   } else if (!pack.nombresFuente) {
     parts.push("Barrios: sin datos en las fuentes cargadas.");
   }

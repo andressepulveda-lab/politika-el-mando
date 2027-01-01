@@ -336,8 +336,13 @@ export function MuniSubdivMap({
     const anchor = feature.tipo === "sin_geometria"
       ? pack.comunas.find((item) => item.rawName === feature.comuna || item.name === feature.comuna)
         ?? pack.veredas.find((item) => (feature.comuna ?? "").toLocaleLowerCase("es-CO").includes(item.name.toLocaleLowerCase("es-CO")))
-        ?? feature
+        ?? null
       : feature;
+    if (feature.tipo === "sin_geometria" && !anchor) {
+      view.current = { k: 1, x: 0, y: 0 };
+      drawRef.current();
+      return;
+    }
     const zoom = feature.tipo === "sin_geometria" || feature.kind === "comuna" ? 2.15 : feature.tipo === "punto" ? 3.4 : 2.6;
     view.current = { k: zoom, x: 0, y: 0 };
     const outline = rings.length
@@ -345,7 +350,7 @@ export function MuniSubdivMap({
       : null;
     if (outline) {
       const projection = geoMercator().fitExtent([[18, 18], [wrap.clientWidth - 18, wrap.clientHeight - 36]], outline as never);
-      const at = projection([anchor.lng, anchor.lat]);
+      const at = anchor ? projection([anchor.lng, anchor.lat]) : null;
       if (at) {
         view.current.x = wrap.clientWidth / 2 - at[0] * view.current.k;
         view.current.y = wrap.clientHeight / 2 - at[1] * view.current.k;
@@ -391,13 +396,18 @@ export function MuniSubdivMap({
           sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>.
         </p>
       )}
+      {pack && pack.barrios.length > 0 && pack.barrios.every((feature) => feature.tipo === "sin_geometria") && (
+        <p className="muni-subdiv-note" data-testid="barrios-solo-nombres">
+          La lista oficial trae nombres de barrios y no trae geometría. No se dibuja un límite.
+        </p>
+      )}
       {pack?.nota && <p className="muni-subdiv-note" data-testid="nota-subdivision">{pack.nota}</p>}
       {selected && (
         <p className="muni-subdiv-note" data-testid="lugar-elegido">
           {selected.kind === "vereda" ? "Vereda" : selected.kind === "comuna" ? (selected.comunaTipo === "localidad" ? "Localidad" : selected.comunaTipo === "corregimiento" ? "Corregimiento" : "Comuna") : "Barrio"} {selected.name}
           {selected.kind === "barrio" && selected.comuna ? ` · ${selected.comuna}` : ""}
           {selected.tipo === "punto" ? " · punto, sin polígono" : ""}
-          {selected.tipo === "sin_geometria" ? " · sin geometría publicada; ubicado en su comuna, sin límite inventado" : ""}
+          {selected.tipo === "sin_geometria" ? (selected.comuna ? " · sin geometría publicada; ubicado en su comuna, sin límite inventado" : " · sin geometría publicada; ubicado en el municipio, sin límite inventado") : ""}
           {" · "}{selected.fuente}
         </p>
       )}

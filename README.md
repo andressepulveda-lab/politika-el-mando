@@ -52,8 +52,10 @@ El código de este repositorio está bajo licencia MIT. Los datos, mapas, fotos 
 | [UNGRD, emergencias 2019-2025](https://www.datos.gov.co/) | Crisis naturales documentadas | Datos abiertos, con atribución |
 | [DANE, nivel de referencia de veredas 2025](https://portalgis.dane.gov.co/) | Veredas y demás polígonos rurales del municipio | Datos abiertos del DANE, con atribución |
 | Alcaldías y catastros de Bogotá, Medellín, Cali, Barranquilla, Bucaramanga, Pereira, Manizales, Cartagena y Armenia | Barrios, comunas y localidades oficiales de esas ciudades | Datos abiertos de cada entidad, con atribución |
+| Gobernación del Valle del Cauca, IDE del Valle | Polígonos de barrios y comunas de Cartago, y barrios de otros municipios del Valle | Datos publicados por la IDE, con atribución |
 | Alcaldía de Cartago, POT 2013, plano 13 | Lista oficial de 213 barrios, urbanizaciones, condominios y sectores, con su comuna | Documento público de la alcaldía, con atribución |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Barrios de los demás municipios, y comunas donde no hubo capa oficial | [ODbL](https://opendatacommons.org/licenses/odbl/). © colaboradores de OpenStreetMap |
+| Gobernación de Antioquia, Catastro Antioquia | Listas oficiales de nombres de barrios, sin geometría | Tabla publicada, con atribución. No se inventa un polígono |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Barrios donde no hubo capa oficial, y comunas donde no hubo capa oficial ni derivada | [ODbL](https://opendatacommons.org/licenses/odbl/). © colaboradores de OpenStreetMap |
 | Overture Maps, divisions | Barrios cuyo nombre no estaba ya en el municipio | Según la fuente de cada elemento; en su mayoría OSM, ODbL |
 | Wikidata | Puntos de barrio con coordenadas | CC0 |
 | [geoBoundaries](https://www.geoboundaries.org/), fuente IGAC/DANE | Límites ADM1 y ADM2 | CC BY 4.0 |
@@ -64,7 +66,7 @@ El código de este repositorio está bajo licencia MIT. Los datos, mapas, fotos 
 
 Atribución de OpenStreetMap: los mapas de ciudad y los barrios que no tienen capa oficial usan datos © colaboradores de OpenStreetMap, disponibles bajo la Open Database License.
 
-Atribución de veredas: DANE, Nivel de referencia de veredas 2025. Los barrios y las comunas oficiales citan a la alcaldía o al catastro de cada ciudad en el mapa. Las comunas de Cartago y de otras ciudades sin capa oficial descargada citan OpenStreetMap, ODbL. Si un municipio no tiene barrios en esas fuentes, el mapa dice «sin datos de barrios» y no dibuja un límite inventado. En Cartago, la lista del POT 2013 nombra 213 barrios; los que no tienen geometría se ubican en su comuna y no reciben un polígono inventado. Guanábano, en Cartago, es centro poblado 76147012 y no se muestra como vereda.
+Atribución de veredas: DANE, Nivel de referencia de veredas 2025. Los barrios y las comunas oficiales citan a la alcaldía, al catastro o a la IDE del Valle en el mapa. Las comunas de Palmira, Tuluá y Buga se marcan como derivadas de la unión de los barrios de barrios_deval: no son un límite oficial publicado como capa propia. Las comunas de otras ciudades sin capa oficial descargada citan OpenStreetMap, ODbL. Si un municipio no tiene barrios en esas fuentes, el mapa dice «sin datos de barrios» y no dibuja un límite inventado. En Cartago hay 8 comunas oficiales y 201 polígonos de barrios de la IDE del Valle; la lista del POT 2013 nombra 213 barrios, y los que no tienen geometría propia se ubican en su comuna. Las listas de Catastro Antioquia aportan nombres sin geometría: el barrio queda en el municipio y no recibe un polígono inventado. Guanábano, en Cartago, es centro poblado 76147012 y no se muestra como vereda.
 
 Atribución de Commons: los hitos pintados citan la foto de referencia, el autor y la licencia en `src/game/cityLandmarks.ts` y en `public/sprites/hitos/manifest.json`. El sprite es un dibujo a partir de esa referencia, no un calco de la foto.
 

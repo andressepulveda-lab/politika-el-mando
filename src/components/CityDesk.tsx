@@ -689,7 +689,7 @@ export function CityDesk({
           {pack?.barriosEstado === "sin_datos" && (
             <span data-testid="sin-datos-barrios-panel">sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>. No se inventó un polígono.</span>
           )}
-          {pack && pack.barrios.length > 0 && <span>Busca un barrio de este municipio. {pack.nombresFuente ? `La lista oficial trae ${pack.barrios.filter((feature) => feature.id.startsWith("barrio-nombre-")).length} nombres. ` : ""}Si hay polígono o punto, sale de la fuente cargada. Si el barrio no tiene geometría, se ubica en su comuna y no se dibuja un límite.</span>}
+          {pack && pack.barrios.length > 0 && <span>Busca un barrio de este municipio. {pack.nombresFuente ? `La lista oficial trae ${pack.barrios.filter((feature) => feature.id.startsWith("barrio-nombre-")).length} nombres. ` : ""}Si hay polígono o punto, sale de la fuente cargada. Si el barrio no tiene geometría, se ubica en su comuna cuando la lista la trae, o en el municipio, y no se dibuja un límite.</span>}
           {pack && pack.barrios.length > 0 && (
             <>
               <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio" />
@@ -731,7 +731,7 @@ export function CityDesk({
       {lugar && !subdivOpen && (
         <aside className="rural-panel lugar-activo" data-testid="lugar-activo">
           <strong>{etiquetaLugar(lugar)}</strong>
-          <span className="fine">{lugar.fuente}{lugar.tipo === "sin_geometria" ? " · sin geometría publicada; ubicado en su comuna" : ""}</span>
+          <span className="fine">{lugar.fuente}{lugar.tipo === "sin_geometria" ? (lugar.comuna ? " · sin geometría publicada; ubicado en su comuna" : " · sin geometría publicada; ubicado en el municipio") : ""}</span>
           {!readOnly && onGame && (
             <div className="choice-row wrap">
               <button type="button" data-testid="lugar-decision" onClick={() => onGame(decidirEnLugar(elegirLugar(game, lugar), "escuchar"))}>Decidir aquí</button>

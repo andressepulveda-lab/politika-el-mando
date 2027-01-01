@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 
 const target = "public/data/subdivisiones";
 const store = "/cursor/stores/store-5b664994-cf69-4065-b535-afad6c773813/politika-subdivisiones";
@@ -16,6 +16,7 @@ if (!source) {
 }
 
 if (source !== target) {
+  rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
   cpSync(source, target, { recursive: true });
 }

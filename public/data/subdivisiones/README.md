@@ -104,3 +104,92 @@ Cobertura sobre los 1.104 municipios del juego:
 - Cada barrio con geometría quedó asignado a su comuna o localidad cuando cae dentro de una (campo `comuna`). En Cartago, la lista de nombres trae la comuna del plano.
 
 `indice.json` ahora incluye, por municipio: barrios por fuente, barrios con comuna, nombres oficiales (Cartago) y comunas (número, tipos, origen, fuente y archivo).
+
+
+## Actualización 1 de enero de 2027, 12:00: IDE departamentales, geoportales y listas oficiales de nombres
+
+### Fuentes nuevas
+
+- **IDE del Valle del Cauca (Gobernación, ORGOT)**, https://infraestructura.valledelcauca.gov.co/server/rest/services:
+  - Cartago: `CARTAGO_1/MapServer/23` Barrios, **213 polígonos** (los del plano 13 del POT), y `CARTAGO_1/MapServer/27` Comunas, 8 comunas. `CARTAGO_M_MIL1` y `Hosted/CARTAGO` tienen las mismas capas.
+  - Capas municipales de barrios: Buenaventura (`1_BUENAVENTURA/MapServer/19`, 101), Caicedonia (`CAICEDONIA_1/MapServer/63`, 36), Jamundí (`JAMUNDI_1/MapServer/17`, 167), Restrepo (`RESTREPO_1/MapServer/27`, 21) y Yumbo (`YUMBO_1/MapServer/21`, 35). Comunas: Buenaventura (12) y Yumbo (4).
+  - `Hosted/Policia_departamental/FeatureServer/0` (`barrios_deval`): 898 polígonos de barrios con su comuna, de 37 municipios del Valle (Palmira 115, Tuluá 80, Buga 47, Bugalagrande, Sevilla, Roldanillo, Zarzal, Alcalá, Andalucía, etc.) y de San José del Palmar (Chocó).
+- **Antioquia (Gobernación / Catastro Antioquia)**: la tabla `mBarriosVeredas_` (FeatureServer/8) trae 8.462 barrios y veredas de 125 municipios, con código y zona urbana o rural, pero **sin geometría**. Los registros urbanos se guardaron como listas de nombres.
+- **Capas de barrios publicadas en ArcGIS Online** (por alcaldías, curadurías, POT o Policía):
+  - Quindío: Policía Nacional, `SECTORES_Y_BARRIOS`, 958 polígonos de los 12 municipios.
+  - Cúcuta: `Capas_Cuuraduria_WFL1/28`, 9.043 polígonos disueltos por nombre de barrio (unos 390 barrios).
+  - Ibagué: POT, `U15__Barrios_WFL1/4`, 496, y comunas en la capa 9.
+  - Villavicencio: `Barrios`, 683.
+  - Popayán: Alcaldía, `Curaduria_2023_WFL1/2`, 450.
+  - Montería: `Comunas_Alfas_Barrios_Montería`, 237 barrios y 12 comunas.
+  - Santa Marta: POT, `A_BASE_U/2`, 285.
+  - Tunja: `barrios_tunja`, 161.
+  - Soacha: Alcaldía, `BARRIOS_SOACHA_2022`, 693.
+  - Fusagasugá: Gobernación de Cundinamarca, 144.
+  - Florencia: `CU_Barrios`, 246.
+  - Itagüí: 85. Sabaneta: 31 barrios. Marinilla: 35.
+  - Piedecuesta: 167. Floridablanca: 36. Riohacha: 99. Duitama: 62.
+  - `Barrio_col`: Chía, 216. También trae Bogotá, Medellín, Cali y Barranquilla, pero ahí mezclaba veredas, áreas de expansión y equipamientos, así que no se usó para esas cuatro.
+- **Descartadas o sin acceso**:
+  - Piden token: Sincelejo, Cúcuta (servicios de la Alcaldía), Palmira `Barrios_2017`, Nobsa, Carmen de Apicalá, Rionegro y Tunja (Alcaldía).
+  - No respondieron o dieron 403: CVC, CARDER, Corpocaldas, CRQ y el geoportal de Catastro Antioquia.
+  - No sirven como barrios: Cundinamarca `SECTOR_URBANO_BARRIO_CUND` (sectores catastrales sin nombre) y Palmira `Barrios_Palmira` (solo rótulos de texto).
+  - Sin capa de barrios encontrada: Neiva, Pasto, Sincelejo, Valledupar, Santa Rosa de Cabal, Dosquebradas (ya tenía polígonos de OSM), Risaralda y Caldas.
+
+### Cómo se integró
+
+- Si la fuente oficial tiene más polígonos que los que ya había, pasa a ser la base del municipio. Se conservan los barrios anteriores (de OSM, Overture o Wikidata) cuyo nombre no está en la fuente nueva y que, si son polígonos, no caen dentro de uno nuevo.
+- Los polígonos con el mismo nombre se unen en un solo elemento (`partes_unidas`).
+- Se quitaron 53 polígonos que no son barrios: colegios, hospitales, terminales, zonas industriales o francas y equipamientos.
+- En Armenia no se usó la capa de la Policía porque ya tenía la capa oficial de la Alcaldía y la de la Policía mezcla conjuntos y equipamientos.
+
+### Cobertura
+
+| | Antes | Después |
+|---|---|---|
+| Municipios con barrios con geometría | 341 | 366 |
+| Municipios con al menos un polígono de barrio | 142 | 182 |
+| Municipios solo con puntos | 199 | 184 |
+| Municipios solo con lista oficial de nombres | 0 | 79 |
+| Municipios sin ningún dato de barrios | 763 | 659 |
+| Barrios con geometría | 10.010 | 14.293 |
+| Polígonos / puntos | 5.309 / 4.701 | 10.588 / 3.705 |
+| Municipios con comunas | 27 | 32 |
+| Listas oficiales de nombres (`barrios_nombres/`) | 1 | 125 |
+
+Por fuente, después: 8.873 oficiales, 4.993 de OSM, 410 de Overture y 17 de Wikidata.
+
+Por departamento:
+- Valle: 40 de 42 municipios con polígonos. Antes eran 14. Faltan La Cumbre y Vijes.
+- Quindío: 11 de 12 con polígonos. Antes eran 4. Pijao solo tiene puntos.
+- Antioquia: 19 con polígonos, 27 solo con puntos y 79 solo con lista oficial de nombres.
+- Risaralda: 3 con polígonos, sin cambios.
+- Caldas: 2 con polígonos, sin cambios.
+- Valle y Eje juntos: 56 de 95 con polígonos. Antes eran 23.
+
+Cartago: pasó de 49 barrios (7 polígonos y 42 puntos de OSM) a 212 (201 polígonos oficiales de la IDE del Valle y 11 puntos de OSM con nombres que no están en la capa oficial). De los 213 nombres del plano 13, 199 tienen geometría: 196 polígono y 3 punto. Tiene 8 comunas oficiales, antes 7 de OSM, y 211 de sus 212 barrios quedaron asignados a una comuna.
+
+Comunas nuevas o reemplazadas:
+- Oficiales: Cartago (8), Buenaventura (12), Yumbo (4), Montería (12, antes 9 de OSM) e Ibagué (13, fuente oficial en vez de OSM).
+- Derivadas: Palmira (7), Tuluá (9) y Buga (6). Se obtuvieron uniendo los barrios de `barrios_deval` según su atributo de comuna, así que no son un límite oficial publicado como capa propia.
+- Cúcuta: la capa de comunas de la curaduría no trae la comuna 6, así que se mantuvo la de OSM (10).
+
+`indice.json` tiene un campo nuevo, `barrios_cobertura`, con uno de estos valores: `poligonos`, `solo_puntos`, `solo_nombres_oficiales` o `sin_datos`. También tiene `barrios_fuentes_oficiales`.
+
+### Municipios con polígonos de barrio (182)
+
+05001 Medellín (275 pol.); 05045 Apartadó (1 pol.); 05120 Cáceres (22 pol.); 05129 Caldas (1 pol.); 05148 El Carmen de Viboral (14 pol.); 05212 Copacabana (1 pol.); 05266 Envigado (39 pol.); 05360 Itagüí (81 pol.); 05376 La Ceja (5 pol.); 05440 Marinilla (35 pol.); 05579 Puerto Berrío (1 pol.); 05591 Puerto Triunfo (1 pol.); 05615 Rionegro (2 pol.); 05628 Sabanalarga (2 pol.); 05631 Sabaneta (31 pol.); 05665 San Pedro de Urabá (3 pol.); 05670 San Roque (2 pol.); 05686 Santa Rosa de Osos (22 pol.); 05887 Yarumal (27 pol.); 08001 Barranquilla (203 pol.); 08078 Baranoa (12 pol.); 08296 Galapa (4 pol.); 08372 Juan de Acosta (1 pol.); 08433 Malambo (43 pol.); 08560 Ponedera (1 pol.); 08573 Puerto Colombia (9 pol.); 08758 Soledad (99 pol.); 08832 Tubará (1 pol.); 11001 Bogotá (1123 pol.); 13001 Cartagena de Indias (221 pol.); 13244 El Carmen de Bolívar (2 pol.); 13836 Turbaco (2 pol.); 15001 Tunja (159 pol.); 15051 Arcabuco (1 pol.); 15087 Belén (2 pol.); 15180 Chiscas (1 pol.); 15238 Duitama (71 pol.); 15276 Floresta (2 pol.); 15407 Villa de Leyva (2 pol.); 15425 Macanal (1 pol.); 15516 Paipa (1 pol.); 15533 Paya (1 pol.); 15693 Santa Rosa de Viterbo (1 pol.); 15720 Sativanorte (2 pol.); 15759 Sogamoso (1 pol.); 15798 Tenza (1 pol.); 17001 Manizales (115 pol.); 17088 Belalcázar (2 pol.); 18001 Florencia (239 pol.); 19001 Popayán (387 pol.); 19137 Caldono (6 pol.); 19256 El Tambo (15 pol.); 19318 Guapí (20 pol.); 19392 La Sierra (9 pol.); 19455 Miranda (5 pol.); 19513 Padilla (5 pol.); 19517 Páez (11 pol.); 19532 Patía (21 pol.); 19533 Piamonte (4 pol.); 19573 Q1256377 (34 pol.); 19698 Santander de Quilichao (42 pol.); 19845 Villa Rica (13 pol.); 20001 Valledupar (4 pol.); 20250 El Paso (1 pol.); 20517 Pailitas (1 pol.); 20570 Pueblo Bello (2 pol.); 23001 Montería (228 pol.); 23807 Tierralta (1 pol.); 25175 Chía (209 pol.); 25214 Q579820 (1 pol.); 25260 El Rosal (1 pol.); 25269 Facatativá (1 pol.); 25290 Fusagasugá (144 pol.); 25297 Gachetá (1 pol.); 25307 Girardot (57 pol.); 25377 La Calera (12 pol.); 25430 Madrid (4 pol.); 25473 Mosquera (1 pol.); 25740 Sibaté (17 pol.); 25754 Soacha (642 pol.); 25817 Tocancipá (1 pol.); 25845 Une (2 pol.); 25898 Zipacón (1 pol.); 27495 Nuquí (2 pol.); 27660 San José del Palmar (6 pol.); 41319 Guadalupe (1 pol.); 41359 Isnos (2 pol.); 41378 La Argentina (1 pol.); 41551 Pitalito (120 pol.); 44001 Riohacha (95 pol.); 44847 Uribia (1 pol.); 47001 Santa Marta (273 pol.); 47245 El Banco (1 pol.); 47798 Tenerife (1 pol.); 50001 Villavicencio (536 pol.); 50568 Puerto Gaitán (1 pol.); 52001 Pasto (176 pol.); 52083 Belén (4 pol.); 52260 El Tambo (1 pol.); 52356 Ipiales (3 pol.); 52838 Túquerres (1 pol.); 54001 Q216847 (386 pol.); 54673 San Cayetano (1 pol.); 54874 Villa del Rosario (1 pol.); 63001 Armenia (498 pol.); 63111 Buenavista (10 pol.); 63130 Calarcá (109 pol.); 63190 Circasia (44 pol.); 63212 Córdoba (17 pol.); 63272 Filandia (21 pol.); 63302 Génova (13 pol.); 63401 La Tebaida (63 pol.); 63470 Montenegro (49 pol.); 63594 Quimbaya (54 pol.); 63690 Salento (8 pol.); 66001 Pereira (538 pol.); 66170 Dosquebradas (130 pol.); 66682 Santa Rosa de Cabal (1 pol.); 68001 Bucaramanga (217 pol.); 68079 Barichara (1 pol.); 68190 Cimitarra (25 pol.); 68229 Curití (1 pol.); 68235 El Carmen de Chucurí (1 pol.); 68276 Floridablanca (36 pol.); 68370 Jordán (1 pol.); 68418 Los Santos (1 pol.); 68547 Piedecuesta (161 pol.); 68689 San Vicente de Chucurí (2 pol.); 68861 Vélez (27 pol.); 70215 Corozal (19 pol.); 70418 Los Palmitos (3 pol.); 70473 Morroa (21 pol.); 70713 San Onofre (5 pol.); 73001 Ibagué (441 pol.); 73449 Melgar (1 pol.); 73675 San Antonio (1 pol.); 76001 Cali (409 pol.); 76020 Alcalá (12 pol.); 76036 Andalucía (15 pol.); 76041 Ansermanuevo (11 pol.); 76054 Argelia (7 pol.); 76100 Bolívar (13 pol.); 76109 Buenaventura (109 pol.); 76111 Buga (45 pol.); 76113 Bugalagrande (11 pol.); 76122 Caicedonia (36 pol.); 76126 Calima (9 pol.); 76130 Candelaria (37 pol.); 76147 Cartago (201 pol.); 76233 Dagua (20 pol.); 76243 El Águila (3 pol.); 76246 El Cairo (7 pol.); 76248 El Cerrito (20 pol.); 76250 El Dovio (18 pol.); 76275 Florida (14 pol.); 76306 Ginebra (19 pol.); 76318 Guacarí (13 pol.); 76364 Jamundí (165 pol.); 76400 La Unión (16 pol.); 76403 La Victoria (6 pol.); 76497 Obando (12 pol.); 76520 Palmira (115 pol.); 76563 Pradera (9 pol.); 76606 Restrepo (20 pol.); 76616 Riofrío (12 pol.); 76622 Roldanillo (25 pol.); 76670 San Pedro (8 pol.); 76736 Sevilla (40 pol.); 76823 Toro (7 pol.); 76828 Trujillo (18 pol.); 76834 Tuluá (78 pol.); 76845 Ulloa (17 pol.); 76863 Versalles (8 pol.); 76890 Yotoco (5 pol.); 76892 Yumbo (35 pol.); 76895 Zarzal (21 pol.); 85001 Yopal (3 pol.); 85139 Maní (1 pol.); 85410 Tauramena (1 pol.); 85440 Villanueva (1 pol.); 86573 Puerto Leguízamo (11 pol.); 95001 San José del Guaviare (2 pol.)
+
+### Municipios solo con lista oficial de nombres (79, todos de Antioquia)
+
+05002 Abejorral; 05021 Alejandría; 05030 Amagá; 05031 Amalfi; 05034 Andes; 05036 Angelópolis; 05038 Angostura; 05042 Santa Fe de Antioquia; 05044 Anzá; 05051 Arboletes; 05055 Argelia; 05059 Armenia; 05086 Belmira; 05091 Betania; 05093 Betulia; 05101 Ciudad Bolívar; 05107 Briceño; 05113 Buriticá; 05125 Caicedo; 05138 Cañasgordas; 05142 Caracolí; 05145 Caramanta; 05147 Carepa; 05150 Carolina del Príncipe; 05190 Cisneros; 05206 Concepción; 05209 Concordia; 05234 Dabeiba; 05240 Ebéjico; 05264 Entrerríos; 05282 Fredonia; 05284 Frontino; 05306 Giraldo; 05308 Girardota; 05315 Guadalupe; 05318 Guarne; 05321 Guatapé; 05347 Heliconia; 05353 Hispania; 05361 Ituango; 05364 Jardín; 05380 La Estrella; 05390 La Pintada; 05400 La Unión; 05425 Maceo; 05467 Montebello; 05475 Murindó; 05480 Mutatá; 05483 Nariño; 05490 Necoclí; 05501 Olaya; 05541 El Peñol; 05543 Peque; 05576 Pueblorrico; 05585 Puerto Nare; 05652 San Francisco; 05658 San José de la Montaña; 05659 San Juan de Urabá; 05660 San Luis; 05664 San Pedro de los Milagros; 05667 San Rafael; 05674 San Vicente Ferrer; 05679 Santa Bárbara; 05690 Santo Domingo; 05697 El Santuario; 05736 Segovia; 05756 Sonsón; 05761 Sopetrán; 05789 Támesis; 05809 Titiribí; 05819 Toledo; 05854 Valdivia; 05856 Valparaíso; 05858 Vegachí; 05861 Venecia; 05873 Vigía del Fuerte; 05885 Yalí; 05893 Yondó; 05895 Zaragoza
+
+### Municipios solo con puntos (184)
+
+05004 Abriaquí; 05040 Anorí; 05079 Barbosa; 05088 Bello; 05134 Campamento; 05154 Caucasia; 05172 Chigorodó; 05197 Cocorná; 05237 Donmatías; 05250 El Bagre; 05310 Gómez Plata; 05313 Granada; 05368 Jericó; 05411 Liborina; 05495 Nechí; 05604 Remedios; 05607 El Retiro; 05642 Salgar; 05647 San Andrés de Cuerquia; 05649 San Carlos; 05656 San Jerónimo; 05790 Tarazá; 05792 Tarso; 05837 Turbo; 05842 Uramita; 05847 Urrao; 05890 Yolombó; 08141 Candelaria; 08558 Polonuevo; 08634 Sabanagrande; 08685 Santo Tomás; 13052 Arjona; 13248 El Guamo; 13468 Santa Cruz de Mompós; 13654 San Jacinto; 13673 Santa Catalina; 15022 Almeida; 15176 Chiquinquirá; 15223 Cubará; 15572 Puerto Boyacá; 15673 San Mateo; 15740 Siachoque; 15753 Soatá; 15757 Socha; 17174 Chinchiná; 17380 La Dorada; 17614 Riosucio; 17616 Risaralda; 17653 Salamina; 17873 Villamaría; 19050 Argelia; 19075 Balboa; 19100 Bolívar; 19110 Buenos Aires; 19142 Caloto; 19300 Guachené; 19418 López de Micay; 19780 Suárez; 19807 Timbío; 19809 Timbiquí; 19824 Totoró; 20013 Agustín Codazzi; 23162 Cereté; 23466 Montelíbano; 23555 Planeta Rica; 25001 Agua de Dios; 25099 Bojacá; 25126 Cajicá; 25151 Cáqueza; 25168 Chaguaní; 25181 Choachí; 25183 Chocontá; 25200 Cogua; 25286 Funza; 25295 Gachancipá; 25312 Granada; 25320 Guaduas; 25386 La Mesa; 25402 La Vega; 25486 Nemocón; 25488 Nilo; 25530 Paratebueno; 25535 Pasca; 25572 Puerto Salgar; 25743 Silvania; 25745 Simijaca; 25758 Sopó; 25772 Suesca; 25785 Tabio; 25793 Tausa; 25797 Tena; 25799 Tenjo; 25839 Ubalá; 25843 Ubaté; 25873 Villapinzón; 25875 Villeta; 25899 Zipaquirá; 27001 Quibdó; 41001 Neiva; 41016 Aipe; 41020 Algeciras; 41524 Palermo; 41791 Tarqui; 44035 Albania; 44430 Maicao; 44874 Villanueva; 47058 Ariguaní; 47745 Sitionuevo; 47980 Zona Bananera; 50006 Acacías; 50573 Puerto López; 50577 Puerto Lleras; 52573 Puerres; 52835 Tumaco; 54377 Labateca; 54385 La Esperanza; 54405 Los Patios; 54498 Ocaña; 54518 Pamplona; 63548 Pijao; 66383 La Celia; 66440 Marsella; 68081 Barrancabermeja; 68132 California; 68307 Girón; 68377 La Belleza; 68406 Lebrija; 68432 Málaga; 68524 Palmas del Socorro; 68533 Páramo; 68575 Puerto Wilches; 68705 Santa Bárbara; 68755 Socorro; 68770 Suaita; 68820 Tona; 68855 Valle de San José; 70001 Sincelejo; 70235 Galeras; 70400 La Unión; 70670 Sampués; 70702 San Juan de Betulia; 70820 Tolú; 73030 Ambalema; 73043 Anzoátegui; 73055 Armero; 73067 Ataco; 73124 Cajamarca; 73148 Carmen de Apicalá; 73152 Casabianca; 73168 Chaparral; 73200 Coello; 73217 Coyaima; 73226 Cunday; 73268 El Espinal; 73270 Falan; 73283 Fresno; 73319 Guamo; 73347 Herveo; 73349 Honda; 73408 Lérida; 73411 Líbano; 73443 Mariquita; 73461 Murillo; 73504 Ortega; 73520 Palocabildo; 73555 Planadas; 73563 Prado; 73585 Purificación; 73624 Rovira; 73678 San Luis; 73686 Santa Isabel; 73770 Suárez; 73854 Valle de San Juan; 73861 Venadillo; 73870 Villahermosa; 73873 Villarrica; 81001 Arauca; 81065 Arauquita; 85010 Aguazul; 85162 Monterrey; 88001 San Andrés; 91001 Leticia; 91540 Puerto Nariño; 97001 Mitú
+
+### Pendiente
+
+- Capitales sin polígonos de barrio: Neiva (113 puntos), Sincelejo (185 puntos), Quibdó, Arauca, San Andrés, Leticia y Mitú (solo puntos), y Mocoa, Inírida y Puerto Carreño (sin datos). Valledupar tiene solo 4 polígonos y Yopal 3.
+- Risaralda (CARDER) y Caldas (Corpocaldas): sus servidores no respondieron. Faltan listas oficiales de nombres para esos departamentos y para el resto del país fuera de Antioquia.
+- Santa Rosa de Cabal tiene solo 1 polígono.
