@@ -51,6 +51,12 @@ function isCapital(id: string) {
   return id.endsWith("001");
 }
 
+function labelRank(id: string, selected: boolean, population: number) {
+  if (selected) return 1_000_000_000 + population;
+  if (isCapital(id)) return 100_000_000 + population;
+  return population;
+}
+
 function deptName(id: string, name: string) {
   if (id === "11") return "Bogotá D.C.";
   if (id === "88") return "San Andrés";
@@ -163,6 +169,7 @@ export function TownMosaic({
   nation,
   vista = "municipios",
   seed = 1,
+  population,
   onSelect,
   onVista,
 }: {
@@ -171,6 +178,7 @@ export function TownMosaic({
   nation: boolean;
   vista?: MapVista;
   seed?: number;
+  population?: Record<string, number>;
   onSelect: (id: string) => void;
   onVista?: (vista: MapVista) => void;
 }) {
@@ -671,18 +679,20 @@ export function TownMosaic({
           .filter(([id]) => {
             if (selected === id || offerId.current === id || isCapital(id) || deptScope) return true;
             return zoom >= 1.55;
-          })
-          .sort(([a], [b]) => Number(isCapital(b)) - Number(isCapital(a)));
+          });
         const townFont = deptScope
-          ? Math.max(8, Math.min(13, (towns.length > 80 ? 8 : towns.length > 28 ? 9 : 11) + Math.max(0, zoom - 1) * 0.4))
+          ? Math.round(Math.max(8, Math.min(13, 8 + Math.max(0, zoom - 1) * 1.3)))
           : font;
         const townSize = deptScope
           ? Math.max(7, Math.min(22, (towns.length > 80 ? 8 : towns.length > 28 ? 11 : 14) * Math.pow(Math.max(1, zoom), 0.35)))
           : size;
         const markerIds: string[] = [];
         const labelIds: string[] = [];
+        const labelBoxes: { id: string; x: number; y: number; w: number; h: number }[] = [];
+        const anchors = new Map<string, { px: number; py: number; scale: number; label: string; forced: boolean }>();
         let own = 0;
         let generic = 0;
+        let onScreenTowns = 0;
         for (const [id, map] of towns) {
           const [x, y] = project.xy(map.lng, map.lat);
           const px = x * sx;
@@ -690,6 +700,7 @@ export function TownMosaic({
           const screenX = px + view.current.x;
           const screenY = py + view.current.y;
           if (screenX < -40 || screenY < -40 || screenX > rect.width + 40 || screenY > rect.height + 40) continue;
+          onScreenTowns += 1;
           const forced = selected === id || offerId.current === id;
           const hideSprite = mpp < 55 && urbanRef.current.has(id) && zoom > 4;
           let scale = forced ? townSize * 1.2 : townSize;
@@ -706,67 +717,158 @@ export function TownMosaic({
                 }
               }
             }
-            if (!fits && !deptScope && !forced && !isCapital(id)) continue;
             if (!fits) scale = Math.max(6, townSize * 0.4);
             sprite = { x: px - scale * 0.5, y: py - scale * 0.92, w: scale, h: scale };
             placed.push(sprite);
             if (drawTownIcon(id, px, py, scale)) own += 1;
             else generic += 1;
-            hits.push({ id, x: screenX, y: screenY - scale * 0.35, r: Math.max(11, scale * 0.7) });
+            hits.push({ id, x: screenX, y: screenY - scale * 0.35, r: Math.max(12, scale * 0.7) });
             markerIds.push(id);
           } else {
             hits.push({ id, x: screenX, y: screenY, r: 14 });
             markerIds.push(id);
           }
-
-          const label = names.get(id) ?? map.nombre ?? id;
+          anchors.set(id, { px, py, scale, label: names.get(id) ?? map.nombre ?? id, forced });
+        }
+        const ranked = [...anchors.keys()].sort((a, b) => {
+          const popA = population?.[a] ?? 0;
+          const popB = population?.[b] ?? 0;
+          return labelRank(b, anchors.get(b)?.forced ?? false, popB) - labelRank(a, anchors.get(a)?.forced ?? false, popA);
+        });
+        const onCanvas = (box: Box) => {
+          const left = box.x + view.current.x;
+          const top = box.y + view.current.y;
+          return left >= 2 && top >= 2 && left + box.w <= rect.width - 2 && top + box.h <= rect.height - 2;
+        };
+        const labelPlaced: Box[] = [];
+        const labelPad = zoom < 1.05 ? 5 : zoom < 1.8 ? 4 : 2;
+        const findLabelSpot = (anchor: { px: number; py: number; scale: number; label: string }, avoidSprites: boolean) => {
           const fonts = [townFont, townFont - 1, 8].filter((value, index, all) => value >= 8 && all.indexOf(value) === index);
-          let labelBox: Box | null = null;
-          let usedFont = townFont;
           for (const nextFont of fonts) {
-            ctx.font = `${nextFont}px IBM Plex Sans, sans-serif`;
-            const tw = ctx.measureText(label).width;
-            const baseY = py - scale - nextFont - 5;
+            ctx.font = `${Math.round(nextFont)}px IBM Plex Sans, sans-serif`;
+            const tw = ctx.measureText(anchor.label).width;
+            const baseY = anchor.py - anchor.scale - nextFont - 5;
             const spots: [number, number][] = [
               [0, 0],
               [0, -nextFont - 3],
-              [0, nextFont + 5],
-              [-(tw * 0.35), 0],
-              [tw * 0.35, 0],
+              [0, nextFont + 6],
+              [-(tw * 0.42), 0],
+              [tw * 0.42, 0],
               [0, -2 * nextFont - 6],
-              [0, 2 * nextFont + 8],
+              [-(tw * 0.42), -nextFont - 3],
+              [tw * 0.42, -nextFont - 3],
+              [0, 2 * nextFont + 10],
+              [-(tw * 0.7), nextFont + 4],
+              [tw * 0.7, nextFont + 4],
+              [-(tw * 0.7), -2 * nextFont - 4],
+              [tw * 0.7, -2 * nextFont - 4],
             ];
             for (const [dx, dy] of spots) {
-              const candidate: Box = { x: px - tw / 2 - 3 + dx, y: baseY + dy, w: tw + 6, h: nextFont + 3 };
-              if (forced || !placed.some((box) => overlaps(candidate, box, 1))) {
-                labelBox = candidate;
-                usedFont = nextFont;
-                break;
-              }
+              const candidate: Box = { x: anchor.px - tw / 2 - 3 + dx, y: baseY + dy, w: tw + 6, h: nextFont + 3 };
+              if (!onCanvas(candidate)) continue;
+              if (labelPlaced.some((box) => overlaps(candidate, box, labelPad))) continue;
+              if (avoidSprites && placed.some((box) => overlaps(candidate, box, 1))) continue;
+              return { box: candidate, font: nextFont, shifted: dx !== 0 || dy !== 0 };
             }
-            if (labelBox) break;
           }
-          if (!labelBox) {
-            if (!deptScope && !forced && !isCapital(id)) continue;
+          return null;
+        };
+        const clampLabel = (anchor: { px: number; py: number; scale: number; label: string }) => {
+          const font = 8;
+          ctx.font = "8px IBM Plex Sans, sans-serif";
+          const tw = ctx.measureText(anchor.label).width;
+          const width = tw + 6;
+          const height = 11;
+          const tries: [number, number][] = [
+            [anchor.px - width / 2, anchor.py - anchor.scale - 16],
+            [anchor.px - width / 2, anchor.py + 4],
+            [anchor.px + 8, anchor.py - anchor.scale - 8],
+            [anchor.px - width - 8, anchor.py - anchor.scale - 8],
+          ];
+          for (const [rawX, rawY] of tries) {
+            const left = Math.max(2 - view.current.x, Math.min(rect.width - width - 2 - view.current.x, rawX));
+            const top = Math.max(2 - view.current.y, Math.min(rect.height - height - 2 - view.current.y, rawY));
+            const candidate: Box = { x: left, y: top, w: width, h: height };
+            if (!labelPlaced.some((box) => overlaps(candidate, box, 2))) {
+              return { box: candidate, font, shifted: true };
+            }
+          }
+          return null;
+        };
+        for (const id of ranked) {
+          const anchor = anchors.get(id);
+          if (!anchor) continue;
+          const priority = anchor.forced || isCapital(id);
+          let spot = findLabelSpot(anchor, true) ?? findLabelSpot(anchor, false) ?? (zoom >= 1.8 ? clampLabel(anchor) : null);
+          let labelBox: Box | null = spot?.box ?? null;
+          let usedFont = spot?.font ?? townFont;
+          let shifted = spot?.shifted ?? false;
+          if (!labelBox && priority) {
             usedFont = 8;
             ctx.font = "8px IBM Plex Sans, sans-serif";
-            const tw = ctx.measureText(label).width;
-            labelBox = { x: px - tw / 2 - 3, y: py + 3, w: tw + 6, h: 11 };
+            const tw = ctx.measureText(anchor.label).width;
+            const width = tw + 6;
+            const height = 11;
+            const left = Math.max(2 - view.current.x, Math.min(rect.width - width - 2 - view.current.x, anchor.px - width / 2));
+            const top = Math.max(2 - view.current.y, Math.min(rect.height - height - 2 - view.current.y, anchor.py - anchor.scale - 16));
+            labelBox = { x: left, y: top, w: width, h: height };
+            shifted = true;
+            for (let i = labelBoxes.length - 1; i >= 0; i--) {
+              const other = labelBoxes[i];
+              const otherBox: Box = {
+                x: other.x - view.current.x,
+                y: other.y - view.current.y,
+                w: other.w,
+                h: other.h,
+              };
+              if (!overlaps(labelBox, otherBox, 1)) continue;
+              if (anchors.get(other.id)?.forced || (isCapital(other.id) && !anchor.forced)) continue;
+              labelBoxes.splice(i, 1);
+              labelIds.splice(labelIds.indexOf(other.id), 1);
+              const labelAt = labelPlaced.findIndex((box) => box.x === otherBox.x && box.y === otherBox.y && box.w === otherBox.w && box.h === otherBox.h);
+              if (labelAt >= 0) labelPlaced.splice(labelAt, 1);
+            }
+            const priorityBox = labelBox;
+            if (priorityBox && labelPlaced.some((box) => overlaps(priorityBox, box, 1)) && !anchor.forced) labelBox = null;
+          }
+          if (!labelBox) continue;
+          if (shifted) {
+            const tx = Math.max(labelBox.x, Math.min(labelBox.x + labelBox.w, anchor.px));
+            const ty = Math.max(labelBox.y, Math.min(labelBox.y + labelBox.h, anchor.py - anchor.scale * 0.4));
+            const lead = Math.hypot(tx - anchor.px, ty - (anchor.py - anchor.scale * 0.35));
+            if (lead > 2 && lead < 42) {
+              ctx.beginPath();
+              ctx.moveTo(anchor.px, anchor.py - anchor.scale * 0.35);
+              ctx.lineTo(tx, ty);
+              ctx.strokeStyle = "rgba(253, 230, 138, 0.85)";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
           }
           placed.push(labelBox);
-          ctx.font = `${usedFont}px IBM Plex Sans, sans-serif`;
-          ctx.fillStyle = "rgba(20, 14, 10, 0.78)";
+          labelPlaced.push(labelBox);
+          ctx.font = `${Math.round(usedFont)}px IBM Plex Sans, sans-serif`;
+          ctx.fillStyle = anchor.forced ? "rgba(92, 48, 12, 0.92)" : "rgba(20, 14, 10, 0.78)";
           ctx.fillRect(labelBox.x, labelBox.y, labelBox.w, labelBox.h);
           ctx.fillStyle = "#fde68a";
-          ctx.fillText(label, labelBox.x + 3, labelBox.y + usedFont);
+          ctx.fillText(anchor.label, labelBox.x + 3, labelBox.y + Math.round(usedFont));
           labelIds.push(id);
+          labelBoxes.push({
+            id,
+            x: labelBox.x + view.current.x,
+            y: labelBox.y + view.current.y,
+            w: labelBox.w,
+            h: labelBox.h,
+          });
         }
         canvas.dataset.marcadores = String(markerIds.length);
+        canvas.dataset.enPantalla = String(onScreenTowns);
         canvas.dataset.nombres = String(labelIds.length);
         canvas.dataset.hitos = String(own);
         canvas.dataset.genericos = String(generic);
         canvas.dataset.marcadorIds = markerIds.join(",");
         canvas.dataset.nombreIds = labelIds.join(",");
+        canvas.dataset.etiquetas = JSON.stringify(labelBoxes);
         canvas.dataset.hitosListos = hitosRef.current.size > 0 ? "1" : "0";
       }
       hitsRef.current = hits;
@@ -834,7 +936,7 @@ export function TownMosaic({
     };
     frame = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frame);
-  }, [maps, selected, nation, vista, departments, ready, seed]);
+  }, [maps, selected, nation, vista, departments, ready, seed, population]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

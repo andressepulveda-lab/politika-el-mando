@@ -185,6 +185,12 @@ export function LivingMap({
   }, [game.phase]);
 
   const scoped = useMemo(() => (maps ? mapsForTerritory(territory, maps) : []), [maps, territory]);
+  const population = useMemo(() => {
+    if (!pots) return undefined;
+    const next: Record<string, number> = {};
+    for (const [id, pot] of Object.entries(pots)) next[id] = pot.poblacion_dane_2026 || 0;
+    return next;
+  }, [pots]);
   const focusId = territory.kind === "municipio" ? territory.id : inspectId;
   const focusMap = focusId && maps ? maps[focusId] : undefined;
   const focusPot = focusId && pots ? pots[focusId] : undefined;
@@ -221,6 +227,7 @@ export function LivingMap({
             nation={territory.kind === "nacion"}
             vista={territory.kind === "nacion" ? mapVista : "municipios"}
             seed={game.seed}
+            population={population}
             onVista={territory.kind === "nacion" ? chooseVista : undefined}
             onSelect={openTown}
           />
@@ -288,6 +295,7 @@ export function LivingMap({
             nation={territory.kind === "nacion"}
             vista={territory.kind === "nacion" ? mapVista : "municipios"}
             seed={game.seed}
+            population={population}
             onVista={territory.kind === "nacion" ? chooseVista : undefined}
             onSelect={openTown}
           />
