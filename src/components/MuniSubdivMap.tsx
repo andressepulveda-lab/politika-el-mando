@@ -12,6 +12,7 @@ import {
   type SubdivisionPack,
 } from "../game/subdivisiones";
 import { loadMuniMaps } from "../game/territorio";
+import { IGAC_CREDIT, IGAC_NOTE, loadIgac, type IgacPack } from "../game/igac";
 
 const BARRIO_ZOOM = 1.7;
 const NOMBRE_ZOOM = 2.45;
@@ -58,6 +59,7 @@ export function MuniSubdivMap({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const drawRef = useRef<() => void>(() => undefined);
   const [pack, setPack] = useState<SubdivisionPack | null>(null);
+  const [igac, setIgac] = useState<IgacPack | null>(null);
   const [rings, setRings] = useState<[number, number][][]>([]);
   const [error, setError] = useState<string | null>(null);
   const [showVeredas, setShowVeredas] = useState(true);
@@ -68,10 +70,12 @@ export function MuniSubdivMap({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; k: number } | null>(null);
   const packRef = useRef(pack);
+  const igacRef = useRef(igac);
   const ringsRef = useRef(rings);
   const selectedRef = useRef(selected);
   const showRef = useRef({ veredas: true, comunas: true, barrios: true });
   packRef.current = pack;
+  igacRef.current = igac;
   ringsRef.current = rings;
   selectedRef.current = selected;
   showRef.current = { veredas: showVeredas, comunas: showComunas, barrios: showBarrios };
@@ -79,11 +83,13 @@ export function MuniSubdivMap({
   useEffect(() => {
     let cancel = false;
     setPack(null);
+    setIgac(null);
     setError(null);
     view.current = { k: 1, x: 0, y: 0 };
-    Promise.all([loadSubdivisiones(divipola), loadMuniMaps({ kind: "municipio", id: divipola })]).then(([next, maps]) => {
+    Promise.all([loadSubdivisiones(divipola), loadMuniMaps({ kind: "municipio", id: divipola }), loadIgac(divipola)]).then(([next, maps, carto]) => {
       if (cancel) return;
       setPack(next);
+      setIgac(carto);
       setRings(maps[divipola]?.rings ?? []);
     }).catch(() => {
       if (!cancel) setError("No cargaron las veredas, las comunas y los barrios de este municipio.");
@@ -176,6 +182,59 @@ export function MuniSubdivMap({
         ctx.strokeStyle = "#1c1917";
         ctx.stroke();
       }
+      const carto = igacRef.current;
+      if (carto) {
+        const paintRing = (ring: [number, number][], fill: string) => {
+          if (ring.length < 4) return;
+          ctx.beginPath();
+          ring.forEach(([lng, lat], index) => {
+            const point = projection([lng, lat]);
+            if (!point) return;
+            if (index === 0) ctx.moveTo(point[0], point[1]);
+            else ctx.lineTo(point[0], point[1]);
+          });
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+        };
+        for (const body of carto.a) {
+          for (const ring of body.r) paintRing(ring, body.t === "Pantano" ? "rgba(45, 122, 112, 0.72)" : "rgba(47, 134, 181, 0.78)");
+        }
+        for (const body of carto.dd) {
+          for (const ring of body.r) paintRing(ring, "rgba(61, 142, 184, 0.82)");
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(47, 134, 181, 0.92)";
+        const onMap = (lng: number, lat: number) => {
+          const point = projection([lng, lat]);
+          if (!point) return false;
+          const sx = point[0] * k + x;
+          const sy = point[1] * k + y;
+          return sx > -40 && sy > -40 && sx < width + 40 && sy < height + 40;
+        };
+        const strokeDrains = (named: boolean) => {
+          ctx.beginPath();
+          let any = false;
+          for (const drain of carto.d) {
+            if (Boolean(drain.n) !== named || drain.c.length < 2) continue;
+            const mid = drain.c[Math.floor(drain.c.length / 2)];
+            if (!onMap(drain.c[0][0], drain.c[0][1]) && !onMap(mid[0], mid[1]) && !onMap(drain.c[drain.c.length - 1][0], drain.c[drain.c.length - 1][1])) continue;
+            drain.c.forEach(([lng, lat], index) => {
+              const point = projection([lng, lat]);
+              if (!point) return;
+              if (index === 0) ctx.moveTo(point[0], point[1]);
+              else ctx.lineTo(point[0], point[1]);
+            });
+            any = true;
+          }
+          if (!any) return;
+          ctx.lineWidth = (named ? 1.7 : 1.15) / k;
+          ctx.stroke();
+        };
+        strokeDrains(false);
+        strokeDrains(true);
+      }
       ctx.restore();
 
       const labels: { text: string; x: number; y: number; priority: number }[] = [];
@@ -210,6 +269,33 @@ export function MuniSubdivMap({
       } else if (selectedRef.current?.kind === "barrio") {
         const chosen = current.barrios.find((feature) => feature.id === selectedRef.current?.id);
         if (chosen) consider(chosen, 0, 100);
+      }
+      if (k >= 2.35 && igacRef.current) {
+        const carto = igacRef.current;
+        const named = carto.d.filter((line) => line.n);
+        const drainCap = k >= 4 ? 6 : 3;
+        let drainsNamed = 0;
+        const seenDrain = new Set<string>();
+        for (const line of named) {
+          if (drainsNamed >= drainCap) break;
+          const name = line.n ?? "";
+          if (!name || seenDrain.has(name)) continue;
+          const mid = line.c[Math.floor(line.c.length / 2)];
+          const at = project(mid[0], mid[1]);
+          if (!at || at.x < 8 || at.y < 8 || at.x > width - 8 || at.y > height - 36) continue;
+          labels.push({ text: name, x: at.x, y: at.y, priority: 1 });
+          seenDrain.add(name);
+          drainsNamed += 1;
+        }
+        const ruralCap = k >= 5 ? 4 : 2;
+        let rural = 0;
+        for (const place of carto.g) {
+          if (rural >= ruralCap) break;
+          const at = project(place.p[0], place.p[1]);
+          if (!at || at.x < 8 || at.y < 8 || at.x > width - 8 || at.y > height - 36) continue;
+          labels.push({ text: place.n, x: at.x, y: at.y - 10, priority: 0 });
+          rural += 1;
+        }
       }
       labels.sort((a, b) => b.priority - a.priority);
       const placed: LabelBox[] = [];
@@ -252,6 +338,10 @@ export function MuniSubdivMap({
       canvas.dataset.sinBarrios = current.barriosEstado === "sin_datos" ? "1" : "0";
       canvas.dataset.selected = selectedRef.current?.name ?? "";
       canvas.dataset.zoom = k.toFixed(2);
+      canvas.dataset.igacDrenajes = String(igacRef.current?.d.length ?? 0);
+      canvas.dataset.igacAgua = String(igacRef.current?.a.length ?? 0);
+      canvas.dataset.igacDoble = String(igacRef.current?.dd.length ?? 0);
+      canvas.dataset.igacNombres = String(igacRef.current?.g.length ?? 0);
       canvas.dataset.nivel = nombresCerca ? "nombres" : barriosCerca ? "barrios" : current.comunas.length ? "comunas" : "municipio";
       canvas.dataset.precision = current.barriosPrecision ?? "";
     };
@@ -362,7 +452,7 @@ export function MuniSubdivMap({
       canvas.removeEventListener("pointerup", onUp);
       observer.disconnect();
     };
-  }, [pack, rings, showVeredas, showComunas, showBarrios, selected, onSelect]);
+  }, [pack, igac, rings, showVeredas, showComunas, showBarrios, selected, onSelect]);
 
   useEffect(() => {
     if (!focusId || !pack) return;
@@ -466,7 +556,7 @@ export function MuniSubdivMap({
           {" · "}{selected.fuente}
         </p>
       )}
-      {pack && <p className="muni-subdiv-attr" data-testid="atribucion-subdivision">{atribucionSubdivision(pack)}</p>}
+      {pack && <p className="muni-subdiv-attr" data-testid="atribucion-subdivision">{atribucionSubdivision(pack)} {igac ? `${IGAC_CREDIT}. ${IGAC_NOTE}` : ""}</p>}
     </div>
   );
 }

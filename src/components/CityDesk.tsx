@@ -44,6 +44,7 @@ import {
   type SubdivisionPack,
 } from "../game/subdivisiones";
 import { MuniSubdivMap } from "./MuniSubdivMap";
+import { IGAC_CREDIT, IGAC_NOTE, textoVia, type ViaFicha } from "../game/igac";
 
 const DroneFlight = lazy(() => import("./DroneFlight").then((mod) => ({ default: mod.DroneFlight })));
 
@@ -123,6 +124,7 @@ export function CityDesk({
   const [speed, setSpeed] = useState(1);
   const [drawTool, setDrawTool] = useState<TraceKind | null>(null);
   const [inspect, setInspect] = useState<{ lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean } | null>(null);
+  const [via, setVia] = useState<ViaFicha | null>(null);
   const [identity, setIdentity] = useState<Identidad | null>(null);
   const [marks, setMarks] = useState<LandmarkSprite[]>([]);
   const [party, setParty] = useState<string | null>(null);
@@ -482,11 +484,11 @@ export function CityDesk({
             <span><i style={{ background: "#84cc16" }} />Suelo</span>
             <span><i style={{ background: "#22c55e" }} />Aprobación alta</span>
           </p>
-          {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
+          {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")} {IGAC_CREDIT}. {IGAC_NOTE}</p>}
           {map?.buildingsApprox && <p className="fine city-panel-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
         </div>
       )}
-      {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")}</p>}
+      {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")} {IGAC_CREDIT}. {IGAC_NOTE}</p>}
       {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
       {!panel && territory.id === "99001" && !map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Puerto Carreño: las huellas satelitales llenan el casco. Donde no hubo huella, la casa es aproximada.</p>}
       {!panel && fabricHint && fabricHint.near < 18 && <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p>}
@@ -540,9 +542,11 @@ export function CityDesk({
             ghostKind={workKind}
             onInspect={(hit) => {
               setInspect(hit);
+              setVia(null);
               if (!city) return;
               setSectorId(nearestSector(city, hit.lat, hit.lng).id);
             }}
+            onVia={(ficha) => setVia(ficha)}
             onTrace={(points) => {
               if (!onGame || !map || !drawTool || readOnly) return;
               onGame(addTrace(game, map, drawTool, points));
@@ -800,6 +804,7 @@ export function CityDesk({
           <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
           {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : paintedLandmark(inspect.id) ? "Hito pintado en su coordenada." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
           {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
+          {via && <span data-testid="via-ficha">{textoVia(via)}</span>}
           <span>Necesidad: {game.lugar ? `En ${etiquetaLugar(game.lugar)}. ` : ""}{sectorNeed(game, sector)}</span>
           <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
           <span>Huecos {sector.potholes} · basuras {sector.trash} · informales {sector.informal} · aprobación {sector.approval}</span>

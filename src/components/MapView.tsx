@@ -598,7 +598,7 @@ export function MapView({
       {pack && spanNote(pack)}
       {pack && <p className="fine" data-testid="mapa-barrios-attr">{atribucionSubdivision(pack)}</p>}
       <p className="fine">
-        Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial; si falta, la ficha lo marca como estimado.
+        Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial; si falta, la ficha lo marca como estimado. Cartografía base 1:100.000 © IGAC, CC BY 4.0.
       </p>
     </section>
   );

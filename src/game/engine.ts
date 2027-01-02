@@ -40,6 +40,7 @@ import { REGLA_META, REGLA_START, deficitOf, fiscalOver, fiscalRatio } from "./f
 import { applySynergy, chooseCard, dealCards, offerRescue, payRescueDebt, projectSpeed, setForecast, takeForecast } from "./agenda";
 import { mandateScore } from "./score";
 import { buildCashClose, chargeFund, fundFor, fundLabel, makePlan, workCost } from "./hacienda";
+import { textoLluviaIgac } from "./igac";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
 function nextRng(state: GameState): number {
@@ -301,6 +302,12 @@ function openQuarter(state: GameState, t: Territory) {
     state.crisis = "La Niña: lluvias, crecientes y vías terciarias en riesgo.";
     state.indicators.clima = clamp(state.indicators.clima - 6);
     state.indicators.vias = clamp(state.indicators.vias - 4);
+    const lluvia = t.kind === "municipio" ? textoLluviaIgac(t.id) : null;
+    if (lluvia) {
+      state.indicators.vias = clamp(state.indicators.vias - 2);
+      state.crisis = `${state.crisis} ${lluvia} Esas vías sufren más con la lluvia.`;
+      state.log.unshift(lluvia);
+    }
     learn(state, "ley1523");
   } else if (state.climate === "nino") {
     state.crisis = "El Niño: sequía, riesgo de incendio y presión sobre acueductos.";

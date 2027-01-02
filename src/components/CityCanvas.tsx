@@ -8,6 +8,16 @@ import { civicLandmark, loadLandmarks, type LandmarkSprite } from "../game/cityL
 import { buildAtlas, SPRITE_FOOT_M, spriteSlot, type SpriteAtlas, type SpriteKind } from "../game/citySprites";
 import { isDrivable, metersBetween, type UrbanMap } from "../game/osmUrban";
 import { alignVia, pointAlong, prefixPoints, traceProgress } from "../game/roadTrace";
+import {
+  igacComplement,
+  lineMid,
+  loadIgac,
+  matchVia,
+  nearestRoad,
+  viaSufreLluvia,
+  type IgacPack,
+  type ViaFicha,
+} from "../game/igac";
 
 export interface CityHandle {
   capture: () => string | null;
@@ -166,6 +176,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   onInspect?: (hit: { lat: number; lng: number; kind: SpriteKind; id: string; name?: string | null; levels?: number; approx?: boolean; source?: "osm" | "google" | "microsoft"; heightEstimated?: boolean }) => void;
   onTrace?: (points: { lat: number; lng: number }[]) => void;
   onRoad?: (point: { lat: number; lng: number }) => void;
+  onVia?: (ficha: ViaFicha | null) => void;
   onSchool?: (school: UrbanMap["pois"][number]) => void;
   onPoi?: (poi: UrbanMap["pois"][number]) => void;
 }>(function CityCanvas({
@@ -194,6 +205,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   onInspect,
   onTrace,
   onRoad,
+  onVia,
   onSchool,
   onPoi,
 }, ref) {
@@ -238,6 +250,9 @@ export const CityCanvas = forwardRef<CityHandle, {
   const traceRef = useRef<{ lat: number; lng: number }[]>([]);
   const onTraceRef = useRef(onTrace);
   const onInspectRef = useRef(onInspect);
+  const onViaRef = useRef(onVia);
+  const igacRef = useRef<IgacPack | null>(null);
+  const viaMatchRef = useRef(new Map<string, boolean>());
   gameRef.current = game;
   cityRef.current = city;
   ghostRef.current = ghost;
@@ -252,6 +267,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   if (alertOriginRef.current && mapRef.current !== map) alertOriginRef.current = null;
   onTraceRef.current = onTrace;
   onInspectRef.current = onInspect;
+  onViaRef.current = onVia;
 
   useEffect(() => {
     let cancel = false;
@@ -260,6 +276,19 @@ export const CityCanvas = forwardRef<CityHandle, {
     void climate;
     landmarkRef.current = [];
     userMoved.current = false;
+    igacRef.current = null;
+    viaMatchRef.current = new Map();
+    loadIgac(map.divipola).then((pack) => {
+      if (cancel || !pack) return;
+      igacRef.current = pack;
+      const matched = new Map<string, boolean>();
+      for (const road of map.roads) {
+        const via = matchVia(road, pack.v);
+        if (viaSufreLluvia(via)) matched.set(road.id, true);
+      }
+      viaMatchRef.current = matched;
+      setPaintReady((value) => value + 1);
+    }).catch(() => undefined);
     loadLandmarks(map.divipola).then((marks) => {
       if (!cancel) {
         landmarkRef.current = marks;
@@ -561,7 +590,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       });
     };
 
-    const paintStreet = (coords: [number, number][], highway: string, dark: boolean, raining: boolean, flood: boolean, zoom: number, ppm: number) => {
+    const paintStreet = (coords: [number, number][], highway: string, dark: boolean, raining: boolean, flood: boolean, zoom: number, ppm: number, destapada = false) => {
       if (coords.length < 2) return;
       const asphalt = highway === "service" ? 3.2 : (ROAD_M[highway] ?? 6.4);
       strokePath(coords);
@@ -570,12 +599,12 @@ export const CityCanvas = forwardRef<CityHandle, {
       ctx.strokeStyle = dark ? "#5c564c" : "#e6dccb";
       ctx.lineWidth = Math.max(3.4 / zoom, (asphalt + 4.4) * ppm);
       ctx.stroke();
-      ctx.strokeStyle = dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
+      ctx.strokeStyle = destapada && (raining || flood) ? "#6b4a2b" : dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
       ctx.lineWidth = Math.max(2.2 / zoom, asphalt * ppm);
       ctx.stroke();
       if (raining || flood) {
         strokePath(coords);
-        ctx.strokeStyle = "rgba(186, 214, 230, 0.28)";
+        ctx.strokeStyle = destapada ? "rgba(120, 78, 36, 0.45)" : "rgba(186, 214, 230, 0.28)";
         ctx.lineWidth = Math.max(1.2, asphalt * ppm * 0.45);
         ctx.stroke();
       }
@@ -1103,7 +1132,7 @@ export const CityCanvas = forwardRef<CityHandle, {
         const a = project(road.coords[0][1], road.coords[0][0]);
         const b = project(road.coords[road.coords.length - 1][1], road.coords[road.coords.length - 1][0]);
         if (!visible(mp.x, mp.y) && !visible(a.x, a.y) && !visible(b.x, b.y)) continue;
-        paintStreet(road.coords, road.highway, dark, raining, flood, zoom, ppm);
+        paintStreet(road.coords, road.highway, dark, raining, flood, zoom, ppm, viaMatchRef.current.get(road.id) === true);
       }
       for (const trace of cityNow?.traces ?? []) {
         if (trace.kind !== "via" || trace.points.length < 2 || traceProgress(trace) < 1) continue;
@@ -1112,6 +1141,70 @@ export const CityCanvas = forwardRef<CityHandle, {
 
       drawWater(flood, dark, "full");
       // El cauce queda debajo de casas y puentes. El brillo vivo se pinta después.
+      const igac = igacRef.current;
+      let igacDrawn = 0;
+      if (igac) {
+        const extra = igacComplement(igac, map.waters, false);
+        const fillPoly = (rings: [number, number][][], fill: string) => {
+          for (const ring of rings) {
+            if (ring.length < 4) continue;
+            ctx.beginPath();
+            ring.forEach(([lng, lat], index) => {
+              const point = project(lat, lng);
+              if (index === 0) ctx.moveTo(point.x, point.y);
+              else ctx.lineTo(point.x, point.y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.strokeStyle = dark ? "#6a5438" : "#e0cba0";
+            ctx.lineWidth = Math.max(1.2, 2.2 * ppm);
+            ctx.stroke();
+          }
+        };
+        for (const body of extra.agua) {
+          fillPoly(body.r, body.t === "Pantano" ? (dark ? "#1d4a45" : "#3d7f78") : dark ? "#163e5c" : flood ? "#2f74a4" : "#2f86b5");
+        }
+        for (const body of extra.doble) {
+          fillPoly(body.r, dark ? "#1a4d6e" : flood ? "#3d7ea6" : "#3d8eb8");
+        }
+        const drains = extra.drains;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const strokeDrains = (named: boolean) => {
+          ctx.beginPath();
+          let any = false;
+          for (const drain of drains) {
+            if (Boolean(drain.n) !== named || drain.c.length < 2) continue;
+            const mid = drain.c[Math.floor(drain.c.length / 2)];
+            const at = project(mid[1], mid[0]);
+            const start = project(drain.c[0][1], drain.c[0][0]);
+            const end = project(drain.c[drain.c.length - 1][1], drain.c[drain.c.length - 1][0]);
+            if (!visible(at.x, at.y) && !visible(start.x, start.y) && !visible(end.x, end.y)) continue;
+            drain.c.forEach(([lng, lat], index) => {
+              const point = project(lat, lng);
+              if (index === 0) ctx.moveTo(point.x, point.y);
+              else ctx.lineTo(point.x, point.y);
+            });
+            any = true;
+            igacDrawn += 1;
+          }
+          if (!any) return;
+          ctx.strokeStyle = dark ? "#6aa4c4" : "#2f86b5";
+          ctx.lineWidth = Math.max(1.15, (named ? 2.4 : 1.6) * ppm);
+          ctx.stroke();
+        };
+        strokeDrains(false);
+        strokeDrains(true);
+        canvas.dataset.igacDrenajes = String(drains.length);
+        canvas.dataset.igacAgua = String(extra.agua.length);
+        canvas.dataset.igacDoble = String(extra.doble.length);
+      } else {
+        canvas.dataset.igacDrenajes = "0";
+        canvas.dataset.igacAgua = "0";
+        canvas.dataset.igacDoble = "0";
+      }
+      canvas.dataset.igacTrazos = String(igacDrawn);
 
       const squares = map.pois.filter((poi) => poi.kind === "square");
       const plaza = [...squares].sort((a, b) => metersBetween(a, town) - metersBetween(b, town))[0];
@@ -1589,6 +1682,29 @@ export const CityCanvas = forwardRef<CityHandle, {
         }
       }
       if (riverLabel) pushLabel(riverLabel.name, riverLabel.lat, riverLabel.lng, 4, 0.7);
+      if (igacRef.current && zoom >= 1.05) {
+        const named = igacComplement(igacRef.current, map.waters, false).drains.filter((line) => line.n);
+        const cap = zoom > 2.2 ? 4 : 2;
+        let added = 0;
+        for (const line of named) {
+          if (added >= cap) break;
+          const mid = lineMid(line.c);
+          const at = project(mid.lat, mid.lng);
+          if (!visible(at.x, at.y)) continue;
+          pushLabel(line.n ?? "", mid.lat, mid.lng, 4, 1.05);
+          added += 1;
+        }
+      }
+      if (igacRef.current && zoom >= 1.85) {
+        let added = 0;
+        for (const place of igacRef.current.g) {
+          if (added >= 2) break;
+          const at = project(place.p[1], place.p[0]);
+          if (!visible(at.x, at.y)) continue;
+          pushLabel(place.n, place.p[1], place.p[0], 6, 1.85);
+          added += 1;
+        }
+      }
       if (cityNow && zoom >= 1.45) {
         for (const sector of cityNow.sectors.slice(0, 3)) {
           pushLabel(sector.approx ? `${sector.name} · aprox.` : sector.name, sector.lat, sector.lng, 5, 1.45);
@@ -1771,6 +1887,13 @@ export const CityCanvas = forwardRef<CityHandle, {
           else onPoi?.(poi);
         }
         onRoad?.(point);
+        const road = nearestRoad(map.roads, point.lat, point.lng);
+        if (road) {
+          const via = igacRef.current ? matchVia(road, igacRef.current.v) : null;
+          onViaRef.current?.({ name: road.name ?? "", highway: road.highway, igac: via });
+        } else {
+          onViaRef.current?.(null);
+        }
         onTap?.(point);
       }}
     />

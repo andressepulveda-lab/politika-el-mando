@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "etl": "python3 scripts/etl.py",
-    "dev": "node scripts/sync-riesgos-reales.mjs && node scripts/sync-subdivisiones.mjs && node scripts/split-play-data.mjs && vite --host 127.0.0.1 --port 4173",
-    "build": "node scripts/sync-riesgos-reales.mjs && node scripts/sync-subdivisiones.mjs && node scripts/split-play-data.mjs && tsc --noEmit && vite build && node scripts/strip-monoliths.mjs",
+    "dev": "node scripts/sync-riesgos-reales.mjs && node scripts/sync-subdivisiones.mjs && python3 scripts/build-igac.py && node scripts/split-play-data.mjs && vite --host 127.0.0.1 --port 4173",
+    "build": "node scripts/sync-riesgos-reales.mjs && node scripts/sync-subdivisiones.mjs && python3 scripts/build-igac.py && node scripts/split-play-data.mjs && tsc --noEmit && vite build && node scripts/strip-monoliths.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc --noEmit"
   },

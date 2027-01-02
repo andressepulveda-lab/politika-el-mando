@@ -4,6 +4,7 @@ import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { metersBetween, type UrbanMap } from "./osmUrban";
 import { nearWater } from "./waterNear";
 import { locateSubdivision } from "./subdivisiones";
+import { textoLluviaIgac } from "./igac";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
 export type CityStage = "cerramiento" | "maquinaria" | "estructura" | "apertura" | "parada";
@@ -272,7 +273,10 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
   cloned.quarterFlags.licensed = true;
   cloned.log.unshift(`Se aprobó ${project.name} por licitación pública. Costo ${cost.toLocaleString("es-CO")} pesos, fuente ${fundLabel(fundFor(spec.project))}, plazo ${project.quartersLeft} trimestres. En el mapa empieza el cerramiento.`);
   if (soil === "proteccion") cloned.log.unshift("El lote está en suelo de protección. La obra queda con riesgo ambiental.");
-  void territory;
+  if (kind === "via" && cloned.climate === "nina") {
+    const lluvia = textoLluviaIgac(territory.id);
+    if (lluvia) cloned.log.unshift(`${lluvia} Con La Niña, la obra de vía prioriza esos tramos.`);
+  }
   return cloned;
 }
 

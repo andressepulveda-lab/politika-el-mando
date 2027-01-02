@@ -3,6 +3,7 @@ import { loadTerritory } from "../data";
 import { climateFor, drawPainted, loadPaint, type Climate, type PaintPack } from "../game/cityPaint";
 import { LANDMARKS } from "../game/cityLandmarks";
 import { isDrivable, loadUrbanMap, type UrbanMap } from "../game/osmUrban";
+import { IGAC_CREDIT, IGAC_NOTE, igacComplement, loadIgac, type IgacDraw, type IgacPack } from "../game/igac";
 import { makeProjector, pointInMap, pointInRing, unionBbox, type MuniMap } from "../game/territorio";
 
 const FILL: Record<Climate, string> = {
@@ -184,6 +185,9 @@ export function TownMosaic({
   const namesRef = useRef(new Map<string, string>());
   const urbanRef = useRef(new Map<string, UrbanMap>());
   const urbanWait = useRef(new Set<string>());
+  const igacRef = useRef(new Map<string, IgacPack>());
+  const igacDraw = useRef(new Map<string, IgacDraw>());
+  const igacWait = useRef(new Set<string>());
   const hitosRef = useRef(new Map<string, HTMLImageElement>());
   const hitsRef = useRef<{ id: string; x: number; y: number; r: number }[]>([]);
   const fpsRef = useRef({ frames: 0, at: 0, value: 0 });
@@ -419,13 +423,21 @@ export function TownMosaic({
           .sort((a, b) => Math.hypot(a[1].lng - mid.lng, a[1].lat - mid.lat) - Math.hypot(b[1].lng - mid.lng, b[1].lat - mid.lat));
         const loadCap = mpp < 70 ? 3 : 1;
         for (const [id, map] of near.slice(0, loadCap)) {
-          if (urbanRef.current.has(id) || urbanWait.current.has(id)) continue;
-          urbanWait.current.add(id);
-          void loadTerritory(id)
-            .then((territory) => loadUrbanMap(territory, map, seed))
-            .then((urban) => { urbanRef.current.set(id, urban); })
-            .catch(() => undefined)
-            .finally(() => { urbanWait.current.delete(id); });
+          if (!urbanRef.current.has(id) && !urbanWait.current.has(id)) {
+            urbanWait.current.add(id);
+            void loadTerritory(id)
+              .then((territory) => loadUrbanMap(territory, map, seed))
+              .then((urban) => { urbanRef.current.set(id, urban); })
+              .catch(() => undefined)
+              .finally(() => { urbanWait.current.delete(id); });
+          }
+          if (!igacRef.current.has(id) && !igacWait.current.has(id)) {
+            igacWait.current.add(id);
+            void loadIgac(id)
+              .then((pack) => { if (pack) igacRef.current.set(id, pack); })
+              .catch(() => undefined)
+              .finally(() => { igacWait.current.delete(id); });
+          }
         }
         const urbanIds = near.map(([id]) => id).filter((id) => urbanRef.current.has(id)).slice(0, mpp < 36 ? 4 : 2);
         canvas.dataset.urban = urbanIds[0] ?? "";
@@ -444,6 +456,43 @@ export function TownMosaic({
               ctx.strokeStyle = "rgba(56, 132, 176, 0.85)";
               ctx.lineWidth = Math.max(1.2, 8 / Math.max(1, mpp));
               ctx.stroke();
+            }
+            const carto = igacRef.current.get(id);
+            if (carto) {
+              let extra = igacDraw.current.get(id);
+              if (!extra) {
+                extra = igacComplement(carto, urban.waters, true);
+                igacDraw.current.set(id, extra);
+              }
+              const fill = (rings: [number, number][][], color: string) => {
+                for (const ring of rings) {
+                  if (ring.length < 4) continue;
+                  ctx.beginPath();
+                  ring.forEach(([lng, lat], index) => {
+                    const [px, py] = plot(lng, lat);
+                    if (index === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                  });
+                  ctx.closePath();
+                  ctx.fillStyle = color;
+                  ctx.fill();
+                }
+              };
+              for (const body of extra.agua) fill(body.r, "rgba(47, 134, 181, 0.7)");
+              for (const body of extra.doble) fill(body.r, "rgba(61, 142, 184, 0.75)");
+              ctx.strokeStyle = "rgba(47, 134, 181, 0.92)";
+              ctx.lineWidth = Math.max(1, 6 / Math.max(1, mpp));
+              ctx.beginPath();
+              for (const drain of extra.drains) {
+                if (drain.c.length < 2) continue;
+                drain.c.forEach(([lng, lat], index) => {
+                  const [px, py] = plot(lng, lat);
+                  if (index === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
+                });
+              }
+              ctx.stroke();
+              canvas.dataset.igac = id;
             }
           }
           const roads = urban.roads.filter((road) => {
@@ -953,6 +1002,7 @@ export function TownMosaic({
           view.current = { x: 0, y: 0, zoom: 1 };
         }}>Vista</button>
       </div>
+      <p className="fine mosaic-igac" data-testid="mosaic-igac-credit">{IGAC_CREDIT}. {IGAC_NOTE}</p>
       {nation && onVista && (
         <div className="mosaic-vista" data-testid="mapa-vista-flotante">
           <button type="button" className={vista === "departamentos" ? "chip on" : "chip"} data-testid="mapa-departamentos-flotante" onClick={() => onVista("departamentos")}>Departamentos</button>

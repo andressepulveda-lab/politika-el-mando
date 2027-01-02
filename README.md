@@ -55,6 +55,7 @@ El código de este repositorio está bajo licencia MIT. Los datos, mapas, fotos 
 | Gobernación del Valle del Cauca, IDE del Valle | Barrios y comunas de Cartago y de otros municipios del Valle | Datos publicados por la IDE, con atribución |
 | [DANE, MGN 2025](https://geoportal.dane.gov.co/) | Sectores urbanos numerados cuando no hay nombres oficiales de barrio | Datos abiertos del DANE. Fuente: DANE, MGN 2025 |
 | IGAC | Cascos urbanos y nombres geográficos usados en límites aproximados | CC BY 4.0 |
+| IGAC, cartografía base 1:100.000 | Drenajes, cuerpos de agua y atributos de vías que complementan OpenStreetMap | Cartografía base 1:100.000 © IGAC, CC BY 4.0. Datos recortados por municipio y simplificados. |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Barrios donde no hubo capa oficial, y comunas donde no hubo capa oficial ni derivada | [ODbL](https://opendatacommons.org/licenses/odbl/). © colaboradores de OpenStreetMap |
 | Overture Maps, divisions | Barrios cuyo nombre no estaba ya en el municipio | Según la fuente de cada elemento; en su mayoría OSM, ODbL |
 | Wikidata | Puntos de barrio con coordenadas | CC0 |
@@ -65,6 +66,8 @@ El código de este repositorio está bajo licencia MIT. Los datos, mapas, fotos 
 | Wikimedia Commons | Fotos de referencia de los hitos | Cada sprite conserva el autor y la licencia de su foto, en general CC BY o CC BY-SA |
 
 Atribución de OpenStreetMap: los mapas de ciudad y los barrios que no tienen capa oficial usan datos © colaboradores de OpenStreetMap, disponibles bajo la Open Database License.
+
+Atribución del IGAC: Cartografía base 1:100.000 © IGAC, CC BY 4.0. Los drenajes, los drenajes dobles y los cuerpos de agua se dibujan donde OpenStreetMap no los tiene. Las vías de esa escala aportan tipo, superficie y accesibilidad cuando coinciden con una vía de OSM.
 
 Atribución de veredas: DANE, Nivel de referencia de veredas 2025. Los barrios oficiales citan a la alcaldía, al catastro o a la IDE en la ficha. Los barrios de OpenStreetMap y Overture citan © colaboradores de OpenStreetMap, ODbL. Los límites aproximados usan nombres reales y se marcan como aproximados. Donde no hay nombres oficiales, el mapa muestra sectores urbanos del DANE, MGN 2025, como Sector 1, Sector 2. Las comunas de Palmira, Tuluá y Buga se marcan como derivadas de la unión de los barrios de barrios_deval: no son un límite oficial publicado como capa propia. Las comunas de otras ciudades sin capa oficial descargada citan OpenStreetMap, ODbL. Guanábano, en Cartago, es centro poblado 76147012 y no se muestra como vereda.
 
