@@ -570,6 +570,10 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .paper-front .score-board button { color: #1a1208; border-color: #1a1208; background: #fff; }
 
 @media (max-width: 1500px) {
+  .command { flex-wrap: wrap; }
+  .command-nav { order: 3; flex: 1 1 100%; }
+  .brand { max-width: min(280px, 46vw); }
+  .brand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .command-meta .meta-fast { display: none; }
   .command-nav button { padding: 6px 4px; font-size: 12px; }
 }
@@ -948,7 +952,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .city-desk { display: grid; gap: 8px; margin: 8px 0 12px; }
 .city-board {
   position: fixed; inset: 0; z-index: 47; margin: 0;
-  display: grid; grid-template-rows: auto 1fr; background: #1a120c;
+  display: grid; grid-template-rows: auto auto 1fr; background: #1a120c;
 }
 .muni-subdiv {
   position: absolute; inset: 42px 0 0; z-index: 8;
@@ -974,15 +978,16 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
   .city-board-bar strong { position: sticky; left: 0; background: rgba(15, 23, 36, 0.96); padding-right: 6px; z-index: 1; }
   .city-board-bar [data-testid="city-seguir"] { position: sticky; right: 0; z-index: 1; }
 }
-.city-board .city-stage { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.city-board .city-stage { grid-row: 3; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.city-board .city-float-tools { grid-row: 2; }
 .city-float-tools, .city-float-note, .city-float-sector, .city-tray, .city-dock {
   position: absolute; z-index: 3;
 }
 .city-float-tools {
-  top: 46px; left: 8px; right: 8px;
+  position: relative; top: auto; left: auto; right: auto; z-index: 7;
   display: flex; flex-wrap: wrap; gap: 6px;
-  max-height: 46dvh; overflow: auto; padding: 8px;
-  background: rgba(15, 23, 36, 0.94); border: 1px solid var(--line); border-radius: 12px;
+  max-height: 28dvh; overflow: auto; padding: 8px;
+  background: rgba(15, 23, 36, 0.94); border-bottom: 1px solid var(--line);
 }
 .city-float-tools .city-legend,
 .city-float-tools .city-panel-note { flex: 1 0 100%; }
@@ -1148,7 +1153,9 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .share-card-final span { color: #f8fafc; }
 .share-card-final em { color: #eab308; font-style: normal; }
 .share-card-final .share-score { color: #eab308; font-size: 28px; font-weight: 700; }
-.vecinos-modal { position: fixed; inset: 0; z-index: 48; background: rgba(7, 12, 20, 0.72); display: grid; place-items: center; padding: 16px; }
+.vecinos-modal, .vecinos-aviso { position: fixed; right: 12px; bottom: 96px; z-index: 28; width: min(360px, calc(100% - 24px)); background: #122033; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; }
+.despacho-board.cierre { grid-template-columns: 1fr; }
+.despacho-board.cierre .despacho-decision { grid-column: 1; }
 .vecinos-card { width: min(420px, 100%); background: #1a2638; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
 .pueblo-live button, .pueblo-event, .pueblo-voice, .pueblo-ficha { pointer-events: auto; }
 .pueblo-event, .pueblo-voice { background: rgba(15, 23, 36, 0.9); color: #f8f1e6; border-radius: 12px; padding: 8px; display: grid; gap: 4px; }

@@ -315,6 +315,7 @@ export interface GameState {
     mandated: boolean;
     licensed: boolean;
     mediaDatos: boolean;
+    emergency?: boolean;
   };
   challengeMode?: ChallengeMode;
   /** 4 = mandato corto de un año de juego. 16 = cuatrienio. Ausente en partidas viejas: 16. */
@@ -540,6 +541,7 @@ export interface EmergencyState {
   rulesVersion: string;
   challengeCode: string;
   territoryId: string;
+  quarter: number;
   seed: number;
   rng: number;
   budgetStart: number;

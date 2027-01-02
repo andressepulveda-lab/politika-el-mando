@@ -1,6 +1,7 @@
 import { clamp, cop } from "../format";
 import type { CabinetState, GameState, IndicatorId, Territory } from "../types";
 import type { EntidadItem, SecretariaItem } from "./secretarias";
+import { noteQuarterWork } from "./quarter";
 
 export const AREA_IMPACT: Record<string, string> = {
   salud: "+4% Salud",
@@ -75,6 +76,7 @@ export function mandateSecretaria(state: GameState, t: Territory, secretaria: Se
   if (!pay(next, cost, `reforzar ${secretaria.nombre}`)) return next;
   cabinet.mandates.push({ name: secretaria.nombre, area: secretaria.area, cost, quarter: next.quarter });
   bump(next, AREA_EFFECT[secretaria.area] ?? { confianza: 2 });
+  noteQuarterWork(next, "refuerzo");
   cabinet.note = `Mandato prioritario a ${secretaria.nombre}. El refuerzo ya mueve el área y queda en el presupuesto del trimestre.`;
   cabinet.report.unshift(cabinet.note);
   next.log.unshift(cabinet.note);

@@ -464,6 +464,7 @@ function Game({
   const [closeAsk, setCloseAsk] = useState(false);
   const [closeHint, setCloseHint] = useState("");
   const [vecinos, setVecinos] = useState<null | { quarter: number; score: number; approval: number }>(null);
+  const vecinosPlace = useRef<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [crisisOpen, setCrisisOpen] = useState(false);
@@ -875,7 +876,7 @@ function Game({
         )}
         {tab === "despacho" && (
           <div className="stack">
-            <div className="despacho-board">
+            <div className={`despacho-board ${game.phase === "fin" ? "cierre" : ""}`}>
               <div className="despacho-decision">
                 {game.debate?.active && (
                   <article className="decision debate-banner" data-testid="debate-banner">
@@ -886,7 +887,7 @@ function Game({
                   </article>
                 )}
                 {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
                 )}
                 {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
                   <article className="decision">
@@ -925,7 +926,7 @@ function Game({
         {tab === "obras" && (
           <div className="stack">
             {game.phase === "obra" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
             )}
             {game.mode !== "explorador" && <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />}
             <section className="panel living-obras" data-testid="obras-vivo">
@@ -962,7 +963,7 @@ function Game({
         {tab === "presupuesto" && (
           <div className="stack">
             {game.phase === "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
             )}
             <Budget territory={territory} game={game} onGame={commit} />
             <PlanBoard territory={territory} game={game} onGame={commit} />
@@ -994,7 +995,7 @@ function Game({
                   />
                 )}
                 {game.phase === "voto" && game.vote && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
                 )}
                 {(game.carreraUnlocks ?? []).includes("congreso") && (
                   <article className="decision" data-testid="agenda-congreso">
@@ -1084,14 +1085,16 @@ function Game({
       <footer className="status-strip turn-strip">
         <div>
           <span>Turno</span>
-          <strong>{game.phase === "fin" ? "Rendición de cuentas" : game.mode === "explorador" ? `Turno ${game.quarter} de 16` : `Trimestre ${game.quarter} de ${span} · ${year}`}</strong>
+          <strong>{game.phase === "fin" ? "Siguiente paso: volver a la portada" : game.mode === "explorador" ? `Turno ${game.quarter} de 16` : `Trimestre ${game.quarter} de ${span} · ${year}`}</strong>
         </div>
         <ul className="turn-check">
           {quarterChecks(game).map((item) => (
             <li key={item.label} className={item.done ? "done" : ""}>{item.done ? "✓" : "○"} {item.label}</li>
           ))}
         </ul>
-        {game.phase !== "fin" && <button className="primary" onClick={closeTurn}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>}
+        {game.phase === "fin"
+          ? <button className="primary" data-testid="cierre-portada" onClick={onHome}>Volver a la portada</button>
+          : <button className="primary" onClick={closeTurn}>{game.mode === "explorador" ? "Cerrar el turno →" : "Cerrar Trimestre →"}</button>}
         {game.mode !== "explorador" && game.phase !== "fin" && previewQuarterTreasury(game, territory).closing < 0 && (
           <p className="bad" data-testid="caja-alerta">Si cierras ahora, la caja queda en {cop(previewQuarterTreasury(game, territory).closing)}. El trimestre puede terminar bajo cero.</p>
         )}
@@ -1132,12 +1135,20 @@ function Game({
         </div>
       )}
       {vecinos && territory.kind === "municipio" && (
-        <div className="vecinos-modal" data-testid="vecinos-modal" role="dialog" aria-modal="true" aria-label="Contra los vecinos">
-          <div className="vecinos-card">
-            <VecinosCierre territory={territory} game={game} quarter={vecinos.quarter} score={vecinos.score} approval={vecinos.approval} />
-            <button className="primary" data-testid="vecinos-seguir" onClick={() => setVecinos(null)}>Seguir</button>
-          </div>
-        </div>
+        <aside className="vecinos-aviso" data-testid="vecinos-modal" role="status" aria-label="Contra los vecinos">
+          <VecinosCierre
+            territory={territory}
+            game={game}
+            quarter={vecinos.quarter}
+            score={vecinos.score}
+            approval={vecinos.approval}
+            onPlace={(place) => {
+              if (vecinosPlace.current !== null && vecinosPlace.current === place) setVecinos(null);
+              else vecinosPlace.current = place;
+            }}
+          />
+          <button className="ghost" data-testid="vecinos-seguir" onClick={() => setVecinos(null)}>Cerrar aviso</button>
+        </aside>
       )}
       {closeAsk && (
         <div className="protect-modal" data-testid="close-confirm" role="dialog" aria-modal="true">
@@ -1165,6 +1176,7 @@ function PhaseCard({
   onMethod,
   onGame,
   onAfterTest,
+  onHome,
 }: {
   territory: Territory;
   game: GameState;
@@ -1174,6 +1186,7 @@ function PhaseCard({
   onMethod: (method: ContractMethod) => void;
   onGame: (game: GameState) => void;
   onAfterTest?: () => void;
+  onHome: () => void;
 }) {
   if (game.phase === "fin") {
     return (
@@ -1183,7 +1196,10 @@ function PhaseCard({
         <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Aprobación ${Math.round(game.indicators.aprobacion)}%. Manda la tarjeta y reta a alguien a hacerlo mejor.`}</p>
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
         <ScoreBoard game={game} territory={territory} />
+        {territory.kind === "municipio" && <VecinosCierre territory={territory} game={game} />}
         <CarreraCierre territory={territory} />
+        <p className="fine" data-testid="cierre-siguiente-paso">Siguiente paso: volver a la portada.</p>
+        <button className="primary" data-testid="cierre-siguiente" onClick={onHome}>Volver a la portada</button>
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
@@ -1252,6 +1268,9 @@ function PhaseCard({
           </p>
         )}
         <h2>{game.mode === "explorador" ? kidText(game.crisis ?? "Hoy el pueblo abre sin un problema grande") : (game.crisis ?? "El despacho abre sin crisis mayor")}</h2>
+        {!game.cardPick && (game.cards?.length ?? 0) > 0 && (
+          <p className="fine" data-testid="elige-tarjeta">Elige una tarjeta de política. Sin esa elección no se abren las audiencias.</p>
+        )}
         {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>}
         {game.rescueOffer && (
           <div className="factcard" data-testid="rescue-offer">
@@ -1284,7 +1303,7 @@ function PhaseCard({
             <p>{missionFor(game.indicators).detail}</p>
           </div>
         )}
-        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>{game.mode === "explorador" ? "Escuchar a la gente" : "Recibir audiencias"}</button>
+        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>{game.cards?.length && !game.cardPick ? "Elige una tarjeta para seguir" : game.mode === "explorador" ? "Escuchar a la gente" : "Recibir audiencias"}</button>
       </article>
     );
   }
@@ -1306,15 +1325,31 @@ function PhaseCard({
         <h3>{card.title}</h3>
         <p>{game.mode === "explorador" ? kidText(card.body) : card.body}</p>
         {game.mode !== "mando" && <p className="fine">{CABINET_LINES[card.character]}</p>}
+        {game.mode !== "explorador" && <p className="fine" data-testid="audiencia-capital">Esta audiencia: comprometer la respuesta gasta 1 de Capital Político. Quedan {game.politicalCapital ?? 0}. Aplazar no gasta capital y baja aprobación y confianza.</p>}
         <div className="choice-row audience-choices">
-          <button onClick={() => onGame(answerAudience(game, territory, "left"))}>
-            <strong>{game.mode === "explorador" ? `👂 ${kidText(card.left)}` : card.left}</strong>
-            {game.mode !== "explorador" && game.challengeMode !== "realista" && card.leftHint && <small>{card.leftHint}</small>}
-          </button>
-          <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
-            <strong>{game.mode === "explorador" ? `✋ ${kidText(card.right)}` : card.right}</strong>
-            {game.mode !== "explorador" && game.challengeMode !== "realista" && card.rightHint && <small>{card.rightHint}</small>}
-          </button>
+          {(game.quarter + card.id.length) % 2 === 1 ? (
+            <>
+              <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
+                <strong>{game.mode === "explorador" ? `✋ ${kidText(card.right)}` : card.right}</strong>
+                {game.mode !== "explorador" && <small>{card.rightHint ? `${card.rightHint} ` : ""}No gasta Capital Político. Baja aprobación y confianza.</small>}
+              </button>
+              <button disabled={game.mode !== "explorador" && (game.politicalCapital ?? 0) < 1} onClick={() => onGame(answerAudience(game, territory, "left"))}>
+                <strong>{game.mode === "explorador" ? `👂 ${kidText(card.left)}` : card.left}</strong>
+                {game.mode !== "explorador" && <small>{(game.politicalCapital ?? 0) < 1 ? "Sin Capital Político. " : ""}{card.leftHint ? `${card.leftHint} ` : ""}Gasta 1 de Capital Político.</small>}
+              </button>
+            </>
+          ) : (
+            <>
+              <button disabled={game.mode !== "explorador" && (game.politicalCapital ?? 0) < 1} onClick={() => onGame(answerAudience(game, territory, "left"))}>
+                <strong>{game.mode === "explorador" ? `👂 ${kidText(card.left)}` : card.left}</strong>
+                {game.mode !== "explorador" && <small>{(game.politicalCapital ?? 0) < 1 ? "Sin Capital Político. " : ""}{card.leftHint ? `${card.leftHint} ` : ""}Gasta 1 de Capital Político.</small>}
+              </button>
+              <button onClick={() => onGame(answerAudience(game, territory, "right"))}>
+                <strong>{game.mode === "explorador" ? `✋ ${kidText(card.right)}` : card.right}</strong>
+                {game.mode !== "explorador" && <small>{card.rightHint ? `${card.rightHint} ` : ""}No gasta Capital Político. Baja aprobación y confianza.</small>}
+              </button>
+            </>
+          )}
         </div>
       </article>
     );
@@ -1329,6 +1364,13 @@ function PhaseCard({
         <p className="kicker">{game.mode === "explorador" ? "Misión de obra" : "Obra del trimestre"}</p>
         <h2>{game.mode === "explorador" ? "Elige qué vas a arreglar" : planBlocked ? "El Concejo no dejó abrir obra" : skipFirst ? "Este trimestre la caja no alcanza" : "Elige una obra y confírmala"}</h2>
         {game.mode !== "explorador" && !planBlocked && <p className="fine">Toca una obra disponible. Las que dicen «falta» todavía no se pueden abrir. Si no abres obra, el trimestre sigue sin esa mejora.</p>}
+        {(game.quarterFlags?.licensed || game.quarterFlags?.mandated || game.quarterFlags?.emergency) && (
+          <div className="factcard" data-testid="obra-ya-cuenta">
+            <strong>La obra, el refuerzo o la emergencia de este trimestre ya cuenta</strong>
+            <p>No hace falta abrir otra obra para marcar Gabinete/Obras.</p>
+            <button className="primary" data-testid="obra-seguir-ya-cuenta" onClick={() => onGame(skipProject(game, territory))}>Seguir a los medios</button>
+          </div>
+        )}
         {skipFirst && <p className="bad" data-testid="obra-sin-caja-trimestre">Ninguna obra cabe en la caja de {cop(game.treasury)}. Sigue sin obra o espera el próximo trimestre.</p>}
         {skipFirst && <button className="primary" data-testid="obra-seguir-sin-caja" onClick={() => onGame(skipProject(game, territory))}>{skipLabel}</button>}
         <div className="chip-row">
@@ -2120,7 +2162,8 @@ function guideCopy(step: number, phase: GameState["phase"], mode: PlayMode = "ma
 
 function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: PoliticaPane } {
   if (game.debate?.active) return { label: "Responder el debate de control político", tab: "politica", pane: "votacion" };
-  if (game.phase === "briefing") return { label: "Atender crisis en Despacho", tab: "despacho" };
+  if (game.phase === "briefing" && game.cards?.length && !game.cardPick) return { label: "Elegir una tarjeta de política", tab: "despacho" };
+  if (game.phase === "briefing") return { label: "Recibir las audiencias", tab: "despacho" };
   if (game.phase === "audience") return { label: "Responder la audiencia", tab: "despacho" };
   if (game.phase === "obra") return { label: game.mode === "explorador" ? "Elegir la obra" : "Decidir la obra en Obras y SECOP", tab: "obras" };
   if (game.phase === "medios") return { label: "Responder a los medios", tab: "politica", pane: "medios" };
@@ -2128,7 +2171,8 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
   if (game.phase === "voto") return { label: game.vote?.done ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al nuevo trimestre") : "Votar en el hemiciclo", tab: "politica", pane: "votacion" };
   if (game.phase === "cabildo") return { label: "Elegir el presupuesto participativo", tab: "presupuesto" };
   if (game.phase === "periodico") return { label: "Leer la portada del año", tab: "despacho" };
-  return { label: "Revisar la rendición de cuentas", tab: "despacho" };
+  if (game.phase === "fin") return { label: "Volver a la portada", tab: "despacho" };
+  return { label: "Volver a la portada", tab: "despacho" };
 }
 
 function closeConfirmText(game: GameState) {
@@ -2145,11 +2189,13 @@ function quarterChecks(game: GameState) {
       { label: "Votación", done: Boolean(game.vote?.done) },
     ];
   }
-  const crisisDone = game.phase !== "briefing" || Boolean(game.cardPick);
-  const worksDone = game.phase === "medios" || game.phase === "cierre" || game.phase === "cabildo" || game.phase === "periodico" || game.phase === "fin";
+  const emergencyDone = Boolean(game.quarterFlags?.emergency);
+  const crisisDone = game.phase !== "briefing" || Boolean(game.cardPick) || emergencyDone;
+  const worksDone = game.phase === "medios" || game.phase === "cierre" || game.phase === "cabildo" || game.phase === "periodico" || game.phase === "fin" || Boolean(game.quarterFlags?.licensed || game.quarterFlags?.mandated || emergencyDone);
   return [
-    { label: "Crisis", done: crisisDone },
+    { label: game.crisis ? "Crisis" : "Tarjeta", done: crisisDone },
     { label: "Gabinete/Obras", done: worksDone },
+    ...(game.emergency?.quarter === game.quarter ? [{ label: "Emergencia", done: emergencyDone }] : []),
     { label: "Debate", done: !game.debate?.active },
     { label: "Votación", done: true },
   ];
@@ -2218,8 +2264,10 @@ function NavIcon({ id }: { id: Tab }) {
   );
 }
 
-function VecinosCierre({ territory, game, quarter, score, approval }: { territory: Territory; game: GameState; quarter?: number; score?: number; approval?: number }) {
+function VecinosCierre({ territory, game, quarter, score, approval, onPlace }: { territory: Territory; game: GameState; quarter?: number; score?: number; approval?: number; onPlace?: (place: number) => void }) {
   const [rows, setRows] = useState<ReturnType<typeof neighborTable>>([]);
+  const placeCb = useRef(onPlace);
+  placeCb.current = onPlace;
   const shownQuarter = quarter ?? game.quarter;
   const shownScore = score ?? game.score;
   const shownApproval = approval ?? game.indicators.aprobacion;
@@ -2227,7 +2275,9 @@ function VecinosCierre({ territory, game, quarter, score, approval }: { territor
     let cancel = false;
     loadCatalog().then((catalog) => {
       if (cancel) return;
-      setRows(neighborTable(territory, catalog.territories, shownScore, shownApproval, shownQuarter));
+      const next = neighborTable(territory, catalog.territories, shownScore, shownApproval, shownQuarter);
+      setRows(next);
+      placeCb.current?.(next.findIndex((row) => row.you) + 1);
     }).catch(() => undefined);
     return () => {
       cancel = true;

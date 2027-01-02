@@ -3,6 +3,7 @@ import type { GameState, LivingBuildingId, LivingHarvest, LivingPlot, LivingTown
 import { cachedPot, pointInMap, potIsStale, type MuniMap } from "./territorio";
 import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { PROJECTS } from "./content";
+import { noteQuarterWork } from "./quarter";
 import type { Project, ProjectKind } from "../types";
 
 export const LIVING_COLS = 6;
@@ -366,9 +367,8 @@ export function buildLiving(state: GameState, t: Territory, plotId: string, buil
   plot.quartersLeft = 4;
   plot.harvestReady = false;
   plot.projectId = project.id;
-  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
-  next.quarterFlags.licensed = true;
-  next.log.unshift(`Arranca ${specOf(building).names[0]} en ${t.name} por ${cop(cost)}. Fuente ${fundLabel(fundFor(kind))}, plazo 4 trimestres, misma ficha que SECOP.`);
+  noteQuarterWork(next, "obra");
+  next.log.unshift(`Arranca ${specOf(building).names[0]} en ${t.name} por ${cop(cost)}. Fuente ${fundLabel(fundFor(kind))}, plazo 4 trimestres, misma ficha que SECOP. Esta obra cuenta para el trimestre.`);
   next.living!.level = computeTownLevel(next);
   return next;
 }
@@ -386,6 +386,7 @@ export function upgradeLiving(state: GameState, t: Territory, plotId: string): G
   }
   next.treasury -= cost;
   next.quarterWorks = (next.quarterWorks ?? 0) + cost;
+  noteQuarterWork(next, "obra");
   plot.stage = "obra";
   plot.targetLevel = nextLevel;
   plot.progress = 50;
@@ -423,6 +424,7 @@ export function rescueLiving(state: GameState, t: Territory, plotId: string): Ga
   }
   next.treasury -= cost;
   next.quarterWorks = (next.quarterWorks ?? 0) + cost;
+  noteQuarterWork(next, "obra");
   plot.stage = plot.building ? "lista" : "empty";
   plot.progress = plot.building ? 100 : 0;
   next.indicators.transparencia = clamp(next.indicators.transparencia + 4);

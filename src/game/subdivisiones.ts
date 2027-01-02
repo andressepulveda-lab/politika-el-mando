@@ -57,6 +57,7 @@ export interface SubdivisionPack {
 
 interface IndiceRow {
   veredas_fuente?: string;
+  veredas_archivo?: string | null;
   barrios_fuente?: string | null;
   barrios_archivo?: string | null;
   barrios_fuentes_oficiales?: string[] | null;
@@ -410,11 +411,15 @@ export function loadSubdivisiones(divipola: string) {
   const pending = (async () => {
     const indice = await readJson("/data/subdivisiones/indice.json");
     const row = indice && typeof indice === "object" ? (indice as Record<string, IndiceRow>)[divipola] : undefined;
+    const veredasPath = row?.veredas_archivo ?? (row ? null : `veredas/${divipola}.geojson`);
+    const barriosPath = row?.barrios_archivo ?? (row ? null : `barrios/${divipola}.geojson`);
+    const comunasPath = row?.comunas_archivo ?? null;
+    const nombresPath = row?.barrios_nombres_archivo ?? null;
     const [veredasFile, barriosFile, comunasFile, nombresFile] = await Promise.all([
-      readJson(`/data/subdivisiones/veredas/${divipola}.geojson`),
-      readJson(`/data/subdivisiones/barrios/${divipola}.geojson`),
-      row?.comunas_archivo ? readJson(`/data/subdivisiones/${row.comunas_archivo}`) : readJson(`/data/subdivisiones/comunas/${divipola}.geojson`),
-      row?.barrios_nombres_archivo ? readJson(`/data/subdivisiones/${row.barrios_nombres_archivo}`) : readJson(`/data/subdivisiones/barrios_nombres/${divipola}.json`),
+      veredasPath ? readJson(`/data/subdivisiones/${veredasPath}`) : Promise.resolve(null),
+      barriosPath ? readJson(`/data/subdivisiones/${barriosPath}`) : Promise.resolve(null),
+      comunasPath ? readJson(`/data/subdivisiones/${comunasPath}`) : Promise.resolve(null),
+      nombresPath ? readJson(`/data/subdivisiones/${nombresPath}`) : Promise.resolve(null),
     ]);
     const veredas = featuresOf(veredasFile, "vereda").filter((feature) => {
       if (divipola !== "76147") return true;

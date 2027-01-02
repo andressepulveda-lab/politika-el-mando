@@ -432,6 +432,7 @@ export function CityDesk({
       {(cine || (game.pueblo?.alert?.open && (game.mode === "explorador" || game.tutorialDone))) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
       <header className="city-board-bar">
         <strong>{territory.name}</strong>
+        {adult && !readOnly && game.tutorialDone && <button type="button" className="chip" data-testid="city-trace-via" onClick={() => { setPanel(false); setTrayOpen(true); setDrawTool("via"); setWorkKind(null); setLot(null); }}>Trazar vía</button>}
         {game.mode !== "explorador" && !game.tutorialDone ? null : <>
         <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
         <button type="button" className={nightOn ? "chip on" : "chip"} data-testid="city-night" onClick={() => { setBoardNight(true); onNight?.(true); }}>Noche</button>

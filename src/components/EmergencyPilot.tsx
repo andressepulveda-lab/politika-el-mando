@@ -269,7 +269,7 @@ export function EmergencyPilot({
           <article className="emergency-card" data-testid="step-revisar">
             <p>Compare alternativas. Los rangos son ficticios: costo, tiempo, personas, riesgo legal y confianza.</p>
             {skippedSteps(em.crisis?.kind ?? "inundacion", em.routeDone).length > 0 && (
-              <p className="fine" data-testid="skipped-steps">Pasos saltados: {skippedSteps(em.crisis?.kind ?? "inundacion", em.routeDone).map((step) => step.label).join(", ")}. Saltar un paso tiene consecuencia.</p>
+              <p className="fine" data-testid="skipped-steps">Pasos saltados: {skippedSteps(em.crisis?.kind ?? "inundacion", em.routeDone).map((step) => step.label).join(", ")}. Se marcan en Diseñar la respuesta, o con Completar ruta institucional. Saltar un paso tiene consecuencia.</p>
             )}
             <div className="option-list" data-testid="decision-options">
               {em.options.map((option) => (
@@ -350,7 +350,7 @@ export function EmergencyPilot({
                       <span>{em.crisis?.peopleLabel ?? "Personas atendidas"}: {item.families}</span>
                       <span>{em.crisis?.timeLabel ?? "Tiempo"}: {item.travelMin}</span>
                       <span>Confianza {item.approval}%</span>
-                      <small>{item.legalFinding ?? "Sin hallazgo"}</small>
+                      <small>{item.legalFinding ?? "Sin hallazgo en este intento."}</small>
                     </article>
                   ))}
                 </div>
@@ -364,12 +364,12 @@ export function EmergencyPilot({
             <p>{em.report.summary}</p>
             <ul>
               <li>{em.crisis?.peopleLabel ?? "Personas atendidas"}: {em.report.families}</li>
-              <li>{em.crisis?.timeLabel ?? "Tiempo"}: {em.report.travelMin} ({em.report.extraMin} de demora extra)</li>
+              <li>{em.crisis?.timeLabel ?? "Tiempo"}: {em.report.travelMin}{em.report.ending === "a_tiempo" ? ", sin demora extra" : `, ${em.report.extraMin} de demora`}</li>
               <li>Costo: {cop(em.report.cost)}</li>
               <li>{em.crisis?.daysLabel ?? "Días de afectación"}: {em.report.classDaysLost}</li>
               <li>Desenlace: {em.report.ending === "a_tiempo" ? "respuesta a tiempo" : "respuesta aplazada"}</li>
+              <li data-testid="legal-finding">{em.legalFinding ?? "Sin hallazgo en este intento."}</li>
             </ul>
-            {em.legalFinding && <p data-testid="legal-finding">{em.legalFinding}</p>}
             <p className="fine">Escenario ficticio. El código {em.challengeCode}, la versión {em.rulesVersion} y las mismas órdenes deben repetir este resultado.</p>
             <button type="button" onClick={() => commit(closeEmergency(game))}>Volver al despacho</button>
           </article>
@@ -394,7 +394,7 @@ export function EmergencyPilot({
           </article>
         )}
 
-        {em.lastOrderHint && <p className="fine" data-testid="order-hint">{em.lastOrderHint}</p>}
+        {em.lastOrderHint && em.step !== "informe" && em.step !== "impacto" && em.step !== "responder" && <p className="fine" data-testid="order-hint">{em.lastOrderHint}</p>}
         {em.lastOrderHint?.includes("No entendí") && (
           <div className="choice-row wrap" data-testid="order-fallback">
             {availableActions(em).map((action) => (

@@ -428,8 +428,20 @@ export function MapView({
   function zoomBy(factor: number) {
     const svg = svgRef.current;
     if (!svg) return;
+    const next = Math.max(1, Math.min(80, view.current.k * factor));
+    if (active.kind === "municipio") {
+      const point = projection([active.lon, active.lat]);
+      if (point) {
+        view.current.k = next;
+        view.current.x = 270 - point[0] * next;
+        view.current.y = 283 - point[1] * next;
+        anchorRef.current = { x: 270, y: 283 };
+        redraw();
+        return;
+      }
+    }
     const rect = svg.getBoundingClientRect();
-    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, view.current.k * factor);
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, next);
   }
 
   useEffect(() => {

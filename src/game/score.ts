@@ -1,5 +1,5 @@
 import type { GameState, Territory } from "../types";
-import { REFORMS } from "./content";
+import { PROJECTS, REFORMS } from "./content";
 import { fiscalOver, fiscalRatio } from "./fiscal";
 
 export interface MandatePillar {
@@ -58,9 +58,15 @@ export function mandateScore(state: GameState): MandateScore {
   const fiscal = ratio <= cap
     ? clampScore(200 - Math.max(0, ratio - cap + 12) * 4)
     : clampScore(120 - (ratio - cap) * 8);
-  const finished = state.projects.filter((project) => project.stage === "terminada").length;
+  const finished = state.projects.filter((project) => project.stage === "terminada");
   const elephants = state.projects.filter((project) => project.stage === "elefante").length;
-  const works = clampScore(finished * 70 - elephants * 80 + (state.projects.length ? 40 : 20));
+  const weight = finished.reduce((sum, project) => {
+    const share = PROJECTS.find((item) => item.kind === project.kind)?.share ?? 0.03;
+    return sum + share;
+  }, 0);
+  const cheapOnly = finished.length > 0 && finished.every((project) => (PROJECTS.find((item) => item.kind === project.kind)?.share ?? 0) <= 0.04);
+  const rawWorks = weight * 780 - elephants * 80 + (state.projects.length ? 16 : 0) - (cheapOnly ? 48 : 0);
+  const works = clampScore(cheapOnly ? Math.min(rawWorks, 24) : rawWorks);
   const services = clampScore(
     (state.indicators.seguridad + state.indicators.agua + (state.utilities?.continuity ?? 70) + (state.utilities?.espHealth ?? 60)) / 2
     - (state.utilities?.protest ? 30 : 0)

@@ -5,6 +5,7 @@ import { metersBetween, type UrbanMap } from "./osmUrban";
 import { nearWater } from "./waterNear";
 import { locateSubdivision } from "./subdivisiones";
 import { textoLluviaIgac } from "./igac";
+import { noteQuarterWork } from "./quarter";
 
 export type CityWorkKind = "hospital" | "colegio" | "parque" | "via" | "acueducto" | "cai" | "mercado";
 export type CityStage = "cerramiento" | "maquinaria" | "estructura" | "apertura" | "parada";
@@ -269,8 +270,7 @@ export function placeCityWork(state: GameState, territory: Territory, map: Urban
     beforeClosed: sector.closed,
     lugar: sitio?.name,
   });
-  cloned.quarterFlags = cloned.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
-  cloned.quarterFlags.licensed = true;
+  noteQuarterWork(cloned, "obra");
   cloned.log.unshift(`Se aprobó ${project.name} por licitación pública. Costo ${cost.toLocaleString("es-CO")} pesos, fuente ${fundLabel(fundFor(spec.project))}, plazo ${project.quartersLeft} trimestres. En el mapa empieza el cerramiento.`);
   if (soil === "proteccion") cloned.log.unshift("El lote está en suelo de protección. La obra queda con riesgo ambiental.");
   if (kind === "via" && cloned.climate === "nina") {

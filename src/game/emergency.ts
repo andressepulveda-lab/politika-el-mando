@@ -7,6 +7,7 @@ import type {
   GameState,
   Territory,
 } from "../types";
+import { noteQuarterWork } from "./quarter";
 import { fitShelter, type UrbanMap, type UrbanPoi } from "./osmUrban";
 import { buildSituation, eligibleSituations, orderSynonyms, pickSituation } from "./situations";
 import { evidenceFor, factsOnlyProfile, type RiskProfile } from "./riesgosReales";
@@ -92,6 +93,7 @@ export function createEmergency(game: GameState, t: Territory): EmergencyState {
     rulesVersion: RULES_VERSION,
     challengeCode: code,
     territoryId: t.id,
+    quarter: game.quarter,
     seed,
     rng: seed || 1,
     budgetStart: budget,
@@ -371,6 +373,7 @@ export function setSpeed(game: GameState, speed: 1 | 2 | 4) {
 export function setStep(game: GameState, step: EmergencyState["step"]) {
   const { next, em } = cloneEmergency(game);
   em.step = step;
+  em.lastOrderHint = null;
   if (step === "disenar") em.paused = true;
   return next;
 }
@@ -488,6 +491,7 @@ export function confirmPlan(game: GameState, map: UrbanMap) {
   em.charged = true;
   em.estimate = { ...estimate, cost };
   em.legalFinding = legalFinding(em.crisis?.kind ?? "inundacion", em.routeDone, em.chosenOption);
+  em.lastOrderHint = null;
   em.step = "impacto";
   em.paused = false;
   em.routeCut = em.chosenOption === "minimo";
@@ -563,7 +567,7 @@ export function answerRector(game: GameState, map: UrbanMap, choice: "espacio" |
   const travelMin = option
     ? option.timeMin + (hashSeed(`${em.seed}|${em.chosenOption}|tiempo`) % Math.max(1, option.timeMax - option.timeMin + 1))
     : (em.estimate?.travelMin ?? 16) + (delayed ? 11 : 0);
-  const extraMin = (em.estimate?.extraMin ?? 8) + (delayed ? 11 : 0);
+  const extraMin = delayed ? (em.estimate?.extraMin ?? 8) + 11 : 0;
   const cost = em.charged ? (option?.cost ?? em.estimate?.cost ?? 0) : 0;
   const classDaysLost = delayed ? 8 : choice === "espacio" ? 3 : 5;
   const approval = Math.max(30, Math.min(80, em.approval + (delayed ? -4 : 3) + (choice === "espacio" ? 2 : -1)));
@@ -578,12 +582,16 @@ export function answerRector(game: GameState, map: UrbanMap, choice: "espacio" |
     ending: delayed ? "aplazado" : "a_tiempo",
     approval,
     summary: delayed
-      ? `${em.crisis?.impactDelayed ?? "Desenlace aplazado."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()} quedaron peor atendidas. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}. Días de afectación: ${classDaysLost}.`
-      : `${em.crisis?.impactTimely ?? "Desenlace a tiempo."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()}. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}.`,
+      ? `${em.crisis?.impactDelayed ?? "Desenlace aplazado."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()} quedaron peor atendidas. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}, con ${extraMin} de demora. Días de afectación: ${classDaysLost}.`
+      : `${em.crisis?.impactTimely ?? "Desenlace a tiempo."} ${families} ${(em.crisis?.peopleLabel ?? "personas atendidas").toLowerCase()}. ${em.crisis?.timeLabel ?? "Tiempo"}: ${travelMin}, sin demora extra.`,
   };
   em.step = "informe";
   em.completed = true;
   em.paused = true;
+  em.lastOrderHint = null;
+  next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  next.quarterFlags.emergency = true;
+  noteQuarterWork(next, "obra");
   if (!em.fired.includes("informe")) em.fired.push("informe");
   const snapshot: AttemptSnapshot = {
     attempt: em.attempts.length + 1,
@@ -660,10 +668,11 @@ export function closeEmergency(game: GameState) {
 
 export function openEmergency(game: GameState, t: Territory) {
   const next = structuredClone(game);
-  if (!next.emergency || next.emergency.territoryId !== t.id || next.emergency.rulesVersion !== RULES_VERSION) {
+  if (!next.emergency || next.emergency.territoryId !== t.id || next.emergency.rulesVersion !== RULES_VERSION || next.emergency.quarter !== next.quarter) {
     next.emergency = createEmergency(next, t);
   } else {
     next.emergency.open = true;
+    next.emergency.lastOrderHint = null;
   }
   return next;
 }

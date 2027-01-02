@@ -171,7 +171,7 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     newspaper: null,
     fast,
     score: 50,
-    politicalCapital: 4,
+    politicalCapital: 5,
     security: createSecurity(t),
     utilities: createUtilities(t),
     cabinet: createCabinet(),
@@ -352,7 +352,7 @@ function openQuarter(state: GameState, t: Territory) {
   }
 
   settlePromises(state, t);
-  state.quarterFlags = { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
+  state.quarterFlags = { audiences: 0, mandated: false, licensed: false, mediaDatos: false, emergency: false };
   state.challenge = makeChallenge(state);
   state.inauguration = null;
   ensureDrama(state, t);
@@ -370,7 +370,7 @@ function openQuarter(state: GameState, t: Territory) {
   dealCards(state);
   setForecast(state);
   offerRescue(state);
-  state.politicalCapital = 4;
+  state.politicalCapital = 5;
   state.mood = state.indicators.aprobacion < 38 ? "paro" : state.indicators.aprobacion < 48 ? "tension" : "calma";
   if (state.debate && !state.debate.active) state.debate = null;
   maybeStartDebate(state, t);
@@ -772,6 +772,10 @@ export function answerAudience(state: GameState, t: Territory, side: "left" | "r
     return next;
   }
   const good = side === "left";
+  if (good && next.mode !== "explorador" && (next.politicalCapital ?? 0) < 1) {
+    next.log.unshift("No queda Capital Político para comprometer esa respuesta. Puedes aplazarla sin gastar capital.");
+    return next;
+  }
   next.relations[card.character] = clamp((next.relations[card.character] ?? 50) + (good ? 8 : -6));
   if (card.id === "hacienda") {
     if (next.kind === "nacion") {
@@ -843,7 +847,11 @@ export function answerAudience(state: GameState, t: Territory, side: "left" | "r
     rememberPromise(next, card.character, kind, card.promise);
     next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
   }
-  spendCapital(next);
+  if (good) spendCapital(next);
+  else if (card.id !== "cobro") {
+    next.indicators.aprobacion = clamp(next.indicators.aprobacion - 3);
+    next.indicators.confianza = clamp(next.indicators.confianza - 2);
+  }
   next.quarterFlags = next.quarterFlags ?? { audiences: 0, mandated: false, licensed: false, mediaDatos: false };
   next.quarterFlags.audiences += 1;
   next.log.unshift(`${card.title}: ${good ? card.left : card.right}.`);
@@ -1080,6 +1088,15 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   if (inaugurated) {
     next.inauguration = inaugurated.name;
   }
+  const heavyWork = next.projects.some((project) => project.stage !== "elefante" && (PROJECTS.find((item) => item.kind === project.kind)?.share ?? 0) >= 0.06);
+  if (next.mode !== "explorador" && !heavyWork && !next.quarterFlags?.emergency) {
+    next.indicators.agua = clamp(next.indicators.agua - 2);
+    next.indicators.vias = clamp(next.indicators.vias - 2);
+    next.indicators.salud = clamp(next.indicators.salud - 1);
+    next.indicators.confianza = clamp(next.indicators.confianza - 2);
+    for (const group of GROUPS) next.groups[group.id] = clamp(next.groups[group.id] - 2);
+    next.log.unshift("El trimestre cerró sin una obra de peso. Un parque o unas cámaras no sostienen agua, vías ni la confianza del concejo.");
+  }
   tickSecurity(next, t);
   tickUtilities(next, t);
   tickCabinet(next);
@@ -1132,7 +1149,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   }
 
   next.quarter += 1;
-  next.politicalCapital = 4;
+  next.politicalCapital = 5;
   if (next.challenge?.claimed && (next.challenge.id === "audiencias-617" || next.challenge.id === "sin-rojos")) {
     next.politicalCapital += 2;
   }
@@ -1244,7 +1261,7 @@ export function afterNewspaper(state: GameState, t: Territory): GameState {
     return next;
   }
   next.quarter += 1;
-  next.politicalCapital = 4;
+  next.politicalCapital = 5;
   next.vote = makeVote(next, t, "Presupuesto anual");
   next.phase = "voto";
   return next;
