@@ -31,8 +31,12 @@ export function AlbumBook({ catalog, onBack }: { catalog: Catalog; onBack: () =>
     <main className="picker album-screen">
       <p className="kicker">Álbum de municipios</p>
       <h1 data-testid="album-contador">{owned} de {ALBUM_TOTAL}</h1>
-      <p>Ganas la lámina si cierras el mandato con puntaje de al menos 500, caja en orden y las cuentas del cargo en regla. La lámina usa el hito dibujado del municipio. Si ese dibujo no está, la ficha queda sin imagen. El dato sale de la ficha oficial, con fuente.</p>
-      <p className="fine">El contador usa 1.104 porque el índice incluye San Andrés isla, que en este juego se gobierna con el departamento. El catálogo jugable tiene {catalog.territories.length} municipios.</p>
+      <p>Lámina con 500 puntos y cuentas en regla.</p>
+      <details>
+        <summary>Ver más</summary>
+        <p>La lámina usa el hito dibujado del municipio. Si ese dibujo no está, la ficha queda sin imagen. El dato sale de la ficha oficial, con fuente.</p>
+        <p className="fine">El contador usa 1.104 porque el índice incluye San Andrés isla, que en este juego se gobierna con el departamento. El catálogo jugable tiene {catalog.territories.length} municipios.</p>
+      </details>
       <ul className="album-grid building-album" data-testid="album-edificios">
         {buildings.map((item) => (
           <li key={item.id} className={item.owned ? "owned" : "silueta"}>

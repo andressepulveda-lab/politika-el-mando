@@ -164,16 +164,16 @@ export function MuniSubdivMap({
           ctx.stroke();
         }
       };
-      if (showRef.current.veredas) paint(current.veredas, "rgba(74, 122, 74, 0.28)", "rgba(28, 64, 36, 0.85)");
+      if (showRef.current.veredas) paint(current.veredas, "rgba(63, 122, 74, 0.34)", "rgba(22, 74, 40, 0.95)");
       if (showRef.current.comunas && current.comunas.length) {
         paint(
           current.comunas,
-          barriosCerca ? "rgba(37, 99, 235, 0.04)" : "rgba(37, 99, 235, 0.16)",
-          "rgba(30, 64, 175, 0.95)",
+          barriosCerca ? "rgba(61, 111, 212, 0.08)" : "rgba(61, 111, 212, 0.22)",
+          "rgba(28, 64, 150, 0.98)",
           comunaHit?.id,
         );
       }
-      if (showRef.current.barrios && barriosCerca) paint(current.barrios, "rgba(196, 122, 58, 0.28)", "rgba(92, 48, 18, 0.9)");
+      if (showRef.current.barrios && barriosCerca) paint(current.barrios, "rgba(196, 122, 58, 0.36)", "rgba(112, 52, 16, 0.95)");
 
       if (ringsRef.current.length) {
         ctx.beginPath();
@@ -198,14 +198,14 @@ export function MuniSubdivMap({
           ctx.fill();
         };
         for (const body of carto.a) {
-          for (const ring of body.r) paintRing(ring, body.t === "Pantano" ? "rgba(45, 122, 112, 0.72)" : "rgba(47, 134, 181, 0.78)");
+          for (const ring of body.r) paintRing(ring, body.t === "Pantano" ? "rgba(36, 122, 112, 0.78)" : "rgba(47, 134, 181, 0.86)");
         }
         for (const body of carto.dd) {
-          for (const ring of body.r) paintRing(ring, "rgba(61, 142, 184, 0.82)");
+          for (const ring of body.r) paintRing(ring, "rgba(36, 122, 168, 0.88)");
         }
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.strokeStyle = "rgba(47, 134, 181, 0.92)";
+        ctx.strokeStyle = "#1d6f9a";
         const onMap = (lng: number, lat: number) => {
           const point = projection([lng, lat]);
           if (!point) return false;
@@ -299,9 +299,10 @@ export function MuniSubdivMap({
       }
       labels.sort((a, b) => b.priority - a.priority);
       const placed: LabelBox[] = [];
-      ctx.font = "600 11px sans-serif";
+      ctx.font = "600 12px IBM Plex Sans, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
       let shown = 0;
       for (const label of labels) {
         const w = ctx.measureText(label.text).width + 8;
@@ -309,8 +310,9 @@ export function MuniSubdivMap({
         if (box.x < 2 || box.y < 2 || box.x + box.w > width - 2 || box.y + box.h > height - 28) continue;
         if (placed.some((other) => overlaps(box, other))) continue;
         placed.push(box);
-        ctx.fillStyle = "rgba(255, 251, 235, 0.88)";
-        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.lineWidth = 3.4;
+        ctx.strokeStyle = "rgba(255, 251, 235, 0.96)";
+        ctx.strokeText(label.text, label.x, label.y);
         ctx.fillStyle = "#1c1917";
         ctx.fillText(label.text, label.x, label.y);
         shown += 1;
@@ -538,6 +540,12 @@ export function MuniSubdivMap({
         {!pack && !error && <p className="muni-subdiv-status">Cargando veredas, comunas y barrios de este municipio…</p>}
         {error && <p className="muni-subdiv-status">{error}</p>}
       </div>
+      <ul className="muni-legend" data-testid="muni-leyenda">
+        <li><i className="lg-vereda" /> Vereda</li>
+        <li><i className="lg-comuna" /> Comuna</li>
+        <li><i className="lg-barrio" /> Barrio</li>
+        <li><i className="lg-rio" /> Río o drenaje</li>
+      </ul>
       {pack && pack.comunas.length > 0 && (
         <p className="muni-subdiv-note" data-testid="nivel-subdivision">Al alejar se ven las comunas o localidades. Al acercar aparecen los límites de barrio y, más cerca, sus nombres.</p>
       )}

@@ -506,10 +506,10 @@ export function rememberRival(territoryId: string, place: number) {
 
 export function streakLine(state: GameState) {
   const streak = state.streak ?? 0;
-  if (streak <= 0) return "Racha de trimestres: 0. Un cierre flojo la reinicia.";
-  if (streak === 1) return "Racha de trimestres: 1. El siguiente cierre bueno ya suma un bono chico.";
+  if (streak <= 0) return "Racha: 0";
+  if (streak === 1) return "Racha: 1";
   const bonus = Math.min(3, 1 + Math.floor((streak - 2) / 2));
-  return `Racha de trimestres: ${streak}. Bono visible: +${bonus} de aprobación. Es chico y no decide el mandato.`;
+  return `Racha: ${streak} · +${bonus} aprobación`;
 }
 
 export function streakApprovalBonus(state: GameState) {

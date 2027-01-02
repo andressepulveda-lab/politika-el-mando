@@ -636,9 +636,13 @@ export function TownMosaic({
         }
         placed.push(labelBox);
         ctx.font = `${usedFont}px IBM Plex Sans, sans-serif`;
-        ctx.fillStyle = "rgba(20, 14, 10, 0.78)";
+        ctx.fillStyle = "rgba(12, 10, 8, 0.92)";
         ctx.fillRect(labelBox.x, labelBox.y, labelBox.w, labelBox.h);
-        ctx.fillStyle = "#fde68a";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(12, 10, 8, 0.95)";
+        ctx.strokeText(label, labelBox.x + 4, labelBox.y + usedFont);
+        ctx.fillStyle = "#f6f3ea";
         ctx.fillText(label, labelBox.x + 4, labelBox.y + usedFont);
       };
 
@@ -665,9 +669,9 @@ export function TownMosaic({
           const labelBox: Box = { x: px - tw / 2 - 6, y: py - font - 4, w: tw + 12, h: font + 6 };
           if (placed.some((box) => overlaps(labelBox, box, 1))) continue;
           placed.push(labelBox);
-          ctx.fillStyle = "rgba(20, 14, 10, 0.78)";
+          ctx.fillStyle = "rgba(12, 10, 8, 0.92)";
           ctx.fillRect(labelBox.x, labelBox.y, labelBox.w, labelBox.h);
-          ctx.fillStyle = "#fde68a";
+          ctx.fillStyle = "#f6f3ea";
           ctx.fillText(item.dept.name, labelBox.x + 6, labelBox.y + font);
         }
         canvas.dataset.poligonos = "";
@@ -848,9 +852,9 @@ export function TownMosaic({
           placed.push(labelBox);
           labelPlaced.push(labelBox);
           ctx.font = `${Math.round(usedFont)}px IBM Plex Sans, sans-serif`;
-          ctx.fillStyle = anchor.forced ? "rgba(92, 48, 12, 0.92)" : "rgba(20, 14, 10, 0.78)";
+          ctx.fillStyle = anchor.forced ? "rgba(92, 48, 12, 0.96)" : "rgba(12, 10, 8, 0.92)";
           ctx.fillRect(labelBox.x, labelBox.y, labelBox.w, labelBox.h);
-          ctx.fillStyle = "#fde68a";
+          ctx.fillStyle = "#f6f3ea";
           ctx.fillText(anchor.label, labelBox.x + 3, labelBox.y + Math.round(usedFont));
           labelIds.push(id);
           labelBoxes.push({
@@ -883,8 +887,8 @@ export function TownMosaic({
         ctx.roundRect(box.x, box.y, box.w, box.h, 8);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#fde68a";
-        ctx.font = "11px IBM Plex Sans, sans-serif";
+        ctx.fillStyle = "#f6f3ea";
+        ctx.font = "12px IBM Plex Sans, sans-serif";
         ctx.fillText("San Andrés y Providencia", box.x + 8, box.y + 16);
         const panes = islandPanes(box);
         for (const id of ["88001", "88564"] as const) {
@@ -917,8 +921,8 @@ export function TownMosaic({
           const house = pack?.street[0] ?? pack?.houses[0];
           if (house) drawPainted(ctx, house, pane.x + x, pane.y + y + 2, 14);
           ctx.restore();
-          ctx.fillStyle = "#fde68a";
-          ctx.font = "10px IBM Plex Sans, sans-serif";
+          ctx.fillStyle = "#f6f3ea";
+          ctx.font = "12px IBM Plex Sans, sans-serif";
           ctx.fillText(id === "88001" ? "San Andrés" : "Providencia", pane.x + 2, pane.y + pane.h - 2);
         }
       }
@@ -1104,6 +1108,10 @@ export function TownMosaic({
           view.current = { x: 0, y: 0, zoom: 1 };
         }}>Vista</button>
       </div>
+      <ul className="mosaic-legend" data-testid="mosaic-leyenda">
+        <li><i className="lg-rio" /> Río</li>
+        <li><i className="lg-via" /> Vía</li>
+      </ul>
       <p className="fine mosaic-igac" data-testid="mosaic-igac-credit">{IGAC_CREDIT}. {IGAC_NOTE}</p>
       {nation && onVista && (
         <div className="mosaic-vista" data-testid="mapa-vista-flotante">

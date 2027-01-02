@@ -23,14 +23,16 @@ export function StreakNote({ game }: { game: GameState }) {
 
 export function WeekEventCard({ game, onGame }: { game: GameState; onGame: (game: GameState) => void }) {
   const [event, setEvent] = useState(() => readWeek());
+  const [open, setOpen] = useState(false);
   if (event.done) {
-    return <p className="fine" data-testid="evento-semana">Evento de la semana cerrado: {event.title}.</p>;
+    return <p className="fine" data-testid="evento-semana">{event.title}: cerrado.</p>;
   }
   return (
     <aside className="factcard" data-testid="evento-semana">
       <p className="kicker">Evento de la semana</p>
       <strong>{event.title}</strong>
-      <p>{event.detail}</p>
+      <button type="button" className="text-link" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? "Ver menos" : "Ver más"}</button>
+      {open && <p>{event.detail}</p>}
       <div className="choice-row wrap">
         <button type="button" className="primary" data-testid="semana-left" onClick={() => { onGame(applyWeekChoice(game, "left")); setEvent(readWeek()); }}>{event.left}</button>
         <button type="button" data-testid="semana-right" onClick={() => { onGame(applyWeekChoice(game, "right")); setEvent(readWeek()); }}>{event.right}</button>
@@ -44,8 +46,7 @@ export function PactPicker({ game, territory, onGame }: { game: GameState; terri
   return (
     <aside className="factcard" data-testid="elige-tres">
       <p className="kicker">Elige una de tres</p>
-      <strong>Una mejora real. Las otras dos se pierden.</strong>
-      <p className="fine">Ninguna sirve igual en todos los municipios. Mira la ficha, el concejo y la caja.</p>
+      <strong>Elige una. Las otras se pierden.</strong>
       <div className="choice-row wrap">
         {pactCards(game, territory).map((card) => (
           <button key={card.id} type="button" data-testid={`pacto-${card.id}`} onClick={() => onGame(choosePact(game, territory, card.id))}>
@@ -122,7 +123,6 @@ export function BarrioNeeds({ game, territory, onGame }: { game: GameState; terr
   return (
     <aside className="barrio-needs" data-testid="barrio-needs">
       <strong>Necesidades de {place}</strong>
-      <p className="fine">Barras del juego, tomadas de los indicadores del municipio. No son un censo del barrio. El barrio no desaparece: si baja mucho, protesta.</p>
       {ids.map((id) => (
         <div key={id} className={id === low ? "need-row rojo" : "need-row"} data-testid={`need-${id}`}>
           <span>{needLabel(id)} {Math.round(needs[id])}</span>

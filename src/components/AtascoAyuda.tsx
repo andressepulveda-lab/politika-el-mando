@@ -72,7 +72,6 @@ export function AtascoAyuda({
     <aside className="atasco-ayuda" data-testid="atasco-ayuda" role="status">
       <p className="kicker">Pista</p>
       <strong>{hint}</strong>
-      <p>La pista señala el siguiente paso. La decisión sigue siendo tuya.</p>
       <div className="choice-row">
         <button type="button" className="primary" onClick={onHelp}>Ir al paso</button>
         {offerHelp && !game.ayudaUsada && (

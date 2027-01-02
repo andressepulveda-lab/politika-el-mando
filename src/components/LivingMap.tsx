@@ -701,7 +701,7 @@ function MuniCanvas({
               <circle r="16" fill="transparent" />
               {picked === item.id && <circle r="18" fill="none" stroke="#fde68a" strokeWidth="2" />}
               {sectorLabel(item, kind, insidePlots) && item.stage === "empty" && cell.scale >= 0.58 && (
-                <text y={item.role === "plaza" ? -20 : item.role === "sede" ? 24 : 4} textAnchor="middle" fill="#fde68a" fontSize="7" stroke="#0b1220" strokeWidth="2.2" paintOrder="stroke">{sectorLabel(item, kind, insidePlots)}</text>
+                <text y={item.role === "plaza" ? -20 : item.role === "sede" ? 24 : 4} textAnchor="middle" fill="#f6f3ea" fontSize="12" stroke="#0b1220" strokeWidth="3" paintOrder="stroke">{sectorLabel(item, kind, insidePlots)}</text>
               )}
               {item.role === "build" && item.stage === "empty" && mode === "obras" && !sectorLabel(item, kind, insidePlots) && (
                 <text y="6" textAnchor="middle" fill="#f8fafc" fontSize="18" fontWeight="700">+</text>

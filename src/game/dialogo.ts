@@ -7,7 +7,7 @@ export interface DialogoTurno {
 const TREES: Record<string, DialogoTurno> = {
   inicio: {
     who: "Vecino",
-    text: "Alcalde, ¿tiene un minuto? En el pueblo se habla de la plaza, de la vía y de lo que usted prometió.",
+    text: "Alcalde, ¿tiene un minuto?",
     replies: [
       { id: "plaza", label: "¿Cómo está la plaza?", next: "plaza" },
       { id: "obra", label: "¿Qué obra hace falta?", next: "obra" },
@@ -16,22 +16,22 @@ const TREES: Record<string, DialogoTurno> = {
   },
   plaza: {
     who: "Vecino",
-    text: "La plaza se llena si hay sombra, baños y alguien que cuide. Si no, la gente se va temprano.",
+    text: "La plaza pide sombra, baños y cuidado.",
     replies: [{ id: "ok", label: "Lo voy a mirar en el mapa", next: "cierre" }],
   },
   obra: {
     who: "Vecino",
-    text: "Una obra quieta se nota más que un discurso. Si la deja parada, la cuenta llega sola.",
+    text: "Una obra quieta se nota enseguida.",
     replies: [{ id: "ok", label: "Voy a revisar las obras", next: "cierre" }],
   },
   luego: {
     who: "Vecino",
-    text: "Listo. Aquí seguimos. El pueblo no se pausa porque el despacho esté ocupado.",
+    text: "Listo. Aquí seguimos.",
     replies: [{ id: "ok", label: "Entendido", next: "cierre" }],
   },
   cierre: {
     who: "Vecino",
-    text: "Eso era. Lo que haga en el mapa es lo que vamos a comentar mañana.",
+    text: "Eso era. Mañana lo comentamos.",
     replies: [],
   },
 };

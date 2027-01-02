@@ -68,12 +68,12 @@ import {
 } from "./game/engine";
 import { fundFor, fundLabel, fundSheet, icldExplanation, methodLabel, workCost, workTerm } from "./game/hacienda";
 import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agenda";
-import { applyFirstDecision, firstChoices, firstDecisionCopy } from "./game/primera";
+import { applyFirstDecision, firstChoices, firstDecisionCopy, waterAtRisk } from "./game/primera";
 import { applyComeback } from "./game/remontada";
 import { facturaMandato } from "./game/factura";
 import { readRacha } from "./game/racha";
 import { bumpAttempts, closeShortfalls, deliverReadyWorks, markSeen, pactPending, readAttempts, readWeek, rememberRival, readRival } from "./game/enganche";
-import { BarrioNeeds, ComboFlash, PactPicker, RealWorkClock, RealWaitButtons, StreakNote, WeekEventCard } from "./components/EnganchePanels";
+import { ComboFlash, PactPicker, RealWorkClock, RealWaitButtons, StreakNote, WeekEventCard } from "./components/EnganchePanels";
 import { applyCarreraStart, carreraProgress, openCongresoAgenda, recordCarrera } from "./game/carrera";
 import { claimDiario, diarioRewardReady, readDiario, spendDiarioReward } from "./game/diario";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
@@ -376,9 +376,9 @@ function TitleScreen({
       </div>
       <div className="title-dock">
         <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
-        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days} ${racha.days === 1 ? "día" : "días"}.` : "La racha sube al cerrar el reto de hoy."}</p>
+        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days}` : "Racha del reto"}</p>
         <DiarioPortada onDaily={onDaily} />
-        <p className="fine" data-testid="evento-semana-portada">Evento de la semana: {readWeek().title}. {readWeek().done ? "Ya lo cerraste." : "Ábrelo al empezar el mandato."}</p>
+        <p className="fine" data-testid="evento-semana-portada">{readWeek().title}{readWeek().done ? " · cerrado" : ""}</p>
         <CarreraPortada />
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
@@ -819,10 +819,10 @@ function Game({
       )}
 
       <section className={`key-bars ${guideOn && game.quarter === 1 && guideStep === 1 ? "guide-target" : ""}`} aria-label="Indicadores clave">
-        <div><span>{game.mode === "explorador" ? "Gente contenta" : "Aprobación"}</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
-        <div><span>{game.mode === "explorador" ? "Plata" : "Caja"}</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
+        <div className="kpi-aprobacion"><span>{game.mode === "explorador" ? "Gente contenta" : "Aprobación"}</span><strong>{Math.round(game.indicators.aprobacion)}%</strong></div>
+        <div className="kpi-caja"><span>{game.mode === "explorador" ? "Plata" : "Caja"}</span><strong className={over ? "bad" : "good"}>{cop(game.treasury)}</strong></div>
         <div><span>Orden</span><strong>{stability}%</strong></div>
-        <div><span>{game.mode === "explorador" ? "Decisiones" : <Term id="capital" />}</span><strong>{game.politicalCapital ?? 4}</strong></div>
+        <div className="kpi-capital"><span>{game.mode === "explorador" ? "Decisiones" : <Term id="capital" />}</span><strong>{game.politicalCapital ?? 4}</strong></div>
         <div data-testid="fiscal-hud">
           <span>{game.mode === "explorador" ? "Cuentas" : nation ? <Term id="regla" /> : <Term id="ley617" />}</span>
           <strong className={over ? "bad" : "good"}>{nation ? fiscalLabel(game) : `${ratio.toFixed(1)}%`}</strong>
@@ -844,12 +844,16 @@ function Game({
         <aside className="guide-banner first-decision" data-testid="primera-decision">
           <p className="kicker">Primera decisión</p>
           <strong>{firstDecisionCopy(territory).title}</strong>
-          <p>{firstDecisionCopy(territory).body}{game.lugar ? ` La atención queda en ${game.lugar.kind === "vereda" ? "la vereda" : game.lugar.kind === "comuna" ? "la comuna" : game.lugar.precision === "sector_dane" ? "" : "el barrio "}${game.lugar.name}${game.lugar.comuna && game.lugar.kind === "barrio" ? `, ${game.lugar.comuna}` : ""}.` : ""}</p>
+          <p>{waterLead(territory)}</p>
+          <details>
+            <summary>Ver ficha</summary>
+            <p>{firstDecisionCopy(territory).body}{game.lugar ? ` La atención queda en ${game.lugar.kind === "vereda" ? "la vereda" : game.lugar.kind === "comuna" ? "la comuna" : game.lugar.precision === "sector_dane" ? "" : "el barrio "}${game.lugar.name}${game.lugar.comuna && game.lugar.kind === "barrio" ? `, ${game.lugar.comuna}` : ""}.` : ""}</p>
+          </details>
           <div className="choice-row wrap">
             {firstChoices(territory).map((choice) => (
-              <button key={choice.id} className="primary" onClick={() => onGame(applyFirstDecision(game, choice.id, territory))}>
+              <button key={choice.id} className="primary" title={choice.hint} onClick={() => onGame(applyFirstDecision(game, choice.id, territory))}>
                 {choice.label}
-                <small>{choice.hint}</small>
+                <small>{choice.id === "escuchar" ? "+ aprobación" : choice.id === "obra" ? "− caja" : "− confianza"}</small>
               </button>
             ))}
           </div>
@@ -899,10 +903,9 @@ function Game({
       )}
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
-        {game.phase !== "fin" && <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>}
+        {game.phase !== "fin" && <button type="button" className="next-step" onClick={goNext}>→ {nextStep.label}</button>}
         {game.phase !== "fin" && <StreakNote game={game} />}
-        {game.phase !== "fin" && <WeekEventCard game={game} onGame={commit} />}
-        {game.phase !== "fin" && game.mode !== "explorador" && <BarrioNeeds game={game} territory={territory} onGame={commit} />}
+        {game.phase !== "fin" && tab === "despacho" && <WeekEventCard game={game} onGame={commit} />}
         {game.phase !== "fin" && <PactPicker game={game} territory={territory} onGame={commit} />}
         <ComboFlash game={game} onGame={commit} />
         {game.phase !== "fin" && <RealWorkClock game={game} onGame={commit} />}
@@ -947,15 +950,20 @@ function Game({
                   <Diorama territory={territory} game={game} onGame={commit} />
                 </Suspense>
               </div>}
-              {game.phase !== "fin" && <div className="despacho-reto">
+              {game.phase !== "fin" && <details className="despacho-reto">
+                <summary>Reto del trimestre</summary>
                 <QuarterChallenge game={game} />
-              </div>}
+              </details>}
               {game.cashClose && <CashCloseBoard game={game} />}
-              {game.phase !== "fin" && <div className="despacho-redes">
+              {game.phase !== "fin" && <details className="despacho-redes">
+                <summary>Prensa</summary>
                 <StreetFeed game={game} />
-              </div>}
+              </details>}
             </div>
-            {game.phase !== "fin" && <Cabinet game={game} territory={territory} />}
+            {game.phase !== "fin" && <details>
+              <summary>Gabinete</summary>
+              <Cabinet game={game} territory={territory} />
+            </details>}
           </div>
         )}
         {tab === "obras" && (
@@ -1196,7 +1204,7 @@ function Game({
               : closeConfirmText(game)}</p>
             <div className="choice-row">
               <button className="ghost" onClick={() => setCloseAsk(false)}>Seguir el trimestre</button>
-              <button className="primary" data-testid="close-anyway" onClick={closeTurn}>Cerrar de todas formas</button>
+              <button className="danger" data-testid="close-anyway" onClick={closeTurn}>Cerrar de todas formas</button>
             </div>
           </div>
         </div>
@@ -1233,7 +1241,7 @@ function PhaseCard({
       <article className="decision">
         <p className="kicker">{game.mode === "explorador" ? "Fin del mandato" : game.mandateSpan === 4 ? "Balance del mandato corto" : "Balance del cuatrienio · Fin de mandato"}</p>
         <h2>{game.mode === "explorador" ? `Así quedó ${territory.name}` : game.mandateSpan === 4 ? `Así cerraste ${territory.name}` : `Cierra el cuatrienio en ${territory.name}`}</h2>
-        <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Aprobación ${Math.round(game.indicators.aprobacion)}%. Manda la tarjeta y reta a alguien a hacerlo mejor.`}</p>
+        <p>{mandateScore(game).total} / 1.000 · {Math.round(game.indicators.aprobacion)}%</p>
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
         <ScoreBoard game={game} territory={territory} />
         {territory.kind === "municipio" && <VecinosCierre territory={territory} game={game} />}
@@ -1248,18 +1256,24 @@ function PhaseCard({
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
-          <p className="fine" data-testid="mdm-comparar">
-            Desempeño real de {territory.name}: MDM {territory.facts.mdm?.value ?? "sin dato"}
-            {territory.facts.mdm?.year ? ` (${territory.facts.mdm.year})` : ""}.
-            Fuente: {territory.facts.mdm?.source ?? "DNP, Medición de Desempeño Municipal"}.{" "}
-            {territory.kind === "municipio" ? "El DNP publica la Medición de Desempeño Municipal. No hay un IDM aparte en datos abiertos; no se inventó." : "La MDM es municipal. La Presidencia y el departamento no tienen un IDM aparte en datos abiertos; no se inventó."}
-            Tu cierre de juego: aprobación {Math.round(game.indicators.aprobacion)}, educación {Math.round(game.indicators.educacion)}, vías {Math.round(game.indicators.vias)}. Esas cifras son del mandato, no el MDM.
-          </p>
+          <details className="fine" data-testid="mdm-comparar">
+            <summary>MDM {territory.facts.mdm?.value ?? "sin dato"}</summary>
+            <p>
+              Desempeño real de {territory.name}: MDM {territory.facts.mdm?.value ?? "sin dato"}
+              {territory.facts.mdm?.year ? ` (${territory.facts.mdm.year})` : ""}.
+              Fuente: {territory.facts.mdm?.source ?? "DNP, Medición de Desempeño Municipal"}.{" "}
+              {territory.kind === "municipio" ? "El DNP publica la Medición de Desempeño Municipal. No hay un IDM aparte en datos abiertos; no se inventó." : "La MDM es municipal. La Presidencia y el departamento no tienen un IDM aparte en datos abiertos; no se inventó."}
+              Tu cierre de juego: aprobación {Math.round(game.indicators.aprobacion)}, educación {Math.round(game.indicators.educacion)}, vías {Math.round(game.indicators.vias)}. Esas cifras son del mandato, no el MDM.
+            </p>
+          </details>
         )}
         {game.mode !== "explorador" && (
-          <p className="fine" data-testid="factura-final">
-            Factura del mandato: invertido {cop(facturaMandato(game).invertido)}, perdido en obras paradas {cop(facturaMandato(game).perdidoParadas)}, crisis {cop(facturaMandato(game).costoCrisis)}. Lo de obras paradas y crisis es estimación del juego.
-          </p>
+          <details className="fine" data-testid="factura-final">
+            <summary>Factura {cop(facturaMandato(game).invertido)}</summary>
+            <p>
+              Factura del mandato: invertido {cop(facturaMandato(game).invertido)}, perdido en obras paradas {cop(facturaMandato(game).perdidoParadas)}, crisis {cop(facturaMandato(game).costoCrisis)}. Lo de obras paradas y crisis es estimación del juego.
+            </p>
+          </details>
         )}
         <EndExtras game={game} territory={territory} />
         <Passport />
@@ -1318,23 +1332,33 @@ function PhaseCard({
         )}
         <h2>{game.mode === "explorador" ? kidText(game.crisis ?? "Hoy el pueblo abre sin un problema grande") : (game.crisis ?? "El despacho abre sin crisis mayor")}</h2>
         {!game.cardPick && (game.cards?.length ?? 0) > 0 && (
-          <p className="fine" data-testid="elige-tarjeta">Elige una tarjeta de política. Sin esa elección no se abren las audiencias.</p>
+          <p className="fine" data-testid="elige-tarjeta">Elige una tarjeta.</p>
         )}
-        {game.forecastNote && <p className="alert-line" data-testid="forecast-note">{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>}
+        {game.forecastNote && (
+          <details className="alert-line" data-testid="forecast-note">
+            <summary>Pronóstico del trimestre</summary>
+            <p>{game.mode === "explorador" ? kidText(game.forecastNote).replaceAll("IDEAM", "el pronóstico del clima") : game.forecastNote}</p>
+          </details>
+        )}
         {game.rescueOffer && (
           <div className="factcard" data-testid="rescue-offer">
             <strong>{game.mode === "explorador" ? (game.rescueOffer === "findeter" ? "Un préstamo para salir del apuro" : "Una ayuda para una obra chica") : game.rescueOffer === "findeter" ? "Crédito Findeter de rescate" : "Cofinanciación de rescate"}</strong>
-            <p>{game.mode === "explorador" ? (game.rescueOffer === "findeter" ? "Entra plata ahora y se paga cada turno. No gana el mandato solo." : "Alcanza para una obra chica. No gana el mandato solo.") : game.rescueOffer === "findeter" ? "Entra caja ahora y se paga cada trimestre. No asegura el mandato." : "Alcanza para una obra chica. No gana el mandato por sí sola."}</p>
+            <p>{game.rescueOffer === "findeter" ? "Entra caja ahora. Se paga después." : "Alcanza para una obra chica."}</p>
             <button className="primary" onClick={() => onGame(acceptRescue(game, territory))}>Aceptar el rescate</button>
           </div>
         )}
         {!game.cardPick && (game.cards?.length ?? 0) > 0 && (
           <div className="policy-cards" data-testid="policy-cards">
             {game.cards!.map((card) => (
-              <button key={card.id} onClick={() => onGame(chooseCard(game, card.id))}>
-                <strong>{game.mode === "explorador" ? kidText(card.title) : card.title}</strong>
-                <small>{game.mode === "explorador" ? kidText(card.detail) : card.detail}</small>
-              </button>
+              <article key={card.id} className="policy-card">
+                <button type="button" onClick={() => onGame(chooseCard(game, card.id))}>
+                  <strong>{game.mode === "explorador" ? kidText(card.title) : card.title}</strong>
+                </button>
+                <details>
+                  <summary>Ver más</summary>
+                  <small>{game.mode === "explorador" ? kidText(card.detail) : card.detail}</small>
+                </details>
+              </article>
             ))}
           </div>
         )}
@@ -1342,8 +1366,11 @@ function PhaseCard({
         {game.mode !== "mando" && game.mode !== "explorador" && (
           <div className="factcard">
             <strong>Pasó en Colombia · {civic.title}</strong>
-            <p>{civic.fact}</p>
-            <p><em>Qué competencia aplica.</em> {civic.competence}</p>
+            <details>
+              <summary>Ver el hecho</summary>
+              <p>{civic.fact}</p>
+              <p><em>Qué competencia aplica.</em> {civic.competence}</p>
+            </details>
           </div>
         )}
         {game.mode === "explorador" && (
@@ -1821,8 +1848,8 @@ function DiarioPortada({ onDaily }: { onDaily: () => void }) {
   const ready = diarioRewardReady();
   return (
     <aside className="diario-portada" data-testid="diario-portada">
-      <strong>{diario.done ? "Reto de hoy cerrado" : "Reto de hoy: tres decisiones de política pública"}</strong>
-      <span>{diario.done ? `Puntaje ${diario.score}.` : "Unos 5 minutos. El resultado queda en este navegador."}</span>
+      <strong>{diario.done ? "Reto cerrado" : "Reto de hoy"}</strong>
+      <span>{diario.done ? `Puntaje ${diario.score}.` : "Tres decisiones."}</span>
       {!diario.done && <button type="button" className="primary" onClick={onDaily}>Abrir el reto</button>}
       {diario.done && !diario.claimed && <button type="button" className="primary" data-testid="diario-reclamar-portada" onClick={() => { claimDiario(); onDaily(); }}>Reclamar el premio</button>}
       {ready && <span>Premio listo: +1 Capital Político al empezar el mandato.</span>}
@@ -1835,8 +1862,12 @@ function CarreraPortada() {
   return (
     <aside className="carrera-chip" data-testid="carrera-portada">
       <strong>Carrera: {progress.title}</strong>
-      <span>{progress.nextTitle ? `Sigue ${progress.nextTitle}. ${progress.nextHint}` : progress.nextHint}</span>
-      {progress.pending[0] && <span>Siguiente desbloqueo: {progress.pending[0]}.</span>}
+      <span>{progress.nextTitle ? `Sigue ${progress.nextTitle}` : "Mandato en curso"}</span>
+      <details>
+        <summary>Ver más</summary>
+        <span>{progress.nextHint}</span>
+        {progress.pending[0] && <span>Siguiente desbloqueo: {progress.pending[0]}.</span>}
+      </details>
     </aside>
   );
 }
@@ -1869,9 +1900,9 @@ function CashCloseBoard({ game }: { game: GameState }) {
       <header className="panel-head"><div><p className="kicker">{kid ? "Cuenta del turno" : "Cierre trimestral"}</p><h2>{kid ? `Qué entró y qué salió en el turno ${close.quarter}` : `Flujo de caja del trimestre ${close.quarter}`}</h2></div></header>
       <p>{kid ? "Plata al empezar" : "Caja inicial"} {cop(close.opening)}</p>
       <ul className="work-list">
-        {close.income.map((line) => <li key={line.label}>Entró {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
-        {(close.detail ?? []).map((line) => <li key={line.label}>De ese giro, {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
-        {close.expense.map((line) => <li key={line.label}>Salió {kid ? kidText(line.label) : line.label}: {cop(line.amount)}. {kid ? kidText(line.source) : line.source}</li>)}
+        {close.income.map((line) => <li key={line.label}>Entró {kid ? kidText(line.label) : line.label}: {cop(line.amount)}<details><summary>Fuente</summary>{kid ? kidText(line.source) : line.source}</details></li>)}
+        {(close.detail ?? []).map((line) => <li key={line.label}>De ese giro, {kid ? kidText(line.label) : line.label}: {cop(line.amount)}<details><summary>Fuente</summary>{kid ? kidText(line.source) : line.source}</details></li>)}
+        {close.expense.map((line) => <li key={line.label}>Salió {kid ? kidText(line.label) : line.label}: {cop(line.amount)}<details><summary>Fuente</summary>{kid ? kidText(line.source) : line.source}</details></li>)}
       </ul>
       <p className={close.reconciled ? "good" : "bad"}>{kid ? "Plata al final" : "Caja final"} {cop(close.closing)}. {close.reconciled ? (kid ? "La cuenta cuadra." : "Saldo conciliado con la caja.") : (kid ? "La cuenta no cuadró." : "El saldo no concilió.")}</p>
     </section>
@@ -1944,13 +1975,18 @@ function FactSheet({
   );
 }
 
+function waterLead(territory: Territory) {
+  if (territory.kind !== "municipio") return "Elige el primer gesto.";
+  return waterAtRisk(territory) ? "Agua en riesgo. Elige el primer gesto." : "Elige el primer gesto.";
+}
+
 function SourceNote({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
     <div className={`source-note ${open ? "open" : ""}`}>
-      <button type="button" className="source-toggle" aria-expanded={open} aria-label="Ver fuente" onClick={() => setOpen((value) => !value)}>ⓘ</button>
-      <small>{text}</small>
+      <button type="button" className="source-toggle" aria-expanded={open} aria-label="Ver fuente" title={text} onClick={() => setOpen((value) => !value)}>ⓘ</button>
+      {open && <small>{text}</small>}
     </div>
   );
 }
@@ -2110,8 +2146,13 @@ function EndExtras({ game, territory }: { game: GameState; territory: Territory 
   const card = territory.kind === "municipio" ? awardAlbum(territory, game) : null;
   return (
     <div className="end-extras">
-      {card && <p>Ganaste la lámina de {card.name}. {card.fact} Fuente: {card.source}</p>}
-      {!card && territory.kind === "municipio" && <p className="fine">La lámina del álbum se gana con puntaje de 500 o más, caja en orden y cuentas en regla.</p>}
+      {card && (
+        <details>
+          <summary>Lámina: {card.name}</summary>
+          <p>{card.fact} Fuente: {card.source}</p>
+        </details>
+      )}
+      {!card && territory.kind === "municipio" && <p className="fine">Lámina: 500 puntos y cuentas en regla.</p>}
       <p>Reto entre amigos: <strong>{friend}</strong></p>
       <p>Código de aula: <strong>{aula}</strong></p>
       <button className="ghost" onClick={() => downloadClassGuide(aula, territory.name)}>Descargar guía de clase</button>

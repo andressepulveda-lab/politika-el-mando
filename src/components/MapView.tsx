@@ -349,13 +349,13 @@ export function MapView({
     const showBarrios = span >= BARRIO_SPAN && zoom >= BARRIO_ZOOM;
     const showNames = span >= NOMBRE_SPAN && zoom >= NOMBRE_ZOOM;
     if (showComunas && !showBarrios) {
-      for (const feature of current.comunas) drawFeature(feature, "rgba(37, 99, 235, 0.18)", "rgba(191, 219, 254, 0.95)");
+      for (const feature of current.comunas) drawFeature(feature, "rgba(61, 111, 212, 0.28)", "rgba(186, 214, 255, 0.98)");
     }
     if (showBarrios) {
       if (showComunas) {
-        for (const feature of current.comunas) drawFeature(feature, "rgba(37, 99, 235, 0.05)", "rgba(191, 219, 254, 0.7)");
+        for (const feature of current.comunas) drawFeature(feature, "rgba(61, 111, 212, 0.08)", "rgba(186, 214, 255, 0.85)");
       }
-      for (const feature of current.barrios) drawFeature(feature, "rgba(196, 122, 58, 0.32)", "rgba(254, 243, 199, 0.9)");
+      for (const feature of current.barrios) drawFeature(feature, "rgba(196, 122, 58, 0.38)", "rgba(255, 214, 160, 0.95)");
     }
     const labels: { text: string; x: number; y: number; priority: number }[] = [];
     const consider = (feature: SubdivisionPack["barrios"][number], priority: number, minSpan: number) => {
@@ -390,9 +390,10 @@ export function MapView({
     }
     labels.sort((a, b) => b.priority - a.priority);
     const placed: LabelBox[] = [];
-    ctx.font = "600 11px sans-serif";
+      ctx.font = "600 12px IBM Plex Sans, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
     let shown = 0;
     for (const label of labels) {
       const w = ctx.measureText(label.text).width + 8;
@@ -400,9 +401,10 @@ export function MapView({
       if (box.x < 2 || box.y < 2 || box.x + box.w > rect.width - 2 || box.y + box.h > rect.height - 2) continue;
       if (placed.some((other) => overlaps(box, other))) continue;
       placed.push(box);
-      ctx.fillStyle = "rgba(15, 23, 36, 0.82)";
-      ctx.fillRect(box.x, box.y, box.w, box.h);
-      ctx.fillStyle = "#f8fafc";
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "rgba(8, 14, 26, 0.92)";
+      ctx.strokeText(label.text, label.x, label.y);
+      ctx.fillStyle = "#f6f3ea";
       ctx.fillText(label.text, label.x, label.y);
       shown += 1;
     }
@@ -601,17 +603,18 @@ export function MapView({
         <li><i className="lg-crisis" /> Alerta en curso</li>
         <li><i className="lg-work" /> Obra pública</li>
         <li><i className="lg-plan" /> Inversión planificada</li>
+        <li><i className="lg-comuna" /> Comuna o localidad</li>
+        <li><i className="lg-barrio" /> Barrio</li>
       </ul>
-      <p className="fine">
-        {picked ? `Seleccionado: ${byId.get(picked)?.name ?? picked}. ` : ""}
-        Al acercarse a un municipio se cargan solo sus barrios. Al alejar se ven las comunas o localidades, si existen.
-      </p>
+      {picked && <p className="fine">Seleccionado: {byId.get(picked)?.name ?? picked}.</p>}
       {barrioNote && <p className="fine" data-testid="mapa-barrio-ficha">{barrioNote}</p>}
-      {pack && spanNote(pack)}
-      {pack && <p className="fine" data-testid="mapa-barrios-attr">{atribucionSubdivision(pack)}</p>}
-      <p className="fine">
-        Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial; si falta, la ficha lo marca como estimado. Cartografía base 1:100.000 © IGAC, CC BY 4.0.
-      </p>
+      <details className="fine">
+        <summary>Fuentes del mapa</summary>
+        <p>Al acercarse a un municipio se cargan solo sus barrios. Al alejar se ven las comunas o localidades, si existen.</p>
+        {pack && spanNote(pack)}
+        {pack && <p data-testid="mapa-barrios-attr">{atribucionSubdivision(pack)}</p>}
+        <p>Geometría simplificada geoBoundaries, fuente IGAC/DANE. El color usa el indicador oficial; si falta, la ficha lo marca como estimado. Cartografía base 1:100.000 © IGAC, CC BY 4.0.</p>
+      </details>
     </section>
   );
 }

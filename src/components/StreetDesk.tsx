@@ -18,11 +18,14 @@ export function QuarterChallenge({ game }: { game: GameState }) {
         <p className="kicker">{challenge.title}</p>
         <strong>{challenge.claimed ? "Cumplido" : challenge.done ? "Listo para cobrar" : `${challenge.progress}%`}</strong>
       </div>
-      <p>{game.mode === "explorador" ? kidText(challenge.detail) : challenge.detail}</p>
       <div className="challenge-bar" aria-hidden>
         <i style={{ width: `${width}%` }} />
       </div>
-      <p className="fine">{challenge.claimed ? `Premio entregado: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.` : `Premio: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.`}</p>
+      <details>
+        <summary>Ver más</summary>
+        <p>{game.mode === "explorador" ? kidText(challenge.detail) : challenge.detail}</p>
+        <p className="fine">{challenge.claimed ? `Premio entregado: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.` : `Premio: ${game.mode === "explorador" ? kidText(challenge.reward) : challenge.reward}.`}</p>
+      </details>
     </article>
   );
 }

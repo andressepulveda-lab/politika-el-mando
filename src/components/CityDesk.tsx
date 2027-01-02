@@ -29,6 +29,7 @@ import { playSound } from "../audio";
 import { facturaMandato } from "../game/factura";
 import { misionLocal } from "../game/mision";
 import { BarrioNeeds } from "./EnganchePanels";
+import { SourceTip } from "./More";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 import { DialogoLocal } from "./DialogoLocal";
@@ -143,6 +144,12 @@ export function CityDesk({
   const [subdivOpen, setSubdivOpen] = useState(false);
   const [subdivFocus, setSubdivFocus] = useState<string | null>(null);
   const [lugar, setLugar] = useState<LugarElegido | null>(game.lugar ?? null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [facturaOpen, setFacturaOpen] = useState(false);
+  const [misionOpen, setMisionOpen] = useState(false);
+  const [fichaOpen, setFichaOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const showFps = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1";
   const seenWork = useRef<string>("");
   const canvasRef = useRef<CityHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -433,40 +440,57 @@ export function CityDesk({
       {(cine || (game.pueblo?.alert?.open && (game.mode === "explorador" || game.tutorialDone))) && <div className="cine-lluvia" data-testid="cine-lluvia" aria-hidden="true" />}
       <header className="city-board-bar">
         <strong>{territory.name}</strong>
-        {adult && !readOnly && game.tutorialDone && <button type="button" className="chip" data-testid="city-trace-via" onClick={() => { setPanel(false); setTrayOpen(true); setDrawTool("via"); setWorkKind(null); setLot(null); }}>Trazar vía</button>}
-        {game.mode !== "explorador" && !game.tutorialDone ? null : <>
-        <button type="button" className={nightOn ? "chip" : "chip on"} onClick={() => { setBoardNight(false); onNight?.(false); }}>Día</button>
-        <button type="button" className={nightOn ? "chip on" : "chip"} data-testid="city-night" onClick={() => { setBoardNight(true); onNight?.(true); }}>Noche</button>
-        <button type="button" className={paused ? "chip on" : "chip"} data-testid="city-pause" onClick={() => setPaused((value) => !value)}>{paused ? "Seguir" : "Pausa"}</button>
-        {[1, 2, 3].map((value) => (
-          <button key={value} type="button" className={speed === value && !paused ? "chip on" : "chip"} data-testid={`city-speed-${value}`} onClick={() => { setSpeed(value); setPaused(false); }}>x{value}</button>
-        ))}
-        <button type="button" className="chip" data-testid="city-zoom-out" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
-        <button type="button" className="chip" data-testid="city-zoom-in" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
-        <button type="button" className="chip" data-testid="city-center" onClick={() => {
-          if (!map) return;
-          const focus = civicFocus(map, marks).focus;
-          canvasRef.current?.lookAt(focus.lat, focus.lng, 1);
-        }}>Centro</button>
-        <button type="button" className="chip" data-testid="city-vista-completa" onClick={() => canvasRef.current?.fitFull()}>Vista completa</button>
-        {marks.map((mark) => (
-          <button key={mark.id} type="button" className="chip" data-testid={`city-hito-${mark.id}`} onClick={() => canvasRef.current?.lookAt(mark.lat, mark.lng, 1.2)}>
-            {mark.name.split("·")[0].trim().slice(0, 28)}
-          </button>
-        ))}
-        <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => setPanel((value) => !value)}>{panel ? "Plegar" : "Capas"}</button>
-        <button type="button" className="chip" data-testid="city-source" onClick={() => setSourceOpen((value) => !value)}>Qué es real</button>
-        {fabricHint && fabricHint.near < 18 && fabricHint.fabricNear >= 18 && fabricHint.apart >= 140 && (
-          <button type="button" className="chip" data-testid="city-fabric" onClick={() => canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng)}>Huellas mapeadas</button>
-        )}
-        {adult && !readOnly && <button type="button" className="chip" data-testid="hablar-pueblo" onClick={() => setTalk(true)}>Hablar</button>}
-        {adult && <button type="button" className="chip" data-testid="abrir-municipio" onClick={() => { setSubdivOpen(true); setSubdivFocus(null); setVeredaOpen(false); setBarrioOpen(false); }}>Municipio</button>}
-        {adult && <button type="button" className="chip" data-testid="abrir-veredas" onClick={() => { setVeredaOpen((value) => !value); setBarrioOpen(false); }}>Veredas</button>}
-        {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => { setBarrioOpen((value) => !value); setVeredaOpen(false); }}>Mi barrio</button>}
+        {adult && !readOnly && game.tutorialDone && <button type="button" className="chip" data-testid="city-trace-via" onClick={() => { setPanel(false); setTrayOpen(true); setDrawTool("via"); setWorkKind(null); setLot(null); setMenuOpen(false); }}>Trazar vía</button>}
+        {adult && <button type="button" className="chip" data-testid="abrir-barrio" onClick={() => { setBarrioOpen((value) => !value); setVeredaOpen(false); setMenuOpen(false); }}>Mi barrio</button>}
         <button type="button" className="chip" data-testid="city-exit" onClick={closeBoard}>Salir</button>
-        </>}
-        <button type="button" className="chip on" data-testid="city-seguir" onClick={closeBoard}>Seguir el mandato</button>
+        {(game.mode === "explorador" || game.tutorialDone) && (
+          <>
+            <label className="city-speed" title="Velocidad">
+              <span className="sr-only">Velocidad</span>
+              <select data-testid="city-speed" aria-label="Velocidad" value={paused ? "0" : String(speed)} onChange={(event) => {
+                const value = Number(event.target.value);
+                if (value === 0) setPaused(true);
+                else { setPaused(false); setSpeed(value); }
+              }}>
+                <option value="0">Pausa</option>
+                <option value="1">x1</option>
+                <option value="2">x2</option>
+                <option value="3">x3</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="chip city-icon"
+              data-testid="city-night"
+              title={nightOn ? "Pasar a día" : "Pasar a noche"}
+              aria-label={nightOn ? "Pasar a día" : "Pasar a noche"}
+              aria-pressed={nightOn}
+              onClick={() => { const next = !nightOn; setBoardNight(next); onNight?.(next); }}
+            >
+              {nightOn ? "☾" : "☀"}
+            </button>
+            <button type="button" className="chip city-icon" data-testid="city-menu" title="Más herramientas" aria-label="Más herramientas" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>☰</button>
+          </>
+        )}
+        <button type="button" className="primary" data-testid="city-seguir" onClick={closeBoard}>Seguir el mandato</button>
       </header>
+      {menuOpen && (game.mode === "explorador" || game.tutorialDone) && (
+        <div className="city-menu" data-testid="city-menu-panel">
+          <button type="button" className="chip" data-testid="city-panel-toggle" onClick={() => { setPanel((value) => !value); setMenuOpen(false); }}>{panel ? "Plegar capas" : "Capas"}</button>
+          <button type="button" className="chip" data-testid="city-source" onClick={() => { setSourceOpen((value) => !value); setMenuOpen(false); }}>Qué es real</button>
+          {adult && <button type="button" className="chip" data-testid="abrir-veredas" onClick={() => { setVeredaOpen((value) => !value); setBarrioOpen(false); setMenuOpen(false); }}>Veredas</button>}
+          {adult && <button type="button" className="chip" data-testid="abrir-municipio" onClick={() => { setSubdivOpen(true); setSubdivFocus(null); setVeredaOpen(false); setBarrioOpen(false); setMenuOpen(false); }}>Municipio</button>}
+          {adult && !readOnly && <button type="button" className="chip" data-testid="hablar-pueblo" onClick={() => { setTalk(true); setMenuOpen(false); }}>Hablar</button>}
+          {marks.map((mark) => (
+            <button key={mark.id} type="button" className="chip" data-testid={`city-hito-${mark.id}`} title={mark.name} onClick={() => { canvasRef.current?.lookAt(mark.lat, mark.lng, 1.2); setMenuOpen(false); }}>
+              {mark.name.split("·")[0].trim()}
+            </button>
+          ))}
+          {fabricHint && fabricHint.near < 18 && fabricHint.fabricNear >= 18 && fabricHint.apart >= 140 && (
+            <button type="button" className="chip" data-testid="city-fabric" onClick={() => { canvasRef.current?.lookAt(fabricHint.fabric.lat, fabricHint.fabric.lng); setMenuOpen(false); }}>Huellas mapeadas</button>
+          )}
+        </div>
+      )}
       {panel && (
         <div className="city-toolbar city-float-tools">
           {LAYERS.map((item) => (
@@ -486,13 +510,13 @@ export function CityDesk({
             <span><i style={{ background: "#22c55e" }} />Aprobación alta</span>
           </p>
           {sourceOpen && map && <p className="fine city-panel-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")} {IGAC_CREDIT}. {IGAC_NOTE}</p>}
-          {map?.buildingsApprox && <p className="fine city-panel-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
+          {map?.buildingsApprox && <SourceTip testId="city-approx" text="OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada." />}
         </div>
       )}
       {!panel && sourceOpen && map && <p className="fine city-float-note" data-testid="city-source-note">{layerNote(layer, map)} {landmarkCredits(territory.id).join(" ")} {IGAC_CREDIT}. {IGAC_NOTE}</p>}
-      {!panel && map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada.</p>}
-      {!panel && territory.id === "99001" && !map?.buildingsApprox && <p className="fine city-float-note" data-testid="city-approx">Puerto Carreño: las huellas satelitales llenan el casco. Donde no hubo huella, la casa es aproximada.</p>}
-      {!panel && fabricHint && fabricHint.near < 18 && <p className="fine city-float-note" data-testid="city-partial">En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios.</p>}
+      {!panel && map?.buildingsApprox && <span className="city-float-note"><SourceTip testId="city-approx" text="OSM trajo pocas huellas. Se dibujan las que sí llegaron y solo se rellenan con casas aproximadas los lotes sin huella. La malla vial sí es la cargada." /></span>}
+      {!panel && territory.id === "99001" && !map?.buildingsApprox && <span className="city-float-note"><SourceTip testId="city-approx" text="Puerto Carreño: las huellas satelitales llenan el casco. Donde no hubo huella, la casa es aproximada." /></span>}
+      {!panel && fabricHint && fabricHint.near < 18 && <span className="city-float-note"><SourceTip testId="city-partial" text="En este centro OSM tiene pocas huellas. Las calles y los hitos sí están en su sitio; no se rellenó con casas inventadas. El botón Huellas mapeadas lleva a donde OSM sí dibujó edificios." /></span>}
       {sourceOpen && map?.centerSource === "osm" && <p className="fine city-panel-note" data-testid="city-center-note">Centro urbano OSM. La cabecera DANE queda a {Math.round(Math.hypot((map.center.lat - map.dane.lat) * 110540, (map.center.lng - map.dane.lng) * 111320 * Math.cos(map.center.lat * Math.PI / 180)))} m.</p>}
       <div
         className="city-stage"
@@ -505,9 +529,14 @@ export function CityDesk({
         {error && <div className="emergency-loading">{error}</div>}
         {map && (
           <div className="city-zoom-tools">
-            <button type="button" className="chip" data-testid="city-zoom-in-float" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
-            <button type="button" className="chip" data-testid="city-zoom-out-float" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
-            <button type="button" className="chip" data-testid="city-vista-completa-float" onClick={() => canvasRef.current?.fitFull()}>Vista</button>
+            <button type="button" className="chip" data-testid="city-zoom-in-float" title="Acercar" onClick={() => canvasRef.current?.zoomBy(0.28)}>+</button>
+            <button type="button" className="chip" data-testid="city-zoom-out-float" title="Alejar" onClick={() => canvasRef.current?.zoomBy(-0.28)}>−</button>
+            <button type="button" className="chip" data-testid="city-vista-completa-float" title="Vista completa" onClick={() => canvasRef.current?.fitFull()}>Vista</button>
+            <button type="button" className="chip" data-testid="city-center" title="Centro" onClick={() => {
+              if (!map) return;
+              const focus = civicFocus(map, marks).focus;
+              canvasRef.current?.lookAt(focus.lat, focus.lng, 1);
+            }}>Centro</button>
           </div>
         )}
         {map && (
@@ -538,6 +567,7 @@ export function CityDesk({
             layer={layer}
             readOnly={readOnly}
             cofinanced={cofinanced}
+            showFps={showFps}
             placing={Boolean(workKind) && !readOnly}
             ghost={ghost}
             ghostKind={workKind}
@@ -572,16 +602,16 @@ export function CityDesk({
             </div>
           )}
           {factura && (game.mode === "explorador" || game.tutorialDone) && (
-            <p className="factura-viva" data-testid="factura-viva">
-              Factura · invertido {cop(factura.invertido)} · perdido en obras paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}
-              <span> Cifras de obra parada y de crisis: estimación del juego.</span>
-            </p>
+            <button type="button" className="factura-viva" data-testid="factura-viva" aria-expanded={facturaOpen} onClick={() => setFacturaOpen((value) => !value)}>
+              Factura · {cop(factura.invertido)}
+              {facturaOpen && <span>Paradas {cop(factura.perdidoParadas)} · crisis {cop(factura.costoCrisis)}. Estimación del juego.</span>}
+            </button>
           )}
           {mision && (game.mode === "explorador" || game.tutorialDone) && !game.pueblo?.festival?.open && !party && (
-            <aside className="mision-local" data-testid="mision-local">
-              <strong>{mision.hecha ? "Misión cumplida" : "Misión"} · {mision.titulo}</strong>
-              <span>{mision.historia}</span>
-            </aside>
+            <button type="button" className="mision-local" data-testid="mision-local" aria-expanded={misionOpen} onClick={() => setMisionOpen((value) => !value)}>
+              <strong>{mision.hecha ? "Cumplida" : "Misión"}</strong>
+              {misionOpen && <span>{mision.titulo}. {mision.historia}</span>}
+            </button>
           )}
         </div>
       </div>
@@ -634,7 +664,7 @@ export function CityDesk({
               </button>
             ))}
           </div>
-          <p className="fine">{workKind ? "Toque el mapa para ubicar la obra. El fantasma se pone verde si el lote sirve y rojo si cae en protección." : "Arrastre para trazar vía, andén o ciclorruta. Elija una obra y toque el mapa para ubicarla."}</p>
+          <p className="fine">{workKind ? "Toque el mapa para ubicar." : "Arrastre la vía o elija una obra."}</p>
           {preview && workKind && lot && map && (
             <article className="city-preview" data-testid="city-work-preview">
               <strong>Antes de aprobar</strong>
@@ -693,7 +723,7 @@ export function CityDesk({
           <strong>Mi barrio</strong>
           {onGame && <BarrioNeeds game={game} territory={territory} onGame={onGame} />}
           {!pack && <span>Cargando los barrios de este municipio…</span>}
-          {pack && pack.barrios.length > 0 && <span>Busca un barrio o sector de este municipio. Al alejar el mapa se ven las comunas, si existen. Al acercar aparecen los límites y, más cerca, los nombres.</span>}
+          {pack && pack.barrios.length > 0 && <span>Busca un barrio.</span>}
           {pack && pack.barrios.length > 0 && (
             <>
               <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio" />
@@ -761,12 +791,10 @@ export function CityDesk({
       {game.pueblo?.divipola === territory.id && (
         <aside className={`pueblo-live${game.pueblo.festival?.open ? " con-fiesta" : ""}`} data-testid="pueblo-live">
           {identity && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (
-            <p className="fine" data-testid="pueblo-ficha">
-              {identity.altitudM != null ? `${Math.round(identity.altitudM)} m` : "altitud sin dato"} · piso {identity.piso ?? "sin dato"}{identity.pisoEstimado ? " estimado" : ""}
-              {identity.temperaturaC != null ? ` · ${identity.temperaturaC} °C` : ""}
-              {identity.producto ? ` · ${identity.producto.nombre}` : ""}
-              {identity.rios.length ? ` · ${identity.rios.join(", ")}` : ""}
-            </p>
+            <button type="button" className="pueblo-ficha" data-testid="pueblo-ficha" aria-expanded={fichaOpen} onClick={() => setFichaOpen((value) => !value)}>
+              {identity.altitudM != null ? `${Math.round(identity.altitudM)} m` : "Altitud sin dato"}
+              {fichaOpen && <> · piso {identity.piso ?? "sin dato"}{identity.pisoEstimado ? " estimado" : ""}{identity.temperaturaC != null ? ` · ${identity.temperaturaC} °C` : ""}{identity.producto ? ` · ${identity.producto.nombre}` : ""}{identity.rios.length ? ` · ${identity.rios.join(", ")}` : ""}</>}
+            </button>
           )}
           {game.pueblo.festival?.open && !readOnly && (
             <div className="pueblo-event" data-testid="pueblo-fiesta">
@@ -779,13 +807,21 @@ export function CityDesk({
               </div>
             </div>
           )}
-          {game.pueblo.voice && !game.pueblo.festival?.open && <p className="pueblo-voice" data-testid="pueblo-voice"><strong>{game.pueblo.voice.who}.</strong> {game.pueblo.voice.text}</p>}
+          {game.pueblo.voice && !game.pueblo.festival?.open && (
+            <button type="button" className="pueblo-voice" data-testid="pueblo-voice" aria-expanded={voiceOpen} onClick={() => setVoiceOpen((value) => !value)}>
+              <strong>{game.pueblo.voice.who}</strong>{voiceOpen ? ` ${game.pueblo.voice.text}` : ""}
+            </button>
+          )}
           {game.pueblo.jump && <p className={`pueblo-jump ${game.pueblo.jump.tone}`} data-testid="pueblo-jump">{game.pueblo.jump.text}</p>}
           {game.pueblo.festival?.result && !game.pueblo.festival.open && <p className="fine">{game.pueblo.festival.result}</p>}
           {game.pueblo.harvest && !game.pueblo.harvest.choice && !readOnly && !game.pueblo.festival?.open && !game.pueblo.alert?.open && (game.mode === "explorador" || game.tutorialDone) && (
             <div className="pueblo-event" data-testid="pueblo-cosecha">
               <strong>Cosecha de {game.pueblo.harvest.producto}</strong>
-              <span>Precio del juego {game.pueblo.harvest.price}, antes {game.pueblo.harvest.prev}. {game.pueblo.harvest.price > game.pueblo.harvest.prev ? "Subió." : game.pueblo.harvest.price < game.pueblo.harvest.prev ? "Bajó." : "Quedó igual."} Producto: {game.pueblo.harvest.fuente}.</span>
+              <span>{game.pueblo.harvest.price} · {game.pueblo.harvest.price > game.pueblo.harvest.prev ? "subió" : game.pueblo.harvest.price < game.pueblo.harvest.prev ? "bajó" : "igual"}</span>
+              <details>
+                <summary>Fuente</summary>
+                <span>Precio del juego {game.pueblo.harvest.price}, antes {game.pueblo.harvest.prev}. Producto: {game.pueblo.harvest.fuente}.</span>
+              </details>
               <div className="choice-row">
                 <button type="button" onClick={() => onGame && onGame(chooseHarvest(game, territory, "vender"))}>Vender ahora</button>
                 <button type="button" onClick={() => onGame && onGame(chooseHarvest(game, territory, "guardar"))}>Guardar</button>
@@ -804,14 +840,16 @@ export function CityDesk({
       {sector && city && !trayOpen && !panel && !game.pueblo?.alert?.open && !game.pueblo?.festival?.open && (
         <article className="city-sector city-float-sector" data-testid="city-sector">
           <strong>{inspect?.name ? `${inspect.name} · ` : inspect ? `${KIND_LABEL[inspect.kind] ?? "Lugar"} · ` : ""}{sector.name}{sector.approx ? " · sector aproximado" : ""}</strong>
-          {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : paintedLandmark(inspect.id) ? "Hito pintado en su coordenada." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
-          {inspect && <span>Estado del lugar: {sectorNeed(game, sector)}</span>}
+          <span>{sectorNeed(game, sector)}</span>
           {via && <span data-testid="via-ficha">{textoVia(via)}</span>}
-          <span>Necesidad: {game.lugar ? `En ${etiquetaLugar(game.lugar)}. ` : ""}{sectorNeed(game, sector)}</span>
-          <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
-          <span>Huecos {sector.potholes} · basuras {sector.trash} · informales {sector.informal} · aprobación {sector.approval}</span>
-          <span>Promesas pendientes: {(game.promises ?? []).filter((item) => !item.kept && !item.broken).map((item) => item.text).join(" · ") || "ninguna"}</span>
-          <span>{neighborVoice(game, sector)}</span>
+          <details>
+            <summary>Ver más</summary>
+            {inspect && <span>{inspect.approx ? "Casa aproximada: aquí no hubo huella OSM ni satelital." : inspect.id === "cartago-peada" || inspect.id === "cartago-peada-masa" || inspect.name?.startsWith("Edificio Peada") ? `Edificio Peada · ${inspect.levels ?? 9} pisos${inspect.heightEstimated ? " · altura estimada, OSM no trae building:levels" : ""}` : paintedLandmark(inspect.id) ? "Hito pintado en su coordenada." : inspect.id.startsWith("poi-") ? "Ubicación OSM del lugar, con su nombre." : `Huella ${inspect.source === "google" ? "Google Open Buildings" : inspect.source === "microsoft" ? "Microsoft" : "OSM"} · ${inspect.levels ?? 1} ${inspect.levels === 1 ? "piso" : "pisos"}${inspect.heightEstimated ? " · altura estimada" : ""}`}</span>}
+            <span>Nivel {sector.level} · casas {sector.houses} · negocios {sector.shops} · cerrados {sector.closed}</span>
+            <span>Huecos {sector.potholes} · basuras {sector.trash} · informales {sector.informal} · aprobación {sector.approval}</span>
+            <span>Promesas pendientes: {(game.promises ?? []).filter((item) => !item.kept && !item.broken).map((item) => item.text).join(" · ") || "ninguna"}</span>
+            <span>{neighborVoice(game, sector)}</span>
+          </details>
           {!readOnly && onGame && (
             <button type="button" data-testid="city-compare" onClick={() => onGame(compareNeighborhood(game, sector.id))}>Comparar antes y después</button>
           )}

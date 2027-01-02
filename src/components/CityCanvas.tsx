@@ -163,6 +163,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   speed?: number;
   drawTool?: TraceKind | null;
   kid?: boolean;
+  showFps?: boolean;
   population?: number;
   live?: {
     festival?: { lat: number; lng: number; choice: "banos" | "seguridad" | "pasar" | null } | null;
@@ -199,6 +200,7 @@ export const CityCanvas = forwardRef<CityHandle, {
   speed = 1,
   drawTool = null,
   kid = false,
+  showFps = false,
   population = 0,
   live = null,
   onTap,
@@ -599,7 +601,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       ctx.strokeStyle = dark ? "#5c564c" : "#e6dccb";
       ctx.lineWidth = Math.max(3.4 / zoom, (asphalt + 4.4) * ppm);
       ctx.stroke();
-      ctx.strokeStyle = destapada && (raining || flood) ? "#6b4a2b" : dark ? "#2a2724" : raining || flood ? "#3a4550" : "#4a453e";
+      ctx.strokeStyle = destapada && (raining || flood) ? "#6b4a2b" : dark ? "#c4b49a" : raining || flood ? "#3a4550" : "#4a453e";
       ctx.lineWidth = Math.max(2.2 / zoom, asphalt * ppm);
       ctx.stroke();
       if (raining || flood) {
@@ -825,22 +827,47 @@ export const CityCanvas = forwardRef<CityHandle, {
             }
           }
           const voices = [...cityNow.sectors].sort((a, b) => a.approval - b.approval).slice(0, 3);
-          ctx.font = "11px IBM Plex Sans, sans-serif";
+          ctx.font = "600 14px IBM Plex Sans, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const spoken: { x: number; y: number; w: number; h: number }[] = [];
           for (const sector of voices) {
             const gameNow = gameRef.current;
             if (!gameNow) continue;
             const p = project(sector.lat, sector.lng);
             const text = sectorNeed(gameNow, sector);
-            const label = text.length > 28 ? `${text.slice(0, 27)}…` : text;
-            const tw = ctx.measureText(label).width + 12;
             const bob = Math.sin(tick.current / 420 + sector.lat) * 2;
-            ctx.fillStyle = "rgba(255, 248, 236, 0.94)";
+            const maxW = Math.min(280, w - 24);
+            const words = text.split(" ");
+            const lines: string[] = [];
+            let line = "";
+            for (const word of words) {
+              const next = line ? `${line} ${word}` : word;
+              if (ctx.measureText(next).width > maxW - 16 && line) {
+                lines.push(line);
+                line = word;
+              } else line = next;
+            }
+            if (line) lines.push(line);
+            const tw = Math.min(maxW, Math.max(...lines.map((item) => ctx.measureText(item).width)) + 16);
+            const box = {
+              x: Math.max(8, Math.min(w - tw - 8, p.x - tw / 2)),
+              y: Math.max(48, p.y - 36 - lines.length * 18 + bob),
+              w: tw,
+              h: lines.length * 18 + 8,
+            };
+            const clash = spoken.some((item) => box.x < item.x + item.w + 6 && box.x + box.w + 6 > item.x && box.y < item.y + item.h + 4 && box.y + box.h + 4 > item.y);
+            if (clash) continue;
+            spoken.push(box);
+            ctx.fillStyle = "rgba(255, 248, 236, 0.96)";
             ctx.beginPath();
-            ctx.roundRect(p.x - tw / 2, p.y - 46 + bob, tw, 18, 8);
+            ctx.roundRect(box.x, box.y, box.w, box.h, 8);
             ctx.fill();
-            ctx.fillStyle = "#3f2a1d";
-            ctx.fillText(label, p.x - tw / 2 + 6, p.y - 33 + bob);
+            ctx.fillStyle = "#1c1917";
+            lines.forEach((item, index) => ctx.fillText(item, box.x + box.w / 2, box.y + 14 + index * 18));
           }
+          ctx.textAlign = "start";
+          ctx.textBaseline = "alphabetic";
         }
         const drawing = traceRef.current;
         if (drawing.length > 1) {
@@ -1002,11 +1029,13 @@ export const CityCanvas = forwardRef<CityHandle, {
             ctx.stroke();
           }
         }
-      ctx.fillStyle = "rgba(15, 23, 36, 0.72)";
-      ctx.fillRect(8, h - 28, 74, 18);
-        ctx.fillStyle = "#eab308";
-        ctx.font = "11px IBM Plex Sans, sans-serif";
+      if (showFps) {
+        ctx.fillStyle = "rgba(15, 23, 36, 0.72)";
+        ctx.fillRect(8, h - 28, 74, 18);
+        ctx.fillStyle = "#f6f3ea";
+        ctx.font = "12px IBM Plex Sans, sans-serif";
         ctx.fillText(`${fpsRef.current || "…"} fps`, 14, h - 15);
+      }
       };
 
       if (cacheCtx && cacheKey === cacheId && cache.width === canvas.width && cache.height === canvas.height) {
@@ -1713,20 +1742,20 @@ export const CityCanvas = forwardRef<CityHandle, {
       if (crisis) pushLabel("Cierre", crisis.riskLat, crisis.riskLng, 0, 0.5);
       labels.sort((a, b) => a.priority - b.priority);
       const placed: { x: number; y: number; w: number; h: number }[] = [];
-      ctx.font = "11px IBM Plex Sans, sans-serif";
-      const maxLabels = zoom < 0.7 ? (w < 520 ? 3 : 4) : zoom > 2.4 ? (w < 520 ? 6 : 10) : w < 520 ? 5 : 8;
-      const hits = (box: { x: number; y: number; w: number; h: number }) => placed.some((item) => box.x < item.x + item.w + 6 && box.x + box.w + 6 > item.x && box.y < item.y + item.h + 4 && box.y + box.h + 4 > item.y);
+      ctx.font = "600 13px IBM Plex Sans, sans-serif";
+      const maxLabels = zoom < 0.7 ? (w < 520 ? 3 : 4) : zoom > 2.4 ? (w < 520 ? 5 : 8) : w < 520 ? 4 : 6;
+      const hits = (box: { x: number; y: number; w: number; h: number }) => placed.some((item) => box.x < item.x + item.w + 8 && box.x + box.w + 8 > item.x && box.y < item.y + item.h + 6 && box.y + box.h + 6 > item.y);
       for (const label of labels) {
         if (placed.length >= maxLabels) break;
         const raw = label.text.replace(/^Torre\s+/i, "");
-        const limit = label.priority <= 0 ? 40 : 26;
+        const limit = label.priority <= 0 ? 48 : 42;
         const text = raw.length > limit ? `${raw.slice(0, limit - 1)}…` : raw;
-        const tw = ctx.measureText(text).width + 14;
+        const tw = ctx.measureText(text).width + 16;
         const x = Math.max(8, Math.min(w - tw - 8, label.x - tw / 2));
         let placedBox: { x: number; y: number; w: number; h: number } | null = null;
-        for (const dy of [0, -22, 22, -42, 40]) {
-          const y = Math.max(54, Math.min(h - 86, label.y + dy));
-          const box = { x, y: y - 13, w: tw, h: 18 };
+        for (const dy of [0, -26, 26, -50, 48]) {
+          const y = Math.max(58, Math.min(h - 92, label.y + dy));
+          const box = { x, y: y - 15, w: tw, h: 22 };
           if (!hits(box)) {
             placedBox = box;
             break;
@@ -1734,12 +1763,16 @@ export const CityCanvas = forwardRef<CityHandle, {
         }
         if (!placedBox) continue;
         placed.push(placedBox);
-        ctx.fillStyle = "rgba(15, 23, 36, 0.84)";
+        ctx.fillStyle = "rgba(8, 14, 26, 0.92)";
         ctx.beginPath();
-        ctx.roundRect(placedBox.x, placedBox.y, placedBox.w, placedBox.h, 9);
+        ctx.roundRect(placedBox.x, placedBox.y, placedBox.w, placedBox.h, 8);
         ctx.fill();
-        ctx.fillStyle = "#fde68a";
-        ctx.fillText(text, placedBox.x + 7, placedBox.y + 13);
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(8, 14, 26, 0.95)";
+        ctx.strokeText(text, placedBox.x + 8, placedBox.y + 16);
+        ctx.fillStyle = "#f6f3ea";
+        ctx.fillText(text, placedBox.x + 8, placedBox.y + 16);
       }
 
       if (cacheCtx) {
@@ -1776,7 +1809,7 @@ export const CityCanvas = forwardRef<CityHandle, {
       window.removeEventListener("resize", onResize);
       canvas.removeEventListener("wheel", onWheel);
     };
-  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady]);
+  }, [map, city?.divipola, city?.works.length, city?.tickedQuarter, city?.traces?.length, night, paused, layer, crisis, plan, routeCut, focusRisk, readOnly, cofinanced, paintReady, showFps]);
 
   return (
     <canvas
