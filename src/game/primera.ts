@@ -13,6 +13,7 @@ export function waterAtRisk(t: Territory) {
   const irca = t.facts.irca;
   if (!irca || irca.value == null || irca.status === "faltante") return false;
   const nivel = (irca.nivel ?? "").toLocaleLowerCase("es");
+  if (nivel.includes("sin riesgo")) return false;
   return nivel.includes("riesgo") || nivel.includes("inviable");
 }
 

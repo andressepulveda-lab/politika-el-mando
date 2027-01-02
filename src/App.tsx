@@ -870,6 +870,9 @@ function Game({
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
         {game.phase !== "fin" && <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>}
+        {game.log.some((line) => line.includes("Premio del reto diario")) && (
+          <p className="fine" data-testid="premio-diario">Premio del reto diario: +1 Capital Político para gastar en este mandato.</p>
+        )}
         {tab === "despacho" && (
           <div className="stack">
             <div className="despacho-board">
