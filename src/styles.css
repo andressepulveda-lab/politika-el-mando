@@ -257,7 +257,9 @@ h1, h2, .brand strong { font-family: Cinzel, serif; font-weight: 700; }
   .plaza-scene img, .plaza-rain { animation: none; }
   .plaza-scene img { transform: none; }
 }
-.map-svg { background: #0b1422; }
+.map-svg { background: #0b1422; touch-action: none; }
+.map-stage { position: relative; }
+.map-barrios { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map-shape { cursor: pointer; }
 .map-legend, .stage-legend, .causal-legend { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 8px 0 0; margin: 0; font-size: 12px; color: var(--muted); }
 .map-legend i, .causal-legend i, .lg-crisis, .lg-work, .lg-plan {
@@ -1108,6 +1110,7 @@ html[data-contrast="alto"] body, html[data-contrast="alto"] .app, html[data-cont
 .hablar-pueblo { position: absolute; right: 8px; bottom: 108px; z-index: 6; }
 .dialogo-local { position: absolute; left: 8px; right: 8px; top: 148px; z-index: 47; background: #1a2638; color: #f8f1e6; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
 .rural-panel { position: absolute; left: 8px; right: 8px; top: 148px; z-index: 47; max-height: 42dvh; overflow: auto; background: #1a2638; color: #f8f1e6; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
+.rural-panel.lugar-activo { z-index: 46; }
 .rural-card { display: grid; gap: 3px; background: rgba(15, 23, 36, 0.7); border-radius: 10px; padding: 6px; }
 .rural-panel input { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #0f1724; color: #f8f1e6; padding: 8px; }
 .drone-flight { position: fixed; inset: 0; z-index: 60; background: #0b1220; }

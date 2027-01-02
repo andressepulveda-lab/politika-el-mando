@@ -193,3 +193,73 @@ Comunas nuevas o reemplazadas:
 - Capitales sin polígonos de barrio: Neiva (113 puntos), Sincelejo (185 puntos), Quibdó, Arauca, San Andrés, Leticia y Mitú (solo puntos), y Mocoa, Inírida y Puerto Carreño (sin datos). Valledupar tiene solo 4 polígonos y Yopal 3.
 - Risaralda (CARDER) y Caldas (Corpocaldas): sus servidores no respondieron. Faltan listas oficiales de nombres para esos departamentos y para el resto del país fuera de Antioquia.
 - Santa Rosa de Cabal tiene solo 1 polígono.
+
+
+## Actualización 1 de enero de 2027, tarde: barrios de toda Colombia
+
+Pedido: "la idea es barrios de toda colombia" y "que salgan al hacer zoom". Objetivo: que todos los municipios tengan barrios en polígono en su cabecera urbana.
+
+### Resultado (lista del juego, 1.104 municipios)
+
+| Precisión del municipio (`barrios_precision`) | Municipios |
+|---|---|
+| `oficial`: polígonos de barrios de fuentes oficiales | 91 |
+| `osm`: polígonos de barrios de OpenStreetMap u Overture | 33 |
+| `aproximado`: polígonos aproximados con nombres reales | 241 (131 por Voronoi de puntos, 110 con nombres oficiales sin ubicación) |
+| `sector_dane`: secciones urbanas del DANE numeradas, sin nombres oficiales | 739 |
+| sin datos | 0 |
+
+Los 18 códigos restantes del índice son áreas no municipalizadas (Amazonas, Guainía y Vaupés). No tienen cabecera urbana en el IGAC ni zona urbana de cabecera en el DANE, así que quedan `sin_datos`, con un archivo vacío.
+
+### Cómo se decidió cada municipio
+
+1. **Polígonos reales.** Si el municipio tiene polígonos de barrios que cubren al menos el 25 % del casco urbano, o al menos 10 polígonos, o al menos 6 polígonos oficiales, se conservan tal cual. Precisión `oficial` si la fuente es oficial; `osm` si es OpenStreetMap, Overture o Wikidata. Overture se basa sobre todo en OSM.
+2. **Solo puntos o nombres ubicados.** Si hay al menos 2 barrios con ubicación (puntos de OSM o Wikidata, puntos "Barrio" del IGAC 1:100.000, o puntos oficiales de alcaldías) dentro del casco, se hace un diagrama de Voronoi de esos puntos y se recorta al casco urbano. Precisión `aproximado`, método `voronoi`. Los límites no son reales; los nombres sí.
+3. **Solo nombres sin ubicación.** Si hay una lista oficial de nombres de barrios, el casco urbano se reparte en tantos sectores como nombres, agrupando las manzanas urbanas del DANE MGN 2025 (o las secciones urbanas si no alcanzan). Si hay menos unidades que nombres, el casco se divide geométricamente. Los nombres se asignan en orden alfabético a los sectores ordenados de norte a sur. Precisión `aproximado`, método `sectores_dane_nombres`. **La ubicación de cada nombre dentro del casco no es oficial.**
+4. **Sin ningún nombre.** Se usan las secciones urbanas de la cabecera del DANE MGN 2025, numeradas "Sector 1", "Sector 2"... Precisión `sector_dane`, con `nota`: "sin nombres oficiales". Si el municipio tiene una sola sección, queda un solo "Sector 1" que es todo el casco.
+
+En los casos 2, 3 y 4 se conservan los elementos anteriores (puntos y polígonos pequeños de OSM) marcados con `referencia: true`, para no perderlos. Para dibujar los barrios al hacer zoom conviene usar los elementos sin `referencia`.
+
+Casco urbano: polígonos de cabecera (clase 1) de los cascos urbanos del IGAC, tomados de la copia de trabajo. Para el único municipio sin casco IGAC se usa la zona urbana de cabecera del DANE MGN 2025.
+
+### Campos
+
+Cada elemento tiene `fuente` y `precision` (`oficial`, `osm`, `aproximado` o `sector_dane`). Los aproximados tienen además `metodo`. En `indice.json`, cada municipio tiene `barrios_precision`, `barrios_fuentes`, `barrios_por_precision` y, si aplica, `barrios_metodo`, `barrios_principales` y `barrios_referencia_previos`.
+
+### Fuentes nuevas de esta ronda
+
+Polígonos oficiales (precisión `oficial`):
+- Neiva: POT Neiva, capa Barrios (ArcGIS Online, Tarea3_AGS/FeatureServer/4), 261 barrios.
+- Sincelejo: capa barrios_sincelejo (ArcGIS Online, MapPoligonosSin_WFL1/FeatureServer/0), 196.
+- San Andrés: Barrios_San_Andres (ArcGIS Online, services5.arcgis.com/3WSxtO3ekeGcmqpo), 184.
+- Quibdó: Barrios de Quibdó por comuna (ArcGIS Online, services4.arcgis.com/3OgCxmjOXo22H0MY), 60.
+- Funza: Alcaldía de Funza, Barrios y urbanizaciones, 95 (y 5 en Mosquera).
+- Los Patios: Alcaldía de Los Patios, Barrios_2024, 89 barrios (predios disueltos por nombre).
+- Acacías: Alcaldía de Acacías, Coordenadas de barrios y veredas (datos.gov.co ujvc-hqy8), 93 polígonos armados con las coordenadas de sus vértices (MAGNA-SIRGAS origen Bogotá).
+- Tumaco: ONU-Habitat, Barrios_cabecera_Tumaco, 83.
+- Bello: Alcaldía de Bello, División político-administrativa, barrios, POT Acuerdo 033 de 2009 (datos.gov.co pnhh-ccwd), 118. Se excluyeron zonas sin desarrollar, industriales y comerciales.
+- La Dorada: Alcaldía de La Dorada, capa Barrios, 59.
+- Mocoa: capa Barrios del POT de Mocoa (ArcGIS Online, Mocoa__Putumayo_WFL1/FeatureServer/58), 49.
+- La Estrella: LaEstrella_Barrios_Veredas, registros tipo Barrio, 49.
+- Área metropolitana de Bucaramanga (BARRIOS_DIS_GIRON): Girón 26, y complementos en Floridablanca, Bucaramanga y Piedecuesta.
+- Copacabana: 24. Rionegro (Antioquia): Limite_barrios, 15.
+
+Listas oficiales de nombres (usadas para los aproximados):
+- Antioquia: Catastro Antioquia, tabla mBarriosVeredas (ya estaba en `barrios_nombres/`).
+- Risaralda: Gobernación, Nombre de barrios y veredas del departamento (datos.gov.co hg72-9nya), y Alcaldía de Dosquebradas (xnfr-r7re).
+- Valledupar (emp6-672w), Guaviare (q883-h4e8), Facatativá (2j6i-5dcy), El Espinal (bm69-5m9v), Aipe (jprk-z59w), Tolú (njk4-ygvk), Guática (mtcm-3chh), Ciénaga (seen-i7v5), Arauca (cef2-7dsz), Belalcázar (icsu-xerg), Tauramena (wufs-5ifq), Miranda (jkiq-egut, con coordenadas) y Tangua (sby9-hwd2, con coordenadas). Todas de datos.gov.co.
+- IGAC, cartografía base 1:100.000, puntos de nombres geográficos con código 8303 (Barrio).
+
+Base para los sectores: DANE, Marco Geoestadístico Nacional 2025: zona urbana (305), sector urbano (246), sección urbana (214) y manzana (215).
+
+Sin resultado: Sincelejo publica BARRIOS_COVID, pero pide token; se usó otra copia pública. Los servidores de CARDER (Risaralda) y Corpocaldas no respondieron. Para Leticia no se encontraron polígonos de barrios.
+
+### Licencias y créditos
+
+- OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL 1.0. Aplica también a los aproximados hechos con puntos de OSM.
+- Overture Maps: divisiones, licencia ODbL (vienen de OSM).
+- Wikidata: CC0.
+- DANE (MGN 2025): datos abiertos del DANE. Citar "Fuente: DANE, MGN 2025".
+- IGAC (cascos urbanos y nombres geográficos 1:100.000): datos abiertos del IGAC, CC BY 4.0.
+- datos.gov.co: datos abiertos del Estado colombiano (Ley 1712 de 2014). Se cita la entidad publicadora.
+- Capas publicadas en ArcGIS Online por alcaldías y otras entidades: se cita la entidad y la URL del servicio en el campo `fuente`.

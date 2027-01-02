@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 
 const target = "public/data/subdivisiones";
@@ -20,4 +21,10 @@ if (source !== target) {
   mkdirSync(target, { recursive: true });
   cpSync(source, target, { recursive: true });
 }
+const simplified = spawnSync(process.execPath, ["scripts/simplify-barrios.mjs", `${target}/barrios`], { encoding: "utf8" });
+if (simplified.status !== 0) {
+  console.error(simplified.stderr || simplified.stdout || "No se pudieron simplificar los barrios.");
+  process.exit(simplified.status ?? 1);
+}
+if (simplified.stdout) process.stdout.write(simplified.stdout);
 console.log(JSON.stringify({ subdivisiones: "listo", source, target }));

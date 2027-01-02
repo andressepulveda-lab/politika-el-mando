@@ -36,6 +36,7 @@ import {
   decidirEnLugar,
   elegirLugar,
   etiquetaLugar,
+  etiquetaPrecision,
   loadSubdivisiones,
   lugarDe,
   type LugarElegido,
@@ -686,10 +687,7 @@ export function CityDesk({
         <aside className="rural-panel" data-testid="panel-barrio">
           <strong>Mi barrio</strong>
           {!pack && <span>Cargando los barrios de este municipio…</span>}
-          {pack?.barriosEstado === "sin_datos" && (
-            <span data-testid="sin-datos-barrios-panel">sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>. No se inventó un polígono.</span>
-          )}
-          {pack && pack.barrios.length > 0 && <span>Busca un barrio de este municipio. {pack.nombresFuente ? `La lista oficial trae ${pack.barrios.filter((feature) => feature.id.startsWith("barrio-nombre-")).length} nombres. ` : ""}Si hay polígono o punto, sale de la fuente cargada. Si el barrio no tiene geometría, se ubica en su comuna cuando la lista la trae, o en el municipio, y no se dibuja un límite.</span>}
+          {pack && pack.barrios.length > 0 && <span>Busca un barrio o sector de este municipio. Al alejar el mapa se ven las comunas, si existen. Al acercar aparecen los límites y, más cerca, los nombres.</span>}
           {pack && pack.barrios.length > 0 && (
             <>
               <input data-testid="barrio-q" value={barrioQ} onChange={(event) => setBarrioQ(event.target.value)} placeholder="Barrio" />
@@ -724,14 +722,14 @@ export function CityDesk({
               setSubdivOpen(true);
               setBarrioOpen(false);
               if (onGame) onGame(elegirLugar(game, chosen));
-            }}>{hit.name}{hit.comuna ? ` · ${hit.comuna}` : ""}{hit.tipo === "sin_geometria" ? " · sin geometría" : hit.tipo === "punto" ? " · punto" : ""}</button>
+            }}>{hit.name}{hit.comuna ? ` · ${hit.comuna}` : ""}{etiquetaPrecision(hit.precision) ? ` · ${etiquetaPrecision(hit.precision)}` : ""}{hit.tipo === "punto" ? " · punto" : ""}</button>
           ))}
         </aside>
       )}
-      {lugar && !subdivOpen && (
+      {lugar && !subdivOpen && !barrioOpen && !veredaOpen && (
         <aside className="rural-panel lugar-activo" data-testid="lugar-activo">
           <strong>{etiquetaLugar(lugar)}</strong>
-          <span className="fine">{lugar.fuente}{lugar.tipo === "sin_geometria" ? (lugar.comuna ? " · sin geometría publicada; ubicado en su comuna" : " · sin geometría publicada; ubicado en el municipio") : ""}</span>
+          <span className="fine">{lugar.kind === "barrio" && etiquetaPrecision(lugar.precision) ? `${etiquetaPrecision(lugar.precision)} · ` : ""}{lugar.fuente}</span>
           {!readOnly && onGame && (
             <div className="choice-row wrap">
               <button type="button" data-testid="lugar-decision" onClick={() => onGame(decidirEnLugar(elegirLugar(game, lugar), "escuchar"))}>Decidir aquí</button>

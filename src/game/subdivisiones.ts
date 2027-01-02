@@ -2,6 +2,7 @@ import { geoArea } from "d3-geo";
 
 export type LugarKind = "vereda" | "barrio" | "comuna";
 export type GeometriaLugar = "poligono" | "punto" | "sin_geometria";
+export type PrecisionBarrio = "oficial" | "osm" | "aproximado" | "sector_dane";
 
 export interface LugarElegido {
   kind: LugarKind;
@@ -13,6 +14,7 @@ export interface LugarElegido {
   tipo: GeometriaLugar;
   comuna: string | null;
   comunaTipo: string | null;
+  precision: PrecisionBarrio | null;
 }
 
 export interface SubdivisionFeature {
@@ -33,6 +35,8 @@ export interface SubdivisionFeature {
   comuna: string | null;
   comunaTipo: string | null;
   nombrePot: string | null;
+  precision: PrecisionBarrio | null;
+  referencia: boolean;
 }
 
 export interface SubdivisionPack {
@@ -46,6 +50,7 @@ export interface SubdivisionPack {
   comunasOrigen: string | null;
   barriosFuente: string | null;
   barriosFuentesOficiales: string[];
+  barriosPrecision: PrecisionBarrio | null;
   nombresFuente: string | null;
   nota: string | null;
 }
@@ -60,6 +65,8 @@ interface IndiceRow {
   comunas_archivo?: string | null;
   barrios_nombres_archivo?: string | null;
   barrios_nombres_fuente?: string | null;
+  barrios_precision?: string | null;
+  barrios_fuentes?: string[] | null;
 }
 
 interface NombreOficial {
@@ -76,6 +83,19 @@ interface NombreOficial {
 const SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "e"]);
 const cache = new Map<string, Promise<SubdivisionPack>>();
 const ready = new Map<string, SubdivisionPack>();
+
+export function precisionBarrio(precision: string | null | undefined): PrecisionBarrio | null {
+  if (precision === "oficial" || precision === "osm" || precision === "aproximado" || precision === "sector_dane") return precision;
+  return null;
+}
+
+export function etiquetaPrecision(precision: PrecisionBarrio | null | undefined) {
+  if (precision === "oficial") return "Límite oficial";
+  if (precision === "osm") return "OpenStreetMap";
+  if (precision === "aproximado") return "Límite aproximado";
+  if (precision === "sector_dane") return "Sector DANE (sin nombre oficial)";
+  return null;
+}
 
 export function nombreVisible(raw: string) {
   return raw.trim().toLocaleLowerCase("es-CO").split(/\s+/).map((word, index) => {
@@ -190,6 +210,9 @@ function featureFrom(kind: LugarKind, index: number, raw: {
   const props = raw.properties ?? {};
   const rawName = typeof props.nombre === "string" ? props.nombre.trim() : "";
   if (!rawName) return null;
+  const precision = kind === "barrio" ? precisionBarrio(typeof props.precision === "string" ? props.precision : null) : null;
+  const referencia = props.referencia === true;
+  const visibleName = precision === "sector_dane" ? rawName : nombreVisible(rawName);
   const geometry = raw.geometry ?? {};
   const fuente = typeof props.fuente === "string"
     ? props.fuente
@@ -209,7 +232,7 @@ function featureFrom(kind: LugarKind, index: number, raw: {
     return {
       id: `${kind}-${codigo ?? index}`,
       kind,
-      name: nombreVisible(rawName),
+      name: visibleName,
       rawName,
       codigo,
       categoria,
@@ -224,6 +247,8 @@ function featureFrom(kind: LugarKind, index: number, raw: {
       comuna,
       comunaTipo,
       nombrePot,
+      precision,
+      referencia,
     };
   }
   const polygons = rewindPolygons(polygonsOf(geometry));
@@ -234,7 +259,7 @@ function featureFrom(kind: LugarKind, index: number, raw: {
   return {
     id: `${kind}-${codigo ?? index}`,
     kind,
-    name: nombreVisible(rawName),
+    name: visibleName,
     rawName,
     codigo,
     categoria,
@@ -249,6 +274,8 @@ function featureFrom(kind: LugarKind, index: number, raw: {
     comuna,
     comunaTipo,
     nombrePot,
+    precision,
+    referencia,
   };
 }
 
@@ -366,6 +393,8 @@ function mezclarNombres(oficiales: NombreOficial[], geometrias: SubdivisionFeatu
       comuna,
       comunaTipo: comuna ? (usable?.comunaTipo ?? (comuna.toLocaleLowerCase("es-CO").includes("localidad") ? "localidad" : "comuna")) : null,
       nombrePot: item.nombre_en_plano ?? null,
+      precision: usable?.precision ?? null,
+      referencia: false,
     });
   });
   for (const feature of geometrias) {
@@ -392,12 +421,14 @@ export function loadSubdivisiones(divipola: string) {
       return !/guan[aá]bano/i.test(feature.rawName);
     });
     const comunas = featuresOf(comunasFile, "comuna");
-    const geometrias = featuresOf(barriosFile, "barrio");
+    const geometrias = featuresOf(barriosFile, "barrio").filter((feature) => !feature.referencia);
     const lista = nombresFile && typeof nombresFile === "object" ? nombresFile as { fuente?: string; nombres?: NombreOficial[] } : null;
     const nombresFuente = lista?.fuente ?? row?.barrios_nombres_fuente ?? null;
-    const barrios = lista?.nombres?.length
-      ? mezclarNombres(lista.nombres, geometrias, comunas, veredas, nombresFuente ?? "Lista oficial de barrios")
-      : geometrias;
+    const barrios = geometrias.length
+      ? geometrias
+      : lista?.nombres?.length
+        ? mezclarNombres(lista.nombres, geometrias, comunas, veredas, nombresFuente ?? "Lista oficial de barrios")
+        : geometrias;
     const pack: SubdivisionPack = {
       divipola,
       veredas,
@@ -408,7 +439,8 @@ export function loadSubdivisiones(divipola: string) {
       comunasFuente: comunas.length ? (row?.comunas_fuente ?? comunas[0]?.fuente ?? null) : null,
       comunasOrigen: comunas.length ? (row?.comunas_origen ?? (comunas.some((feature) => /derivad/i.test(feature.fuente)) ? "derivada" : null)) : null,
       barriosFuente: geometrias.length ? (row?.barrios_fuente ?? geometrias[0]?.fuente ?? null) : null,
-      barriosFuentesOficiales: row?.barrios_fuentes_oficiales?.filter(Boolean) ?? [],
+      barriosFuentesOficiales: row?.barrios_fuentes_oficiales?.filter(Boolean) ?? row?.barrios_fuentes?.filter(Boolean) ?? [],
+      barriosPrecision: precisionBarrio(row?.barrios_precision) ?? geometrias.find((feature) => feature.precision)?.precision ?? null,
       nombresFuente,
       nota: divipola === "76147"
         ? "Guanábano es centro poblado 76147012, no una vereda. Las veredas del DANE 2025 son Cauca, Coloradas, La Grecia, Modin, Piedra de Moler y Zaragoza."
@@ -446,10 +478,14 @@ export function lugarDe(feature: SubdivisionFeature): LugarElegido {
     tipo: feature.tipo,
     comuna: feature.comuna,
     comunaTipo: feature.comunaTipo,
+    precision: feature.precision,
   };
 }
 
 export function etiquetaLugar(lugar: LugarElegido) {
+  if (lugar.kind === "barrio" && lugar.precision === "sector_dane") {
+    return lugar.comuna ? `${lugar.name}, en ${lugar.comuna}` : lugar.name;
+  }
   const clase = lugar.kind === "vereda"
     ? "la vereda"
     : lugar.kind === "comuna"
@@ -461,10 +497,25 @@ export function etiquetaLugar(lugar: LugarElegido) {
 }
 
 export function buscarSubdivision(pack: SubdivisionPack, query: string) {
+  const raw = query
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("es-CO")
+    .replace(/\s+/g, " ")
+    .trim();
   const q = claveNombre(query);
-  if (q.length < 2) return [];
+  if (raw.length < 2) return [];
+  const fold = (value: string) => value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("es-CO");
   return [...pack.barrios, ...pack.comunas, ...pack.veredas]
-    .filter((feature) => claveNombre(feature.name).includes(q) || claveNombre(feature.rawName).includes(q) || (feature.comuna ? claveNombre(feature.comuna).includes(q) : false))
+    .filter((feature) => {
+      const names = [feature.name, feature.rawName, feature.comuna ?? ""].map(fold);
+      if (names.some((name) => name.includes(raw))) return true;
+      if (q.length < 2) return false;
+      return claveNombre(feature.name).includes(q) || claveNombre(feature.rawName).includes(q) || (feature.comuna ? claveNombre(feature.comuna).includes(q) : false);
+    })
     .slice(0, 12);
 }
 
@@ -514,18 +565,15 @@ export function atribucionSubdivision(pack: SubdivisionPack) {
       parts.push(`Comunas: ${pack.comunasFuente}.`);
     }
   }
-  if (pack.barriosFuente) {
-    const osm = /openstreetmap|odbl/i.test(`${pack.barriosFuente} ${pack.barrios.map((feature) => feature.fuente).join(" ")}`);
-    if (pack.barriosFuentesOficiales.length) parts.push(`Barrios: ${pack.barriosFuentesOficiales.join("; ")}.`);
-    else if (!osm) parts.push(`Barrios: ${pack.barriosFuente}.`);
-    if (osm) parts.push("Barrios de OpenStreetMap: © colaboradores de OpenStreetMap, ODbL.");
-  } else if (!pack.nombresFuente) {
-    parts.push("Barrios: sin datos en las fuentes cargadas.");
-  }
-  if (pack.nombresFuente) parts.push(`Nombres de barrios: ${pack.nombresFuente}.`);
-  const text = parts.join(" ");
-  if (/openstreetmap|odbl/i.test(`${pack.comunasFuente ?? ""} ${pack.barriosFuente ?? ""} ${pack.barrios.map((feature) => feature.fuente).join(" ")}`) && !/ODbL/.test(text)) {
-    parts.push("© colaboradores de OpenStreetMap, ODbL.");
+  const fuentes = `${pack.barriosFuente ?? ""} ${pack.barriosFuentesOficiales.join(" ")} ${pack.barrios.map((feature) => feature.fuente).join(" ")}`;
+  const precisiones = new Set(pack.barrios.map((feature) => feature.precision).filter(Boolean));
+  if (pack.barriosFuentesOficiales.length) parts.push(`Barrios: ${pack.barriosFuentesOficiales.join("; ")}.`);
+  else if (pack.barriosFuente) parts.push(`Barrios: ${pack.barriosFuente}.`);
+  if (precisiones.has("aproximado")) parts.push("Los límites aproximados usan nombres reales sobre el casco urbano y no son un lindero oficial.");
+  if (precisiones.has("sector_dane") || /mgn|dane/i.test(fuentes)) parts.push("Sectores urbanos: DANE, MGN 2025.");
+  if (/igac/i.test(fuentes)) parts.push("Casco urbano y nombres geográficos: IGAC, CC BY 4.0.");
+  if (/openstreetmap|odbl|overture/i.test(`${pack.comunasFuente ?? ""} ${fuentes}`)) {
+    parts.push("Barrios y comunas de OpenStreetMap u Overture: © colaboradores de OpenStreetMap, ODbL.");
   }
   return parts.join(" ");
 }

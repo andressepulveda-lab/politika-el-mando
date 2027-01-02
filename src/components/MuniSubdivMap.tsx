@@ -2,6 +2,7 @@ import { geoMercator, geoPath } from "d3-geo";
 import { useEffect, useRef, useState } from "react";
 import {
   atribucionSubdivision,
+  etiquetaPrecision,
   loadSubdivisiones,
   lugarDe,
   pointInFeature,
@@ -12,7 +13,8 @@ import {
 } from "../game/subdivisiones";
 import { loadMuniMaps } from "../game/territorio";
 
-const BARRIO_ZOOM = 1.85;
+const BARRIO_ZOOM = 1.7;
+const NOMBRE_ZOOM = 2.45;
 
 interface LabelBox {
   x: number;
@@ -29,8 +31,12 @@ function geometryOf(feature: SubdivisionFeature) {
   return { type: "MultiPolygon" as const, coordinates: feature.polygons };
 }
 
-function cercaDeBarrios(k: number, comunas: number) {
-  return comunas === 0 || k >= BARRIO_ZOOM;
+function cercaDeBarrios(k: number) {
+  return k >= BARRIO_ZOOM;
+}
+
+function cercaDeNombres(k: number) {
+  return k >= NOMBRE_ZOOM;
 }
 
 export function MuniSubdivMap({
@@ -59,6 +65,8 @@ export function MuniSubdivMap({
   const [showBarrios, setShowBarrios] = useState(true);
   const view = useRef({ k: 1, x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; k: number } | null>(null);
   const packRef = useRef(pack);
   const ringsRef = useRef(rings);
   const selectedRef = useRef(selected);
@@ -130,7 +138,8 @@ export function MuniSubdivMap({
       const path = geoPath(projection, ctx);
       const boundsPath = geoPath(projection);
       const { k, x, y } = view.current;
-      const barriosCerca = cercaDeBarrios(k, current.comunas.length);
+      const barriosCerca = cercaDeBarrios(k);
+      const nombresCerca = cercaDeNombres(k);
       const comunaHit = comunaElegida(current);
       ctx.save();
       ctx.translate(x, y);
@@ -190,14 +199,17 @@ export function MuniSubdivMap({
         }
         labels.push({ text: feature.name, x: at.x, y: at.y, priority: chosen ? 100 : priority });
       };
-      if (showRef.current.veredas) {
+      if (showRef.current.veredas && !(showRef.current.comunas && current.comunas.length && !barriosCerca)) {
         for (const feature of current.veredas) consider(feature, k < 1.15 ? 54 : 28, 2);
       }
-      if (showRef.current.comunas && !barriosCerca) {
+      if (showRef.current.comunas && current.comunas.length && !nombresCerca) {
         for (const feature of current.comunas) consider(feature, 36, 4);
       }
-      if (showRef.current.barrios && barriosCerca) {
-        for (const feature of current.barrios) consider(feature, feature.tipo === "punto" ? 0 : (k < 2.2 ? 42 : 22), feature.tipo === "punto" ? 1 : 3);
+      if (showRef.current.barrios && nombresCerca) {
+        for (const feature of current.barrios) consider(feature, feature.tipo === "punto" ? 0 : 22, feature.tipo === "punto" ? 1 : 3);
+      } else if (selectedRef.current?.kind === "barrio") {
+        const chosen = current.barrios.find((feature) => feature.id === selectedRef.current?.id);
+        if (chosen) consider(chosen, 0, 100);
       }
       labels.sort((a, b) => b.priority - a.priority);
       const placed: LabelBox[] = [];
@@ -240,7 +252,8 @@ export function MuniSubdivMap({
       canvas.dataset.sinBarrios = current.barriosEstado === "sin_datos" ? "1" : "0";
       canvas.dataset.selected = selectedRef.current?.name ?? "";
       canvas.dataset.zoom = k.toFixed(2);
-      canvas.dataset.nivel = barriosCerca ? "barrios" : "comunas";
+      canvas.dataset.nivel = nombresCerca ? "nombres" : barriosCerca ? "barrios" : current.comunas.length ? "comunas" : "municipio";
+      canvas.dataset.precision = current.barriosPrecision ?? "";
     };
     drawRef.current = draw;
 
@@ -255,7 +268,7 @@ export function MuniSubdivMap({
       const ll = projection.invert?.([sx, sy]);
       if (!ll) return null;
       const [lng, lat] = ll;
-      const barriosCerca = cercaDeBarrios(k, current.comunas.length);
+      const barriosCerca = cercaDeBarrios(k);
       if (showRef.current.barrios && barriosCerca) {
         const point = current.barrios.find((feature) => {
           if (feature.tipo !== "punto") return false;
@@ -291,10 +304,32 @@ export function MuniSubdivMap({
       draw();
     };
     const onDown = (event: PointerEvent) => {
-      drag.current = { x: event.clientX, y: event.clientY, moved: false };
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       canvas.setPointerCapture(event.pointerId);
+      if (pointers.current.size === 2) {
+        const [a, b] = [...pointers.current.values()];
+        pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), k: view.current.k };
+        drag.current = { x: event.clientX, y: event.clientY, moved: true };
+        return;
+      }
+      drag.current = { x: event.clientX, y: event.clientY, moved: false };
     };
     const onMove = (event: PointerEvent) => {
+      if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.current && pointers.current.size === 2) {
+        const [a, b] = [...pointers.current.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const rect = canvas.getBoundingClientRect();
+        const mx = (a.x + b.x) / 2 - rect.left;
+        const my = (a.y + b.y) / 2 - rect.top;
+        const next = Math.max(1, Math.min(12, pinch.current.k * (dist / Math.max(1, pinch.current.dist))));
+        const scale = next / view.current.k;
+        view.current.x = mx - (mx - view.current.x) * scale;
+        view.current.y = my - (my - view.current.y) * scale;
+        view.current.k = next;
+        draw();
+        return;
+      }
       if (!drag.current) return;
       const dx = event.clientX - drag.current.x;
       const dy = event.clientY - drag.current.y;
@@ -306,6 +341,8 @@ export function MuniSubdivMap({
       draw();
     };
     const onUp = (event: PointerEvent) => {
+      pointers.current.delete(event.pointerId);
+      if (pointers.current.size < 2) pinch.current = null;
       const moved = drag.current?.moved;
       drag.current = null;
       if (moved) return;
@@ -364,11 +401,34 @@ export function MuniSubdivMap({
     if (!wrap) return;
     const next = Math.max(1, Math.min(12, view.current.k * factor));
     const scale = next / view.current.k;
-    const mx = wrap.clientWidth / 2;
-    const my = wrap.clientHeight / 2;
+    let mx = wrap.clientWidth / 2;
+    let my = wrap.clientHeight / 2;
+    const current = packRef.current;
+    if (factor > 1 && current?.barrios.length) {
+      const outline = rings.length
+        ? { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: rewindRings(rings) } }
+        : {
+            type: "FeatureCollection" as const,
+            features: [...current.veredas, ...current.comunas, ...current.barrios]
+              .filter((feature) => feature.tipo === "poligono")
+              .map((feature) => ({ type: "Feature" as const, properties: {}, geometry: geometryOf(feature) })),
+          };
+      const projection = geoMercator().fitExtent([[18, 18], [wrap.clientWidth - 18, wrap.clientHeight - 36]], outline as never);
+      const lng = current.barrios.reduce((sum, feature) => sum + feature.lng, 0) / current.barrios.length;
+      const lat = current.barrios.reduce((sum, feature) => sum + feature.lat, 0) / current.barrios.length;
+      const at = projection([lng, lat]);
+      if (at) {
+        mx = at[0] * view.current.k + view.current.x;
+        my = at[1] * view.current.k + view.current.y;
+      }
+    }
     view.current.x = mx - (mx - view.current.x) * scale;
     view.current.y = my - (my - view.current.y) * scale;
     view.current.k = next;
+    if (next === 1) {
+      view.current.x = 0;
+      view.current.y = 0;
+    }
     drawRef.current();
   };
 
@@ -389,25 +449,20 @@ export function MuniSubdivMap({
         {error && <p className="muni-subdiv-status">{error}</p>}
       </div>
       {pack && pack.comunas.length > 0 && (
-        <p className="muni-subdiv-note" data-testid="nivel-subdivision">Al alejar se ven las comunas o localidades. Al acercar se ven los barrios, cada uno en su comuna.</p>
+        <p className="muni-subdiv-note" data-testid="nivel-subdivision">Al alejar se ven las comunas o localidades. Al acercar aparecen los límites de barrio y, más cerca, sus nombres.</p>
       )}
-      {pack?.barriosEstado === "sin_datos" && (
-        <p className="muni-subdiv-empty" data-testid="sin-datos-barrios">
-          sin datos de barrios. Puede aportar el barrio en <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">OpenStreetMap</a>.
-        </p>
-      )}
-      {pack && pack.barrios.length > 0 && pack.barrios.every((feature) => feature.tipo === "sin_geometria") && (
-        <p className="muni-subdiv-note" data-testid="barrios-solo-nombres">
-          La lista oficial trae nombres de barrios y no trae geometría. No se dibuja un límite.
-        </p>
+      {pack && pack.comunas.length === 0 && pack.barrios.length > 0 && (
+        <p className="muni-subdiv-note" data-testid="nivel-subdivision">Al acercar aparecen los límites de barrio y, más cerca, sus nombres.</p>
       )}
       {pack?.nota && <p className="muni-subdiv-note" data-testid="nota-subdivision">{pack.nota}</p>}
       {selected && (
         <p className="muni-subdiv-note" data-testid="lugar-elegido">
-          {selected.kind === "vereda" ? "Vereda" : selected.kind === "comuna" ? (selected.comunaTipo === "localidad" ? "Localidad" : selected.comunaTipo === "corregimiento" ? "Corregimiento" : "Comuna") : "Barrio"} {selected.name}
+          {selected.kind === "barrio" && selected.precision === "sector_dane"
+            ? selected.name
+            : `${selected.kind === "vereda" ? "Vereda" : selected.kind === "comuna" ? (selected.comunaTipo === "localidad" ? "Localidad" : selected.comunaTipo === "corregimiento" ? "Corregimiento" : "Comuna") : "Barrio"} ${selected.kind === "barrio" ? selected.name.replace(/^barrio\s+/i, "") : selected.name}`}
           {selected.kind === "barrio" && selected.comuna ? ` · ${selected.comuna}` : ""}
+          {selected.kind === "barrio" && etiquetaPrecision(selected.precision) ? ` · ${etiquetaPrecision(selected.precision)}` : ""}
           {selected.tipo === "punto" ? " · punto, sin polígono" : ""}
-          {selected.tipo === "sin_geometria" ? (selected.comuna ? " · sin geometría publicada; ubicado en su comuna, sin límite inventado" : " · sin geometría publicada; ubicado en el municipio, sin límite inventado") : ""}
           {" · "}{selected.fuente}
         </p>
       )}
