@@ -57,6 +57,7 @@ import {
   hydrateGame,
   pactGovernor,
   resolveVote,
+  retryVote,
   seedFromCode,
   setFiscalDeficit,
   setOperating,
@@ -71,6 +72,8 @@ import { applyFirstDecision, firstChoices, firstDecisionCopy } from "./game/prim
 import { applyComeback } from "./game/remontada";
 import { facturaMandato } from "./game/factura";
 import { readRacha } from "./game/racha";
+import { bumpAttempts, closeShortfalls, deliverReadyWorks, markSeen, pactPending, readAttempts, readWeek, rememberRival, readRival } from "./game/enganche";
+import { BarrioNeeds, ComboFlash, PactPicker, RealWorkClock, RealWaitButtons, StreakNote, WeekEventCard } from "./components/EnganchePanels";
 import { applyCarreraStart, carreraProgress, openCongresoAgenda, recordCarrera } from "./game/carrera";
 import { claimDiario, diarioRewardReady, readDiario, spendDiarioReward } from "./game/diario";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
@@ -132,7 +135,7 @@ export function App() {
     }
   }, [game]);
 
-  function start(t: Territory, playMode: PlayMode, seed?: number) {
+  function start(t: Territory, playMode: PlayMode, seed?: number, spanOverride?: 4 | 16) {
     const pasted = challenge.trim();
     const play = pasted ? parsePlayCode(pasted) : null;
     const parsed = pasted ? parseChallengeCode(pasted) : null;
@@ -140,11 +143,14 @@ export function App() {
     void loadTerritory(id).then((chosen) => {
       const code = pasted ? pasted.toUpperCase() : challengeCodeFor(chosen.id);
       const gameSeed = seed ?? play?.seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
+      const spanNow = spanOverride ?? span;
       setTerritory(chosen);
       setMode(playMode);
-      const started = spendDiarioReward(applyCarreraStart(createGame(chosen, playMode, gameSeed, false, challengeMode, code, playMode === "explorador" ? 16 : span)));
+      setSpan(spanNow);
+      const started = spendDiarioReward(applyCarreraStart(createGame(chosen, playMode, gameSeed, false, challengeMode, code, playMode === "explorador" ? 16 : spanNow)));
       setGame(started);
       stampPassport(chosen);
+      markSeen(chosen.id);
       setScreen("juego");
       setTab("despacho");
       setHowTo(false);
@@ -160,6 +166,7 @@ export function App() {
       setGame(hydrated);
       setTerritory(t);
       setMode(hydrated.mode);
+      setSpan(hydrated.mandateSpan === 4 ? 4 : 16);
       setScreen("juego");
       setTab("despacho");
       startRegionMusic(t.region);
@@ -279,6 +286,10 @@ export function App() {
           onMethod={setMethod}
           onGame={setGame}
           onHome={() => setScreen("inicio")}
+          onRetry={() => {
+            bumpAttempts(territory.id);
+            start(territory, game.mode, undefined, game.mandateSpan === 4 ? 4 : 16);
+          }}
           onAfterTest={() => {
             setTestWhich("after");
             setScreen("test");
@@ -367,6 +378,7 @@ function TitleScreen({
         <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
         <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days} ${racha.days === 1 ? "día" : "días"}.` : "La racha sube al cerrar el reto de hoy."}</p>
         <DiarioPortada onDaily={onDaily} />
+        <p className="fine" data-testid="evento-semana-portada">Evento de la semana: {readWeek().title}. {readWeek().done ? "Ya lo cerraste." : "Ábrelo al empezar el mandato."}</p>
         <CarreraPortada />
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
@@ -415,6 +427,7 @@ function Game({
   onSave,
   onTerritory,
   onAfterTest,
+  onRetry,
 }: {
   catalog: Catalog;
   territory: Territory;
@@ -434,6 +447,7 @@ function Game({
   onSave: () => void;
   onTerritory: (id: string) => void;
   onAfterTest: () => void;
+  onRetry: () => void;
 }) {
   const civic = caseForTerritory(territory);
   const ratio = fiscalRatio(game);
@@ -642,6 +656,21 @@ function Game({
   }, [game.phase, game.vote?.done, game.vote?.title]);
 
   useEffect(() => {
+    const tick = () => {
+      const delivered = deliverReadyWorks(game);
+      if (delivered !== game) onGame(delivered);
+    };
+    tick();
+    const timer = window.setInterval(tick, 15000);
+    const onShow = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [game, onGame]);
+
+  useEffect(() => {
     if (tab !== "politica" || politica !== "votacion" || game.phase !== "voto") {
       window.scrollTo({ top: 0 });
       return;
@@ -800,7 +829,7 @@ function Game({
           {nation && <small className="fiscal-meta">meta &lt; {REGLA_META}% · PGN</small>}
         </div>
         <div><span>{game.mode === "explorador" ? "Alertas" : "Riesgos"}</span><strong className={risks ? "bad" : "good"}>{String(risks).padStart(2, "0")}</strong></div>
-        <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `🔥 Racha x${game.streak}` : "—"}</strong></div>
+        <div data-testid="streak-count"><span>Racha</span><strong>{(game.streak ?? 0) > 0 ? `Racha x${game.streak}` : "—"}</strong></div>
         <div data-testid="mandate-score"><span>Puntaje</span><strong>{mandateScore(game).total}</strong></div>
         {game.mode !== "explorador" && (
           <div data-testid="factura-hud">
@@ -871,6 +900,12 @@ function Game({
 
       <main className={`game ${guideOn && game.quarter === 1 && guideStep > 1 ? "guiding" : ""}`}>
         {game.phase !== "fin" && <button type="button" className="next-step" onClick={goNext}>→ Siguiente paso: {nextStep.label}</button>}
+        {game.phase !== "fin" && <StreakNote game={game} />}
+        {game.phase !== "fin" && <WeekEventCard game={game} onGame={commit} />}
+        {game.phase !== "fin" && game.mode !== "explorador" && <BarrioNeeds game={game} territory={territory} onGame={commit} />}
+        {game.phase !== "fin" && <PactPicker game={game} territory={territory} onGame={commit} />}
+        <ComboFlash game={game} onGame={commit} />
+        {game.phase !== "fin" && <RealWorkClock game={game} onGame={commit} />}
         {game.log.some((line) => line.includes("Premio del reto diario")) && (
           <p className="fine" data-testid="premio-diario">Premio del reto diario: +1 Capital Político para gastar en este mandato.</p>
         )}
@@ -887,7 +922,7 @@ function Game({
                   </article>
                 )}
                 {game.phase !== "obra" && game.phase !== "medios" && game.phase !== "voto" && game.phase !== "cabildo" && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} onRetry={onRetry} />
                 )}
                 {(game.phase === "obra" || game.phase === "medios" || game.phase === "voto" || game.phase === "cabildo") && (
                   <article className="decision">
@@ -925,8 +960,11 @@ function Game({
         )}
         {tab === "obras" && (
           <div className="stack">
+            {game.projects.filter((project) => project.stage !== "terminada" && project.stage !== "elefante").map((project) => (
+              <RealWaitButtons key={project.id} game={game} kind={project.kind} projectId={project.id} onGame={commit} />
+            ))}
             {game.phase === "obra" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} onRetry={onRetry} />
             )}
             {game.mode !== "explorador" && <Secop territory={territory} game={game} method={method} onMethod={onMethod} onGame={commit} />}
             <section className="panel living-obras" data-testid="obras-vivo">
@@ -963,7 +1001,7 @@ function Game({
         {tab === "presupuesto" && (
           <div className="stack">
             {game.phase === "cabildo" && (
-              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
+              <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} onRetry={onRetry} />
             )}
             <Budget territory={territory} game={game} onGame={commit} />
             <PlanBoard territory={territory} game={game} onGame={commit} />
@@ -995,7 +1033,7 @@ function Game({
                   />
                 )}
                 {game.phase === "voto" && game.vote && (
-                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} />
+                  <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} onHome={onHome} onRetry={onRetry} />
                 )}
                 {(game.carreraUnlocks ?? []).includes("congreso") && (
                   <article className="decision" data-testid="agenda-congreso">
@@ -1177,6 +1215,7 @@ function PhaseCard({
   onGame,
   onAfterTest,
   onHome,
+  onRetry,
 }: {
   territory: Territory;
   game: GameState;
@@ -1187,6 +1226,7 @@ function PhaseCard({
   onGame: (game: GameState) => void;
   onAfterTest?: () => void;
   onHome: () => void;
+  onRetry: () => void;
 }) {
   if (game.phase === "fin") {
     return (
@@ -1199,7 +1239,12 @@ function PhaseCard({
         {territory.kind === "municipio" && <VecinosCierre territory={territory} game={game} />}
         <CarreraCierre territory={territory} />
         <p className="fine" data-testid="cierre-siguiente-paso">Siguiente paso: volver a la portada.</p>
-        <button className="primary" data-testid="cierre-siguiente" onClick={onHome}>Volver a la portada</button>
+        <div data-testid="casi-lo-logras">
+          {closeShortfalls(game).map((line) => <p key={line} className="fine">{line}</p>)}
+        </div>
+        <button className="primary" data-testid="intentar-de-nuevo" onClick={onRetry}>Intentar de nuevo</button>
+        <p className="fine" data-testid="intentos">Intentos en {territory.name}: {readAttempts(territory.id) + 1}</p>
+        <button className="ghost" data-testid="cierre-siguiente" onClick={onHome}>Volver a la portada</button>
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
@@ -1231,6 +1276,10 @@ function PhaseCard({
         ) : (
           <>
             {nearMissText(game) && <p className="alert-line" data-testid="near-miss">{nearMissText(game)}</p>}
+            {game.vote.passed === false && (
+              <button className="primary" data-testid="voto-reintento" onClick={() => onGame(retryVote(game, territory))}>Intentar de nuevo</button>
+            )}
+            {game.vote.passed === false && <p className="fine" data-testid="voto-intentos">Intentos de esta votación: {(game.voteAttempts ?? 0) + 1}</p>}
             <button className="primary" disabled={!voteReady} onClick={() => onGame(afterVote(game, territory))}>
               {voteReady ? (game.potReview?.returnPhase || game.reformVote?.returnPhase ? "Volver al territorio" : "Seguir al trimestre") : "Contando curules…"}
             </button>
@@ -1303,7 +1352,7 @@ function PhaseCard({
             <p>{missionFor(game.indicators).detail}</p>
           </div>
         )}
-        <button className="primary" disabled={Boolean(game.cards?.length && !game.cardPick)} onClick={() => onGame(continueBriefing(game))}>{game.cards?.length && !game.cardPick ? "Elige una tarjeta para seguir" : game.mode === "explorador" ? "Escuchar a la gente" : "Recibir audiencias"}</button>
+        <button className="primary" disabled={Boolean((game.cards?.length && !game.cardPick) || pactPending(game))} onClick={() => onGame(continueBriefing(game))}>{(game.cards?.length && !game.cardPick) ? "Elige una tarjeta para seguir" : pactPending(game) ? "Elige una de las tres mejoras" : game.mode === "explorador" ? "Escuchar a la gente" : "Recibir audiencias"}</button>
       </article>
     );
   }
@@ -2196,6 +2245,7 @@ function quarterChecks(game: GameState) {
     { label: game.crisis ? "Crisis" : "Tarjeta", done: crisisDone },
     { label: "Gabinete/Obras", done: worksDone },
     ...(game.emergency?.quarter === game.quarter ? [{ label: "Emergencia", done: emergencyDone }] : []),
+    ...(pactPending(game) ? [{ label: "Mejora", done: false }] : []),
     { label: "Debate", done: !game.debate?.active },
     { label: "Votación", done: true },
   ];
@@ -2266,8 +2316,10 @@ function NavIcon({ id }: { id: Tab }) {
 
 function VecinosCierre({ territory, game, quarter, score, approval, onPlace }: { territory: Territory; game: GameState; quarter?: number; score?: number; approval?: number; onPlace?: (place: number) => void }) {
   const [rows, setRows] = useState<ReturnType<typeof neighborTable>>([]);
+  const [previous, setPrevious] = useState<number | null>(null);
   const placeCb = useRef(onPlace);
   placeCb.current = onPlace;
+  const seenStamp = useRef("");
   const shownQuarter = quarter ?? game.quarter;
   const shownScore = score ?? game.score;
   const shownApproval = approval ?? game.indicators.aprobacion;
@@ -2276,8 +2328,15 @@ function VecinosCierre({ territory, game, quarter, score, approval, onPlace }: {
     loadCatalog().then((catalog) => {
       if (cancel) return;
       const next = neighborTable(territory, catalog.territories, shownScore, shownApproval, shownQuarter);
+      const nextPlace = next.findIndex((row) => row.you) + 1;
+      const stamp = `${territory.id}:${shownQuarter}:${shownScore}:${shownApproval}`;
+      if (seenStamp.current !== stamp) {
+        seenStamp.current = stamp;
+        setPrevious(readRival(territory.id));
+        rememberRival(territory.id, nextPlace);
+      }
       setRows(next);
-      placeCb.current?.(next.findIndex((row) => row.you) + 1);
+      placeCb.current?.(nextPlace);
     }).catch(() => undefined);
     return () => {
       cancel = true;
@@ -2285,9 +2344,15 @@ function VecinosCierre({ territory, game, quarter, score, approval, onPlace }: {
   }, [territory, shownScore, shownApproval, shownQuarter]);
   if (!rows.length) return null;
   const place = rows.findIndex((row) => row.you) + 1;
+  const above = rows[place - 2];
+  const you = rows.find((row) => row.you);
+  const passed = previous != null && place < previous;
   return (
-    <div data-testid="vecinos-cierre">
+    <div data-testid="vecinos-cierre" className={passed ? "rival-flash" : ""}>
       <p className="kicker">Contra los vecinos · puesto {place} de {rows.length}</p>
+      {above && you && <p className="fine" data-testid="rival-arriba">El rival de arriba es {above.name}. Te {Math.max(0, above.score - you.score) === 1 ? "falta 1 punto" : `faltan ${Math.max(0, above.score - you.score)} puntos`} de marcador para pasarlo.</p>}
+      {!above && <p className="fine" data-testid="rival-arriba">Vas primero entre estos vecinos.</p>}
+      {passed && <p className="fine" data-testid="rival-paso">Pasaste al rival de arriba.</p>}
       <table className="vecinos">
         <thead><tr><th>Municipio</th><th>Marcador</th><th>Aprobación</th></tr></thead>
         <tbody>

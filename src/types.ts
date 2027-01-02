@@ -137,6 +137,9 @@ export interface Project {
   progress: number;
   quartersLeft: number;
   risk: number;
+  waitMin?: 2 | 20;
+  readyAt?: number;
+  realDelivered?: boolean;
 }
 
 export interface Audience {
@@ -390,6 +393,21 @@ export interface GameState {
   rescueUsed?: boolean;
   rescueDebt?: number;
   synergyOn?: boolean;
+  pactOffer?: Array<"gobernacion" | "regalias" | "cooperacion" | "app"> | null;
+  pactPick?: "gobernacion" | "regalias" | "cooperacion" | "app" | null;
+  pactApp?: boolean;
+  pactRegalias?: boolean;
+  comboFlash?: string | null;
+  combos?: string[];
+  barrioNeeds?: {
+    agua: number;
+    empleo: number;
+    salud: number;
+    seguridad: number;
+    protest: boolean;
+    note: string | null;
+  };
+  voteAttempts?: number;
   scoreTrail?: number[];
   pueblo?: import("./game/pueblo").PuebloState | null;
 }

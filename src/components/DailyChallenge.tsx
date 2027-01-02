@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { dailyRound, dailySeed, dailyShare, todayKey } from "../game/daily";
-import { claimDiario, DIARIO_TASKS, finishDiario, markDiarioTask, readDiario } from "../game/diario";
+import { claimDiario, DIARIO_TASKS, finishDiario, markDiarioTask, readDiario, reopenDiario } from "../game/diario";
 import { readRacha } from "../game/racha";
+import { bumpAttempts, readAttempts } from "../game/enganche";
 
 export function DailyChallenge({ onBack }: { onBack: () => void }) {
   const day = todayKey();
@@ -16,6 +17,7 @@ export function DailyChallenge({ onBack }: { onBack: () => void }) {
   const score = diario.done ? diario.score : picks.reduce((sum, item) => sum + (item.good ? 34 : 10), 0);
   const share = done && picks.length >= 3 ? dailyShare(day, picks, score) : "";
   const last = picks[picks.length - 1];
+  const failed = done && score < 68;
 
   function choose(id: string) {
     const choice = crisis.choices.find((item) => item.id === id);
@@ -78,6 +80,9 @@ export function DailyChallenge({ onBack }: { onBack: () => void }) {
       {done && (
         <article className="factcard">
           <strong>Puntaje {score}</strong>
+          {failed && <p data-testid="diario-casi">Te faltaron {68 - score} puntos para cerrar el reto con dos buenas decisiones.</p>}
+          {failed && <button className="primary" data-testid="diario-reintento" onClick={() => { bumpAttempts("diario"); setDiario(reopenDiario(day)); setPicks([]); setStep(0); }}>Intentar de nuevo</button>}
+          {failed && <p className="fine" data-testid="diario-intentos">Intentos: {readAttempts("diario") + 1}</p>}
           {picks.length >= 3 && <p>{picks.map((item) => (item.good ? "🟩" : "⬛")).join(" ")}</p>}
           {!diario.claimed ? (
             <button className="primary" data-testid="diario-reclamar" onClick={claim}>Reclamar +1 Capital Político</button>

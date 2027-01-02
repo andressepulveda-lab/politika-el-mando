@@ -360,7 +360,7 @@ export function recordQuarterStats(state: GameState) {
 }
 
 export function streakBonus(state: GameState) {
-  return (state.streak ?? 0) > 0 && (state.streak ?? 0) % 2 === 0 ? 1 : 0;
+  return (state.streak ?? 0) >= 2 && (state.streak ?? 0) % 2 === 0 ? 1 : 0;
 }
 
 export function judgeMedals(state: GameState, t: Territory) {

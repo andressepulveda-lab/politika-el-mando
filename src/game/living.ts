@@ -4,6 +4,7 @@ import { cachedPot, pointInMap, potIsStale, type MuniMap } from "./territorio";
 import { chargeFund, fundFor, fundLabel, workCost } from "./hacienda";
 import { PROJECTS } from "./content";
 import { noteQuarterWork } from "./quarter";
+import { noteBuilding } from "./enganche";
 import type { Project, ProjectKind } from "../types";
 
 export const LIVING_COLS = 6;
@@ -457,6 +458,7 @@ export function tickLiving(state: GameState, t: Territory) {
       plot.progress = 100;
       plot.harvestReady = true;
       const name = plot.building ? specOf(plot.building).names[plot.level - 1] : "Obra";
+      if (plot.building) noteBuilding(plot.building);
       state.log.unshift(`${name} quedó listo en el Territorio Vivo de ${t.name}.`);
     }
   }

@@ -122,7 +122,7 @@ export function UtilitiesBoard({
             </label>
           )}
           <p className="fine">{game.mode === "explorador" ? "El fondo del agua se mira una vez al año. Si queda en rojo, el hueco se paga al cerrar el turno." : <><Term id="fsri" /> El saldo del FSRI es anual frente a la política legal de partida. Si queda negativo, el hueco se cobra una sola vez al cerrar el trimestre.</>}</p>
-          {(territory.facts.population.value ?? 0) < 20000 || (territory.ruralShare ?? 0) > 0.6 ? (
+          {territory.kind === "municipio" ? (
             <div className="choice-row wrap" data-testid="social-services">
               <button type="button" disabled={game.social?.pae} onClick={() => onGame(decideSocial(game, territory, "pae"))}>{game.mode === "explorador" ? "Cuidar el almuerzo escolar · estimado" : "Sostener el PAE · estimado"}</button>
               <button type="button" disabled={game.social?.transporte} onClick={() => onGame(decideSocial(game, territory, "transporte"))}>{game.mode === "explorador" ? "Bus escolar · estimado" : "Transporte escolar · estimado"}</button>

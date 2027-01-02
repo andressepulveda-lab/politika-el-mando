@@ -28,6 +28,7 @@ import { climateFor, setBoardClimate, type Climate } from "../game/cityPaint";
 import { playSound } from "../audio";
 import { facturaMandato } from "../game/factura";
 import { misionLocal } from "../game/mision";
+import { BarrioNeeds } from "./EnganchePanels";
 import type { GameState, Territory } from "../types";
 import { CityCanvas, type CityHandle } from "./CityCanvas";
 import { DialogoLocal } from "./DialogoLocal";
@@ -690,6 +691,7 @@ export function CityDesk({
       {barrioOpen && (
         <aside className="rural-panel" data-testid="panel-barrio">
           <strong>Mi barrio</strong>
+          {onGame && <BarrioNeeds game={game} territory={territory} onGame={onGame} />}
           {!pack && <span>Cargando los barrios de este municipio…</span>}
           {pack && pack.barrios.length > 0 && <span>Busca un barrio o sector de este municipio. Al alejar el mapa se ven las comunas, si existen. Al acercar aparecen los límites y, más cerca, los nombres.</span>}
           {pack && pack.barrios.length > 0 && (

@@ -94,10 +94,8 @@ const CACHE_DB = "politika-osm-urban";
 const CACHE_STORE = "cabeceras";
 const CACHE_VER = "v12";
 const ENDPOINTS = [
-  "https://overpass.openstreetmap.fr/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
 ];
 
 const DRIVABLE = new Set([
@@ -828,9 +826,36 @@ async function finishMap(map: UrbanMap, muni: MuniMap | undefined) {
   return clipUrbanMap(await withCivic(map), muni?.rings);
 }
 
+let urbanIndex: Promise<Set<string>> | null = null;
+
+function staticUrbanIds() {
+  urbanIndex ??= fetch("/data/urban/index.json")
+    .then(async (response) => response.ok ? new Set(await response.json() as string[]) : new Set<string>())
+    .catch(() => new Set<string>());
+  return urbanIndex;
+}
+
+async function readStaticUrban(divipola: string): Promise<UrbanMap | null> {
+  const ids = await staticUrbanIds();
+  if (!ids.has(divipola)) return null;
+  try {
+    const response = await fetch(`/data/urban/${divipola}.json`);
+    if (!response.ok) return null;
+    const map = await response.json() as UrbanMap;
+    return mapReady(map) ? map : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadUrbanMap(territory: Territory, muni: MuniMap | undefined, seed: number): Promise<UrbanMap> {
   const cached = await readCache(territory.id);
   if (cached && mapReady(cached)) return finishMap(cached, muni);
+  const packed = await readStaticUrban(territory.id);
+  if (packed) {
+    await writeCache(packed);
+    return finishMap(packed, muni);
+  }
   const center = { lat: muni?.lat ?? territory.lat, lng: muni?.lng ?? territory.lon };
   const radiusM = radiusFor(territory);
   try {

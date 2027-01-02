@@ -59,6 +59,14 @@ export function finishDiario(score: number, day = todayKey()): { diario: DiarioS
   return { diario: current, racha: touchRacha() };
 }
 
+export function reopenDiario(day = todayKey()): DiarioState {
+  const current = readDiario(day);
+  current.done = false;
+  current.score = 0;
+  write(current);
+  return current;
+}
+
 export function claimDiario(day = todayKey()): DiarioState {
   const current = readDiario(day);
   if (!current.done) return current;

@@ -23,8 +23,7 @@ interface OverpassEl {
 }
 
 const ENDPOINTS = [
-  "https://overpass.openstreetmap.fr/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
 function kindOf(place: string | undefined): VeredaSitio["kind"] {

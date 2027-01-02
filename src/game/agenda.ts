@@ -134,7 +134,7 @@ export function nearMissText(state: GameState) {
     const yes = vote.results.filter((item) => item === "si").length;
     const need = Math.floor(vote.seats / 2) + 1;
     const miss = need - yes;
-    if (miss > 0 && miss <= 2) return `Te faltaron ${miss} voto${miss === 1 ? "" : "s"} para ${vote.title}.`;
+    if (miss > 0) return `Te faltaron ${miss} voto${miss === 1 ? "" : "s"} para ${vote.title}.`;
   }
   return null;
 }
