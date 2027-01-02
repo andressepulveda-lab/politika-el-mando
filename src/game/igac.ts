@@ -116,21 +116,49 @@ function asNames(rows: unknown): IgacName[] {
   return out;
 }
 
+let indexPromise: Promise<Record<string, string>> | null = null;
+const shardCache = new Map<string, Promise<Record<string, Partial<IgacPack>>>>();
+
+function loadIndex() {
+  if (!indexPromise) {
+    indexPromise = fetch("/__cursor/assets/igac/index.json")
+      .then(async (response) => (response.ok ? await response.json() as Record<string, string> : {}))
+      .catch(() => ({}));
+  }
+  return indexPromise;
+}
+
+function loadShard(name: string) {
+  const hit = shardCache.get(name);
+  if (hit) return hit;
+  const pending = fetch(`/__cursor/assets/igac/${name}.json`)
+    .then(async (response) => (response.ok ? await response.json() as Record<string, Partial<IgacPack>> : {}))
+    .catch(() => ({} as Record<string, Partial<IgacPack>>));
+  shardCache.set(name, pending);
+  return pending;
+}
+
+function readPack(divipola: string, raw: Partial<IgacPack> | undefined): IgacPack | null {
+  if (!raw) return null;
+  return {
+    id: divipola,
+    d: asLines(raw.d),
+    dd: asPolys(raw.dd),
+    a: asPolys(raw.a),
+    v: asVias(raw.v),
+    g: asNames(raw.g),
+  };
+}
+
 export function loadIgac(divipola: string): Promise<IgacPack | null> {
   const hit = cache.get(divipola);
   if (hit) return hit;
-  const pending = fetch(`/__cursor/assets/igac/${divipola}.json`)
-    .then(async (response) => {
-      if (!response.ok) return null;
-      const raw = await response.json() as Partial<IgacPack>;
-      return {
-        id: divipola,
-        d: asLines(raw.d),
-        dd: asPolys(raw.dd),
-        a: asPolys(raw.a),
-        v: asVias(raw.v),
-        g: asNames(raw.g),
-      };
+  const pending = loadIndex()
+    .then(async (index) => {
+      const shard = index[divipola];
+      if (!shard) return null;
+      const pack = await loadShard(shard);
+      return readPack(divipola, pack[divipola]);
     })
     .catch(() => null);
   cache.set(divipola, pending);

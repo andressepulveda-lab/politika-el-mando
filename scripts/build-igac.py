@@ -362,13 +362,78 @@ def write_lluvia(rows):
         handle.write("\n".join(lines))
 
 
+SHARD_LIMIT = 1_200_000
+
+
+def municipal_files():
+    if not os.path.isdir(OUT):
+        return []
+    names = []
+    for name in os.listdir(OUT):
+        if len(name) == 10 and name.endswith(".json") and name[:5].isdigit():
+            names.append(name)
+    names.sort()
+    return names
+
+
+def shard_files():
+    if not os.path.isdir(OUT):
+        return []
+    return sorted(name for name in os.listdir(OUT) if name.startswith("s") and name.endswith(".json"))
+
+
+def pack_shards():
+    """Agrupa municipios en pocos archivos. La app publicada admite 2000 assets."""
+    files = municipal_files()
+    if not files:
+        return 0
+    index = {}
+    shard = {}
+    size = 0
+    serial = 0
+
+    def flush():
+        nonlocal shard, size, serial
+        if not shard:
+            return
+        name = f"s{serial:03d}"
+        path = os.path.join(OUT, f"{name}.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(shard, handle, ensure_ascii=False, separators=(",", ":"))
+        for code in shard:
+            index[code] = name
+        serial += 1
+        shard = {}
+        size = 0
+
+    for name in files:
+        path = os.path.join(OUT, name)
+        with open(path, encoding="utf-8") as handle:
+            raw = handle.read()
+        if shard and size + len(raw) > SHARD_LIMIT:
+            flush()
+        shard[name[:5]] = json.loads(raw)
+        size += len(raw)
+    flush()
+    with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as handle:
+        json.dump(index, handle, ensure_ascii=False, separators=(",", ":"))
+    for name in files:
+        os.remove(os.path.join(OUT, name))
+    return serial
+
+
 def main():
-    ready = os.path.isdir(OUT) and sum(1 for name in os.listdir(OUT) if name.endswith(".json")) >= 1000
-    if ready and os.environ.get("IGAC_REBUILD") != "1" and os.path.exists(LLUVIA):
+    municipal = municipal_files()
+    sharded = os.path.exists(os.path.join(OUT, "index.json")) and len(shard_files()) >= 20
+    if municipal and os.environ.get("IGAC_REBUILD") != "1" and os.path.exists(LLUVIA):
+        packed = pack_shards()
+        print(json.dumps({"igac": "agrupado", "lotes": packed}))
+        return
+    if sharded and os.environ.get("IGAC_REBUILD") != "1" and os.path.exists(LLUVIA):
         print(json.dumps({"igac": "assets-existentes"}))
         return
     if not os.path.isdir(os.path.join(STORE, "igac", "drenajes")):
-        if os.path.isdir(OUT) and any(name.endswith(".json") for name in os.listdir(OUT)):
+        if municipal or sharded:
             print(json.dumps({"igac": "assets-existentes", "store": "ausente"}))
             return
         print(json.dumps({"igac": "ausente", "store": STORE}))
@@ -387,9 +452,11 @@ def main():
                 written += 1
                 raw += size
     write_lluvia(lluvia)
+    packed = pack_shards()
     print(json.dumps({
         "igac": "listo",
         "municipios": written,
+        "lotes": packed,
         "raw_mb": round(raw / 1e6, 2),
         "lluvia": sum(1 for row in lluvia.values() if row["sinPavimentar"] or row["soloSeco"]),
     }))
