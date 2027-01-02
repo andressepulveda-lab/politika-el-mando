@@ -345,6 +345,7 @@ export function buildLiving(state: GameState, t: Territory, plotId: string, buil
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   const project: Project = {
     id: `vivo-${building}-${next.quarter}-${plot.id}`,
     kind,
@@ -384,6 +385,7 @@ export function upgradeLiving(state: GameState, t: Territory, plotId: string): G
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   plot.stage = "obra";
   plot.targetLevel = nextLevel;
   plot.progress = 50;
@@ -420,6 +422,7 @@ export function rescueLiving(state: GameState, t: Territory, plotId: string): Ga
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   plot.stage = plot.building ? "lista" : "empty";
   plot.progress = plot.building ? 100 : 0;
   next.indicators.transparencia = clamp(next.indicators.transparencia + 4);

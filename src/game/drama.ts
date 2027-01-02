@@ -340,6 +340,10 @@ export function unlockMedal(state: GameState, id: string) {
   if (!MEDALS.some((medal) => medal.id === id)) return;
   state.medals.push(id);
   state.medalFlash = id;
+  const prize = Math.round(state.annualIncome * 0.003);
+  state.treasury += prize;
+  state.quarterLogros = (state.quarterLogros ?? 0) + prize;
+  state.log.unshift(`Logro de juego: la medalla suma ${prize.toLocaleString("es-CO")} pesos a la caja. No es un giro oficial.`);
 }
 
 export function recordQuarterStats(state: GameState) {

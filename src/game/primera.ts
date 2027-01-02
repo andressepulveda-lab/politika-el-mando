@@ -9,6 +9,13 @@ export const FIRST_CHOICES: { id: FirstPick; label: string; hint: string }[] = [
   { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
 ];
 
+export function waterAtRisk(t: Territory) {
+  const irca = t.facts.irca;
+  if (!irca || irca.value == null || irca.status === "faltante") return false;
+  const nivel = (irca.nivel ?? "").toLocaleLowerCase("es");
+  return nivel.includes("riesgo") || nivel.includes("inviable");
+}
+
 export function firstChoices(t: Territory): { id: FirstPick; label: string; hint: string }[] {
   if (t.kind === "nacion") {
     return [
@@ -22,6 +29,13 @@ export function firstChoices(t: Territory): { id: FirstPick; label: string; hint
       { id: "escuchar", label: "Recibir a los alcaldes", hint: "Los municipios ven que la Gobernación abre la puerta. Sube la aprobación." },
       { id: "obra", label: "Mandar maquinaria a la vía", hint: "Se gasta caja hoy y la vía mejora un poco." },
       { id: "aplazar", label: "Decir que eso se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
+    ];
+  }
+  if (waterAtRisk(t)) {
+    return [
+      { id: "escuchar", label: "Salir a escuchar el reclamo del agua", hint: "La gente ve que el despacho abre la puerta. Sube la aprobación." },
+      { id: "obra", label: "Mandar carrotanque y cuadrilla al agua", hint: "Se gasta caja hoy y el agua mejora un poco. No reemplaza el acueducto." },
+      { id: "aplazar", label: "Decir que el agua se ve el otro mes", hint: "No cuesta plata. La confianza baja." },
     ];
   }
   return FIRST_CHOICES;
@@ -62,9 +76,12 @@ export function firstDecisionCopy(t: Territory) {
     };
   }
   const pdet = t.pdet ? " Es municipio PDET." : "";
+  const focus = waterAtRisk(t)
+    ? "El IRCA de la ficha marca riesgo. La primera decisión puede atender ese dato."
+    : "El dato de la ficha queda a la vista. La primera decisión es el gesto de arranque, no un parte nuevo.";
   return {
     title: "Primera decisión",
-    body: `En ${t.name}, ${t.departmentName}. ${factLine(t)}${pdet} Decide ahora qué se atiende primero.`,
+    body: `En ${t.name}, ${t.departmentName}. ${factLine(t)}${pdet} ${focus} Decide ahora qué se atiende primero.`,
   };
 }
 
@@ -87,11 +104,16 @@ export function applyFirstDecision(state: GameState, pick: FirstPick, territory?
   } else if (pick === "obra") {
     const cost = Math.round(Math.max(8_000_000, next.annualIncome * 0.004));
     next.treasury -= cost;
-    next.indicators.vias = clamp(next.indicators.vias + 4);
+    next.quarterWorks = (next.quarterWorks ?? 0) + cost;
+    const water = Boolean(territory && kind === "municipio" && waterAtRisk(territory));
+    if (water) next.indicators.agua = clamp(next.indicators.agua + 4);
+    else next.indicators.vias = clamp(next.indicators.vias + 4);
     next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);
-    next.log.unshift(kind === "municipio"
-      ? "Primera decisión: la cuadrilla tapó el hueco. La caja bajó y la vía se nota."
-      : "Primera decisión: la vía recibió obra. La caja bajó y el paso se nota.");
+    next.log.unshift(water
+      ? "Primera decisión: llegó el carrotanque. La caja bajó y el agua se atiende hoy. El IRCA oficial no cambia con este gesto."
+      : kind === "municipio"
+        ? "Primera decisión: la cuadrilla tapó el hueco. La caja bajó y la vía se nota."
+        : "Primera decisión: la vía recibió obra. La caja bajó y el paso se nota.");
   } else {
     for (const key of Object.keys(next.groups) as (keyof typeof next.groups)[]) {
       next.groups[key] = clamp(next.groups[key] - 6);

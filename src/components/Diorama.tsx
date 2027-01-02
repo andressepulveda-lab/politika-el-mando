@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { playSound, unlockAudio } from "../audio";
 import { cop } from "../format";
 import { assistPotMunicipality, cofinanceMunicipality, pactGovernor } from "../game/engine";
 import { buildLiving, filePotReview, harvestLiving, harvestReadyCount, paintZone, rescueLiving, specOf, upgradeLiving } from "../game/living";
-import { plazaFor, type PlazaScene } from "../game/plazas";
-import type { GameState, LivingBuildingId, Project, ProjectStage, SoilClass, Territory } from "../types";
+import type { GameState, LivingBuildingId, ProjectStage, SoilClass, Territory } from "../types";
 const LivingMap = lazy(() => import("./LivingMap").then((mod) => ({ default: mod.LivingMap })));
 
 const STAGE_LABEL: Record<ProjectStage, string> = {
@@ -26,21 +25,6 @@ export function Diorama({
   const [night, setNight] = useState(false);
   const [vivo, setVivo] = useState(true);
   const [harvestNote, setHarvestNote] = useState<string | null>(null);
-  const [openPin, setOpenPin] = useState<string | null>(null);
-  const [scene, setScene] = useState<PlazaScene>(() => plazaFor(territory));
-  const [src, setSrc] = useState(scene.src);
-
-  useEffect(() => {
-    const local = plazaFor(territory);
-    setScene(local);
-    setSrc(local.src);
-    setOpenPin(null);
-  }, [territory]);
-
-  const mood = game.crisis || game.mood === "paro" ? "emergencia" : game.mood;
-  const moodLabel = mood === "calma" ? "Plaza en calma" : mood === "tension" ? "Tensión social" : "Emergencia";
-  const protest = Boolean(game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable") || game.indicators.aprobacion < 35);
-  const viewLabel = scene.viewLabel;
   const ready = harvestReadyCount(game);
 
   function harvest(plotId: string | "all") {
@@ -93,78 +77,11 @@ export function Diorama({
           {harvestNote && <div className="living-float" data-testid="living-harvest-note">{harvestNote}</div>}
         </div>
       ) : (
-      <figure
-        className={`plaza-scene ${night ? "night" : "day"} climate-${game.climate} ${protest ? "protest" : ""} ${game.inauguration ? "inaugurated" : ""}`}
-      >
-        <img
-          key={src}
-          className="plaza-base"
-          src={src}
-          alt={scene.caption}
-          width={1280}
-          height={720}
-          onError={() => {
-            if (src !== scene.fallback) setSrc(scene.fallback);
-          }}
-        />
-        <div className="plaza-pictorial" aria-hidden />
-        <div className="plaza-light" aria-hidden />
-        {game.climate === "nina" && <div className="plaza-rain" aria-hidden />}
-        {game.climate === "nino" && <div className="plaza-heat" aria-hidden />}
-        {protest && (
-          <div className="plaza-cacerolazo" data-testid="plaza-protest" aria-hidden>
-            <i /><i /><i />
-            <span>Cacerolazo</span>
-          </div>
-        )}
-        {game.inauguration && (
-          <div className="plaza-ribbon" data-testid="plaza-ribbon">
-            <strong>Obra inaugurada</strong>
-            <span>{game.inauguration}</span>
-          </div>
-        )}
-        <span className={`plaza-mood mood mood-${mood}`}>{moodLabel}</span>
-        {viewLabel && <span className="plaza-view">{viewLabel}</span>}
-        {(game.security?.alert || game.utilities?.protest || (game.utilities?.sspd && game.utilities.sspd !== "estable")) && (
-          <span className="plaza-alert">
-            {game.utilities?.protest ? "Alerta tarifaria" : game.utilities?.sspd && game.utilities.sspd !== "estable" ? "Alerta de servicios" : "Alerta de orden público"}
-          </span>
-        )}
-        <div className="plaza-pins">
-          {game.projects.map((project, index) => (
-            <WorkPin
-              key={project.id}
-              project={project}
-              index={index}
-              open={openPin === project.id}
-              onToggle={() => setOpenPin((current) => (current === project.id ? null : project.id))}
-            />
-          ))}
-          {livingWorks(game).map((work, index) => (
-            <span
-              key={work.id}
-              className="plaza-pin stage-obra"
-              data-testid={`photo-living-${work.id}`}
-              style={{ left: `${12 + ((game.projects.length + index) % 4) * 20}%`, top: `${62 + Math.floor((game.projects.length + index) / 4) * 12}%` }}
-            >
-              {work.name} · {work.progress}%
-            </span>
-          ))}
-        </div>
-        <figcaption>{scene.caption}</figcaption>
-      </figure>
-      )}
-
-      {!vivo && (
-        <>
-          <ul className="stage-legend">
-            <li><b>Licitación</b> valla con presupuesto</li>
-            <li><b>Obra en marcha</b> maquinaria y avance</li>
-            <li><b>Obra terminada</b> servicio en el paisaje</li>
-            <li><b>Elefante blanco</b> obra detenida</li>
-          </ul>
+        <div className="mapa-cerrado" data-testid="mapa-cerrado">
+          <p>El mapa quedó cerrado. Las obras del mandato siguen en la lista. Vuelve a la ciudad viva para ver el territorio.</p>
+          <button type="button" className="primary" data-testid="city-reopen-map" onClick={() => setVivo(true)}>Volver al mapa</button>
           <ul className="work-list" data-testid="photo-works">
-            {game.projects.length === 0 && livingWorks(game).length === 0 && <li>Todavía no hay obras en el paisaje. Financie un proyecto para verlo avanzar.</li>}
+            {game.projects.length === 0 && livingWorks(game).length === 0 && <li>Todavía no hay obras en el territorio. Financie un proyecto para verlo avanzar.</li>}
             {game.projects.map((project) => (
               <li key={project.id}>
                 <strong>{project.name}</strong> · {STAGE_LABEL[project.stage]} · {Math.round(project.progress)}% · {cop(project.cost)}
@@ -176,7 +93,7 @@ export function Diorama({
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
       {vivo && (
         <p className="fine">Toque una parcela con + para construir, una burbuja para cosechar y un edificio terminado para mejorarlo.</p>
@@ -194,72 +111,4 @@ function livingWorks(game: GameState) {
       stage: plot.stage === "lista" ? "Obra terminada" : "Obra en marcha",
       progress: Math.round(plot.stage === "lista" ? 100 : plot.progress),
     }));
-}
-
-function WorkPin({
-  project,
-  index,
-  open,
-  onToggle,
-}: {
-  project: Project;
-  index: number;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const left = 10 + (index % 4) * 22;
-  const top = 58 + Math.floor(index / 4) * 16;
-  return (
-    <button
-      type="button"
-      className={`plaza-pin stage-${project.stage} ${open ? "open" : ""} ${left < 28 ? "tip-end" : left > 68 ? "tip-start" : ""}`}
-      style={{ left: `${left}%`, top: `${Math.min(top, 78)}%` }}
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-label={`${project.name}: ${STAGE_LABEL[project.stage]}, ${Math.round(project.progress)}%`}
-    >
-      <StageIcon stage={project.stage} />
-      <span className="plaza-pin-bar" aria-hidden>
-        <i style={{ width: `${Math.max(8, Math.min(100, project.progress))}%` }} />
-      </span>
-      <span className="plaza-tip" role="tooltip">
-        <strong>{project.name}</strong>
-        <em>{STAGE_LABEL[project.stage]} · {Math.round(project.progress)}%</em>
-        <small>{cop(project.cost)}</small>
-      </span>
-    </button>
-  );
-}
-
-function StageIcon({ stage }: { stage: ProjectStage }) {
-  if (stage === "licitacion") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-    );
-  }
-  if (stage === "obra") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <path d="M4 19h16M7 19V9l5-4 5 4v10" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M12 5v4" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-    );
-  }
-  if (stage === "terminada") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M8 12.5 11 15.5 16.5 9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M12 4 21 20H3Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 10v5M12 17.5v.5" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
 }

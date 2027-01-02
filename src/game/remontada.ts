@@ -14,6 +14,7 @@ export function applyComeback(state: GameState, t: Territory, pick: ComebackPick
     return next;
   }
   next.comebackWon = true;
+  next.politicalCapital = (next.politicalCapital ?? 0) + 1;
   if (pick === "barrios") {
     for (const key of Object.keys(next.groups) as (keyof typeof next.groups)[]) {
       next.groups[key] = clamp(next.groups[key] + 8);
@@ -22,7 +23,7 @@ export function applyComeback(state: GameState, t: Territory, pick: ComebackPick
     next.indicators.confianza = clamp(next.indicators.confianza + 6);
     const cost = Math.round(next.annualIncome * 0.012);
     next.treasury -= cost;
-    next.log.unshift(`Remontada en ${t.name}: recorriste barrios y cumpliste un arreglo visible. La aprobación puede volver a subir.`);
+    next.log.unshift(`Remontada en ${t.name}: recorriste barrios y cumpliste un arreglo visible. La aprobación puede volver a subir. +1 Capital Político.`);
   } else {
     next.relations.concejo = clamp((next.relations.concejo ?? 50) + 14);
     next.politicalCapital = (next.politicalCapital ?? 0) + 2;
@@ -30,7 +31,7 @@ export function applyComeback(state: GameState, t: Territory, pick: ComebackPick
     for (const key of Object.keys(next.groups) as (keyof typeof next.groups)[]) {
       next.groups[key] = clamp(next.groups[key] + 4);
     }
-    next.log.unshift(`Remontada en ${t.name}: pactaste con el ${t.kind === "nacion" ? "Congreso" : "concejo"} una agenda corta y verificable.`);
+    next.log.unshift(`Remontada en ${t.name}: pactaste con el ${t.kind === "nacion" ? "Congreso" : "concejo"} una agenda corta y verificable. +1 Capital Político.`);
   }
   return next;
 }

@@ -1,7 +1,6 @@
 import type { GameState, Territory } from "../types";
 import { landmarkAlbumSprite } from "./cityLandmarks";
 import { fiscalOver } from "./fiscal";
-import { plazaFor } from "./plazas";
 import { mandateScore } from "./score";
 
 const KEY = "politika-album-v1";
@@ -48,9 +47,7 @@ export function curiousFact(territory: Territory) {
 }
 
 export async function albumArt(territory: Territory) {
-  const sprite = await landmarkAlbumSprite(territory.id);
-  if (sprite) return sprite;
-  return plazaFor(territory).src;
+  return landmarkAlbumSprite(territory.id);
 }
 
 export function awardAlbum(territory: Territory, game: GameState) {

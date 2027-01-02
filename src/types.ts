@@ -48,6 +48,8 @@ export interface Territory {
       registro?: number | null;
       vehiculos?: number | null;
       funcionamiento?: number | null;
+      tributarios?: number | null;
+      transferenciasCorrientes?: number | null;
       regalias?: number | null;
       cofinanciacion?: number | null;
       transferenciasNacionCapital?: number | null;
@@ -351,6 +353,11 @@ export interface GameState {
   lugar?: import("./game/subdivisiones").LugarElegido | null;
   fundSpent?: Partial<Record<"educacion" | "salud" | "agua" | "proposito" | "sgr" | "libre", number>>;
   quarterOpenTreasury?: number;
+  quarterWorks?: number;
+  quarterLogros?: number;
+  ayudaUsada?: boolean;
+  carreraUnlocks?: string[];
+  congresoAgenda?: boolean;
   cashClose?: {
     quarter: number;
     opening: number;

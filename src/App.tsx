@@ -28,6 +28,7 @@ import { CABINET_LINES, kidFund, kidText, missionFor, modeLabel, WORK_KID } from
 import { speak } from "./voice";
 import { AlbumBook } from "./components/AlbumBook";
 import { DailyChallenge } from "./components/DailyChallenge";
+import { AtascoAyuda } from "./components/AtascoAyuda";
 import { LeaderBoard } from "./components/LeaderBoard";
 import { MayorFace } from "./components/MayorFace";
 import { ClassroomDesk, classroomCode, downloadClassGuide, friendCode, parsePlayCode } from "./components/ClassroomGuide";
@@ -69,7 +70,9 @@ import { acceptRescue, chooseCard, nearMissText, rankGapText } from "./game/agen
 import { applyFirstDecision, firstChoices, firstDecisionCopy } from "./game/primera";
 import { applyComeback } from "./game/remontada";
 import { facturaMandato } from "./game/factura";
-import { readRacha, touchRacha } from "./game/racha";
+import { readRacha } from "./game/racha";
+import { applyCarreraStart, carreraProgress, openCongresoAgenda, recordCarrera } from "./game/carrera";
+import { claimDiario, diarioRewardReady, readDiario, spendDiarioReward } from "./game/diario";
 import { REGLA_META, deficitOf, fiscalLabel, fiscalOver, fiscalRatio } from "./game/fiscal";
 import type { Catalog, ChallengeMode, ContractMethod, GameState, PlayMode, ProjectKind, Territory } from "./types";
 
@@ -139,9 +142,9 @@ export function App() {
       const gameSeed = seed ?? play?.seed ?? (pasted ? seedFromCode(pasted) : Date.now() % 1_000_000_000);
       setTerritory(chosen);
       setMode(playMode);
-      setGame(createGame(chosen, playMode, gameSeed, false, challengeMode, code, playMode === "explorador" ? 16 : span));
+      const started = spendDiarioReward(applyCarreraStart(createGame(chosen, playMode, gameSeed, false, challengeMode, code, playMode === "explorador" ? 16 : span)));
+      setGame(started);
       stampPassport(chosen);
-      touchRacha();
       setScreen("juego");
       setTab("despacho");
       setHowTo(false);
@@ -190,7 +193,6 @@ export function App() {
           void ensureCatalog().then(() => setScreen("pasaporte"));
         }}
         onDaily={() => {
-          touchRacha();
           setScreen("diario");
         }}
         onTest={() => {
@@ -363,10 +365,13 @@ function TitleScreen({
       </div>
       <div className="title-dock">
         <p className="title-hook">Todos critican al gobierno. ¿Tú lo harías mejor?</p>
-        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days} ${racha.days === 1 ? "día" : "días"}.` : "Un mandato corto dura unos minutos."}</p>
+        <p className="fine" data-testid="racha-diaria">{racha.days > 0 ? `Racha: ${racha.days} ${racha.days === 1 ? "día" : "días"}.` : "La racha sube al cerrar el reto de hoy."}</p>
+        <DiarioPortada onDaily={onDaily} />
+        <CarreraPortada />
         <div className="title-actions">
           <button className="cta-gold" onClick={onStart}>Nuevo Mandato</button>
           {hasSave && <button className="cta-ghost" onClick={onResume}>Continuar</button>}
+          <button className="cta-ghost" data-testid="abrir-reto-diario" onClick={onDaily}>Reto diario</button>
         </div>
         <details className="reto-fold" data-testid="portada-mas">
           <summary>Más opciones</summary>
@@ -494,11 +499,19 @@ function Game({
     if (line) speak(line, true);
   }, [game.phase, game.quarter, game.mode, game.crisis, game.indicators, territory.region]);
 
+  const carreraCerrada = useRef("");
+  const [carreraTick, setCarreraTick] = useState(0);
   useEffect(() => {
     if (game.phase !== "fin") return;
     setToast(null);
     setMedalToast(null);
     awardAlbum(territory, game);
+    const cierre = `${territory.id}:${game.challengeCode ?? ""}:${game.quarter}:${mandateScore(game).total}`;
+    if (carreraCerrada.current !== cierre) {
+      carreraCerrada.current = cierre;
+      recordCarrera(territory, game);
+      setCarreraTick((value) => value + 1);
+    }
   }, [game, territory]);
 
   const toastTimer = useRef<number | null>(null);
@@ -549,8 +562,7 @@ function Game({
       setCloseAsk(false);
       if (pending) {
         const skipped = fastForward(game, territory);
-        skipped.politicalCapital = Math.max(0, (skipped.politicalCapital ?? 4) - 2);
-        skipped.log.unshift("Cerró el trimestre con pasos pendientes: −2 Capital Político.");
+        skipped.log.unshift("Cerró el trimestre con pasos pendientes. El juego resolvió lo que faltaba, sin un segundo castigo de Capital Político.");
         commit(skipped);
         return;
       }
@@ -562,13 +574,8 @@ function Game({
       setCloseAsk(false);
       setCloseHint("");
       const skipped = fastForward(game, territory);
-      const before = skipped.politicalCapital ?? 4;
-      skipped.politicalCapital = Math.max(0, before - 2);
-      const lost = before - (skipped.politicalCapital ?? 0);
       const steps = missing.map((item) => item.label).join(", ") || "Debate";
-      skipped.log.unshift(lost > 0
-        ? `Cerraste sin terminar ${steps}: −${lost} Capital Político.`
-        : `Cerraste sin terminar ${steps}. El Capital Político ya estaba en 0.`);
+      skipped.log.unshift(`Cerraste sin terminar ${steps}. El juego resolvió esos pasos y no cobró Capital Político otra vez.`);
       commit(skipped);
       return;
     } else {
@@ -704,6 +711,8 @@ function Game({
         <div className="command-meta">
           <span className="quarter-badge">T{game.quarter} · {year}</span>
           <span className="territory-pill">{territory.name}</span>
+          <CarreraChip territory={territory} />
+          <span hidden>{carreraTick}</span>
           <span className="medal-count" data-testid="medal-count">🏆 {MEDALS.filter((medal) => (game.medals ?? []).includes(medal.id)).length}/{MEDALS.length}</span>
           <button
             className="ghost audio-toggle"
@@ -817,6 +826,10 @@ function Game({
         </aside>
       )}
 
+      {game.phase !== "fin" && (
+        <AtascoAyuda game={game} hint={`Siguiente paso: ${nextStep.label}.`} onHelp={goNext} onGame={commit} />
+      )}
+
       {game.comebackOffer && game.phase !== "fin" && (
         <aside className="guide-banner comeback-banner" data-testid="remontada">
           <p className="kicker">Remontada</p>
@@ -898,6 +911,7 @@ function Game({
               {game.phase !== "fin" && <div className="despacho-reto">
                 <QuarterChallenge game={game} />
               </div>}
+              {game.cashClose && <CashCloseBoard game={game} />}
               {game.phase !== "fin" && <div className="despacho-redes">
                 <StreetFeed game={game} />
               </div>}
@@ -978,6 +992,16 @@ function Game({
                 )}
                 {game.phase === "voto" && game.vote && (
                   <PhaseCard territory={territory} game={game} civic={civic} method={method} voteReady={voteReady} onMethod={onMethod} onGame={commit} onAfterTest={onAfterTest} />
+                )}
+                {(game.carreraUnlocks ?? []).includes("congreso") && (
+                  <article className="decision" data-testid="agenda-congreso">
+                    <p className="kicker">Desbloqueo de carrera</p>
+                    <h2>Agenda de Congreso</h2>
+                    <p>Cerraste la Presidencia. Esta agenda se radica una vez por mandato y no crea una ley nueva.</p>
+                    <button className="primary" disabled={Boolean(game.congresoAgenda)} onClick={() => commit(openCongresoAgenda(game))}>
+                      {game.congresoAgenda ? "Agenda ya radicada" : "Radicar agenda de Congreso"}
+                    </button>
+                  </article>
                 )}
                 <Hemicycle
                   vote={game.vote}
@@ -1156,6 +1180,7 @@ function PhaseCard({
         <p>{game.mode === "explorador" ? `Puntaje ${mandateScore(game).total} de 1.000. Plata final ${cop(game.treasury)}. Gente contenta ${Math.round(game.indicators.aprobacion)}%.` : `Puntaje ${mandateScore(game).total} / 1.000 · ${mandateScore(game).rank}. Aprobación ${Math.round(game.indicators.aprobacion)}%. Manda la tarjeta y reta a alguien a hacerlo mejor.`}</p>
         {game.mode !== "explorador" && <WhatsAppShare game={game} territory={territory} />}
         <ScoreBoard game={game} territory={territory} />
+        <CarreraCierre territory={territory} />
         {game.mode !== "explorador" && onAfterTest && <button className="ghost" data-testid="test-despues" onClick={onAfterTest}>Mini test después de jugar</button>}
         {game.comebackWon && <p className="fine" data-testid="remontada-lograda">Hubo remontada: el mandato se recuperó después de ir abajo.</p>}
         {game.mode !== "explorador" && (
@@ -1697,6 +1722,50 @@ function PlanBoard({ territory, game, onGame }: { territory: Territory; game: Ga
   );
 }
 
+function DiarioPortada({ onDaily }: { onDaily: () => void }) {
+  const diario = readDiario();
+  const ready = diarioRewardReady();
+  return (
+    <aside className="diario-portada" data-testid="diario-portada">
+      <strong>{diario.done ? "Reto de hoy cerrado" : "Reto de hoy: tres decisiones de política pública"}</strong>
+      <span>{diario.done ? `Puntaje ${diario.score}.` : "Unos 5 minutos. El resultado queda en este navegador."}</span>
+      {!diario.done && <button type="button" className="primary" onClick={onDaily}>Abrir el reto</button>}
+      {diario.done && !diario.claimed && <button type="button" className="primary" data-testid="diario-reclamar-portada" onClick={() => { claimDiario(); onDaily(); }}>Reclamar el premio</button>}
+      {ready && <span>Premio listo: +1 Capital Político al empezar el mandato.</span>}
+    </aside>
+  );
+}
+
+function CarreraPortada() {
+  const progress = carreraProgress();
+  return (
+    <aside className="carrera-chip" data-testid="carrera-portada">
+      <strong>Carrera: {progress.title}</strong>
+      <span>{progress.nextTitle ? `Sigue ${progress.nextTitle}. ${progress.nextHint}` : progress.nextHint}</span>
+      {progress.pending[0] && <span>Siguiente desbloqueo: {progress.pending[0]}.</span>}
+    </aside>
+  );
+}
+
+function CarreraChip({ territory }: { territory: Territory }) {
+  const progress = carreraProgress(territory);
+  return (
+    <span className="carrera-chip" data-testid="carrera-chip">
+      {progress.title}{progress.nextTitle ? ` · sigue ${progress.nextTitle}` : ""}
+    </span>
+  );
+}
+
+function CarreraCierre({ territory }: { territory: Territory }) {
+  const progress = carreraProgress(territory);
+  return (
+    <p className="fine" data-testid="carrera-cierre">
+      Carrera: {progress.title}. {progress.nextTitle ? `Sigue ${progress.nextTitle}. ${progress.nextHint}` : progress.nextHint}
+      {progress.unlocks.length ? ` Desbloqueos: ${progress.unlocks.join("; ")}.` : ""}
+    </p>
+  );
+}
+
 function CashCloseBoard({ game }: { game: GameState }) {
   const close = game.cashClose;
   const kid = game.mode === "explorador";
@@ -2062,7 +2131,7 @@ function nextStepFor(game: GameState): { label: string; tab: Tab; pane?: Politic
 function closeConfirmText(game: GameState) {
   const missing = quarterChecks(game).filter((item) => !item.done).map((item) => item.label);
   const steps = missing.length ? missing.join(", ") : "Debate";
-  return `Faltan estos pasos: ${steps}. Si cierras ahora, el juego decide esos pasos por ti y el próximo trimestre empieza con 2 menos de Capital Político. ¿Cerrar de todas formas?`;
+  return `Faltan estos pasos: ${steps}. Si cierras ahora, el juego decide esos pasos por ti. No se cobra Capital Político otra vez. ¿Cerrar de todas formas?`;
 }
 
 function quarterChecks(game: GameState) {

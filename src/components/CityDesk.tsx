@@ -416,7 +416,6 @@ export function CityDesk({
   const closeBoard = () => {
     try { sessionStorage.setItem(boardKey, "0"); } catch { /* private mode */ }
     setBoard(false);
-    onExit?.();
   };
 
   if (!board) {

@@ -18,7 +18,7 @@ export function AlbumBook({ catalog, onBack }: { catalog: Catalog; onBack: () =>
     let cancel = false;
     const ownedRows = visible.filter((territory) => album[territory.id]);
     void Promise.all(ownedRows.map(async (territory: Territory) => [territory.id, await albumArt(territory)] as const)).then((pairs) => {
-      if (!cancel) setArt(Object.fromEntries(pairs));
+      if (!cancel) setArt(Object.fromEntries(pairs.filter((pair): pair is readonly [string, string] => Boolean(pair[1]))));
     });
     return () => {
       cancel = true;
@@ -29,7 +29,7 @@ export function AlbumBook({ catalog, onBack }: { catalog: Catalog; onBack: () =>
     <main className="picker album-screen">
       <p className="kicker">Álbum de municipios</p>
       <h1>{owned} de {total} láminas</h1>
-      <p>Ganas la lámina si cierras el mandato con puntaje de al menos 500, caja en orden y las cuentas del cargo en regla. La lámina usa el hito dibujado del municipio, o la escena regional del juego. El dato sale de la ficha oficial, con fuente.</p>
+      <p>Ganas la lámina si cierras el mandato con puntaje de al menos 500, caja en orden y las cuentas del cargo en regla. La lámina usa el hito dibujado del municipio. Si ese dibujo no está, la ficha queda sin imagen. El dato sale de la ficha oficial, con fuente.</p>
       <p className="fine">El catálogo jugable tiene {total} municipios. El índice de plazas registra 1.104 fichas porque incluye San Andrés isla, que en este juego se gobierna con el departamento.</p>
       <label>
         Buscar municipio

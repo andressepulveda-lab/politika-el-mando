@@ -116,6 +116,14 @@ export function fundSheet(state: GameState, t: Territory): FundLine[] {
 
 export function chargeFund(state: GameState, t: Territory, kind: ProjectKind, cost: number): string | null {
   if (t.kind !== "municipio") return null;
+  if ((state.carreraUnlocks ?? []).includes("regalias") && (t.facts.oec?.regalias ?? 0) > 0) {
+    const sgr = fundSheet(state, t).find((item) => item.id === "sgr");
+    if (sgr && sgr.left >= cost) {
+      state.fundSpent = { ...(state.fundSpent ?? {}), sgr: (state.fundSpent?.sgr ?? 0) + cost };
+      state.log.unshift(`Regalías desbloqueadas: la obra se carga al SGR de la ficha, ${t.facts.oec?.source ?? "OEC"}. Quedan ${(sgr.left - cost).toLocaleString("es-CO")} pesos en esa fuente.`);
+      return null;
+    }
+  }
   const id = fundFor(kind);
   const line = fundSheet(state, t).find((item) => item.id === id);
   if (!line) return null;
@@ -150,22 +158,65 @@ export function icldExplanation(t: Territory, icld: number, changed: boolean) {
   return parts.join(" ");
 }
 
-export function buildCashClose(state: GameState, t: Territory, opening: number, incomeQ: number, operatingQ: number, debtQ: number, investmentQ: number): CashClose {
-  const transfers = Math.round((t.facts.oec?.transferenciasNacionCapital ?? t.facts.pgn?.total ?? 0) / 4);
-  const transferQ = Math.min(incomeQ, Math.max(0, transfers));
-  const income = [
-    { label: t.kind === "nacion" ? "Ingreso del PGN" : "Transferencias de capital", amount: t.kind === "nacion" ? incomeQ : transferQ, source: t.facts.oec?.source ?? t.facts.pgn?.source ?? "Presupuesto de referencia" },
-    ...(t.kind === "nacion" ? [] : [{ label: "Ingresos propios y otros", amount: incomeQ - transferQ, source: t.facts.oec?.source ?? "Presupuesto de referencia" }]),
+function quarterPart(value: number | null | undefined) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.round(value / 4)) : 0;
+}
+
+/** Margen de juego para decidir obras. El resto del ingreso queda en sostenimiento, para que la caja no se infle ni se agote sola. */
+export function quarterlyMargin(state: GameState, incomeQ: number, operatingQ: number, debtQ: number) {
+  const room = Math.max(0, incomeQ - operatingQ - debtQ);
+  const typical = Math.round(state.annualIncome * 0.06);
+  const margin = Math.min(room, Math.max(Math.round(typical * 0.55), Math.round(state.annualIncome * 0.012)));
+  return { margin, continuity: Math.max(0, room - margin) };
+}
+
+function incomeLines(t: Territory, incomeQ: number) {
+  const source = t.facts.oec?.source ?? t.facts.pgn?.source ?? "Presupuesto de referencia";
+  if (t.kind === "nacion") {
+    return [{ label: "Ingreso del PGN", amount: incomeQ, source }];
+  }
+  const taxes = quarterPart(t.facts.oec?.tributarios);
+  const transfers = quarterPart((t.facts.oec?.transferenciasNacionCapital ?? 0) + (t.facts.oec?.transferenciasCorrientes ?? 0));
+  const royalties = quarterPart(t.facts.oec?.regalias);
+  const raw = [
+    { label: "Impuestos", amount: taxes, source: t.facts.oec?.tributarios != null ? source : "Sin dato de impuestos en la ficha" },
+    { label: "Transferencias de la Nación", amount: transfers, source },
+    { label: "Regalías", amount: royalties, source: t.facts.oec?.regalias != null ? source : "Sin dato de regalías en la ficha" },
   ];
-  const works = Math.max(0, opening + incomeQ - operatingQ - debtQ - investmentQ - state.treasury);
-  const detail = t.kind === "municipio" ? sgpDetail(t, transferQ) : [];
+  const known = raw.reduce((sum, line) => sum + line.amount, 0);
+  if (known > incomeQ && known > 0) {
+    let used = 0;
+    const scaled = raw.map((line, index) => {
+      const amount = index === raw.length - 1 ? Math.max(0, incomeQ - used) : Math.round(line.amount * (incomeQ / known));
+      used += amount;
+      return { ...line, amount, source: `${line.source}. Desglose proporcional del ingreso trimestral.` };
+    });
+    return scaled;
+  }
+  const other = Math.max(0, incomeQ - known);
+  return [...raw, { label: "Otros ingresos de la ficha", amount: other, source }];
+}
+
+export function buildCashClose(state: GameState, t: Territory, opening: number, incomeQ: number, operatingQ: number, debtQ: number, continuityQ: number): CashClose {
+  const income = incomeLines(t, incomeQ);
+  const works = Math.max(0, state.quarterWorks ?? 0);
+  const logros = Math.max(0, state.quarterLogros ?? 0);
+  const transfers = Math.round((t.facts.oec?.transferenciasNacionCapital ?? 0) / 4);
+  const detail = t.kind === "municipio" ? sgpDetail(t, Math.min(incomeQ, Math.max(0, transfers))) : [];
+  const known = operatingQ + debtQ + continuityQ + works;
+  const residual = opening + incomeQ + logros - known - state.treasury;
   const expense = [
-    { label: "Funcionamiento", amount: operatingQ, source: "Gasto de funcionamiento del mandato, un cuarto del año" },
-    { label: "Servicio de deuda", amount: debtQ, source: t.facts.oec?.source ?? "Crédito neto OEC" },
-    { label: "Inversión ejecutada", amount: investmentQ, source: t.facts.oec?.source ?? "Ejecución de referencia" },
-    { label: "Obras, emergencias y otros movimientos", amount: works, source: "Movimientos de caja del trimestre, conciliados con el saldo" },
+    { label: "Nómina y funcionamiento", amount: operatingQ, source: "Gasto de funcionamiento del mandato, un cuarto del año" },
+    { label: "Servicio de deuda", amount: debtQ, source: t.facts.oec?.source ?? t.facts.pgn?.source ?? "Crédito de la ficha" },
+    { label: "Mantenimiento y servicios en curso", amount: continuityQ, source: "Cifra de juego: deja margen para decidir obras. No es una partida oficial." },
+    { label: "Obras del trimestre", amount: works, source: "Obras abiertas en este trimestre, con la fuente de cada una" },
+    { label: "Crisis y otros movimientos", amount: Math.max(0, residual), source: "Crisis, pautas y otros movimientos de caja del trimestre, conciliados con el saldo" },
   ];
-  const closing = opening + incomeQ - operatingQ - debtQ - investmentQ - works;
+  if (logros > 0) income.push({ label: "Logros del mandato", amount: logros, source: "Premio de juego por una medalla. No es un giro oficial." });
+  if (residual < 0) income.push({ label: "Otros ingresos del trimestre", amount: -residual, source: "Movimientos de caja del trimestre, conciliados con el saldo" });
+  const incomeTotal = income.reduce((sum, line) => sum + line.amount, 0);
+  const expenseTotal = expense.reduce((sum, line) => sum + line.amount, 0);
+  const closing = opening + incomeTotal - expenseTotal;
   return {
     quarter: state.quarter,
     opening,

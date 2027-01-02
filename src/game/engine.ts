@@ -39,7 +39,7 @@ import { createLiving, ensureLiving, harvestLiving, settlePotVote, tickLiving } 
 import { REGLA_META, REGLA_START, deficitOf, fiscalOver, fiscalRatio } from "./fiscal";
 import { applySynergy, chooseCard, dealCards, offerRescue, payRescueDebt, projectSpeed, setForecast, takeForecast } from "./agenda";
 import { mandateScore } from "./score";
-import { buildCashClose, chargeFund, fundFor, fundLabel, makePlan, workCost } from "./hacienda";
+import { buildCashClose, chargeFund, fundFor, fundLabel, makePlan, quarterlyMargin, workCost } from "./hacienda";
 import { textoLluviaIgac } from "./igac";
 import type { SecurityDoctrine, SecurityPriority, UtilitiesState } from "../types";
 
@@ -201,6 +201,11 @@ export function createGame(t: Territory, mode: PlayMode, seed: number, fast: boo
     pacts: [],
     reformVote: null,
     fundSpent: {},
+    quarterWorks: 0,
+    quarterLogros: 0,
+    ayudaUsada: false,
+    carreraUnlocks: [],
+    congresoAgenda: false,
     social: { pae: false, transporte: false, subsidiado: false, acueductoVeredal: false },
     icldEstimated: !(t.facts.ley617?.icld && t.facts.ley617.icld > 0),
     plan: t.kind === "municipio" ? makePlan({ indicators: baseIndicators(t) } as GameState, t) : null,
@@ -267,6 +272,11 @@ export function hydrateGame(state: GameState, t: Territory): GameState {
     emergency: state.emergency ?? null,
     city: state.city ?? null,
     fundSpent: state.fundSpent ?? {},
+    quarterWorks: state.quarterWorks ?? 0,
+    quarterLogros: state.quarterLogros ?? 0,
+    ayudaUsada: state.ayudaUsada ?? false,
+    carreraUnlocks: state.carreraUnlocks ?? [],
+    congresoAgenda: state.congresoAgenda ?? false,
     social: state.social ?? { pae: false, transporte: false, subsidiado: false, acueductoVeredal: false },
     quarterOpenTreasury: state.quarterOpenTreasury ?? state.treasury,
     cashClose: state.cashClose ?? null,
@@ -355,6 +365,8 @@ function openQuarter(state: GameState, t: Territory) {
   state.mediaAnswered = false;
   state.phase = "briefing";
   state.quarterOpenTreasury = state.treasury;
+  state.quarterWorks = 0;
+  state.quarterLogros = 0;
   dealCards(state);
   setForecast(state);
   offerRescue(state);
@@ -865,6 +877,7 @@ export function startProject(state: GameState, t: Territory, kind: ProjectKind, 
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   const risk = method === "directa" ? 0.42 : method === "abreviada" ? 0.22 : 0.1;
   const baseTerm = method === "directa" ? 2 : method === "abreviada" ? 3 : 4;
   const speed = projectSpeed(next, method, next.mandateSpan === 4 ? Math.min(baseTerm, 2) : baseTerm);
@@ -1072,6 +1085,8 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
   tickCabinet(next);
   applySynergy(next);
   payRescueDebt(next);
+  recordQuarterStats(next);
+  judgeMedals(next, t);
   settleQuarter(next, t);
 
   for (const g of GROUPS) {
@@ -1086,9 +1101,8 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
 
   claimChallenge(next);
   refreshChallenge(next);
-  recordQuarterStats(next);
-  judgeMedals(next, t);
   reactToAction(next, t, "cierre");
+  refreshCashClose(next, t);
   const bonus = streakBonus(next);
   if (bonus) next.log.unshift(`Racha x${next.streak}: +1 Capital Político por sostener aprobación y ${next.kind === "nacion" ? "la regla fiscal" : "la Ley 617"}.`);
 
@@ -1100,6 +1114,7 @@ export function closeQuarter(state: GameState, t: Territory): GameState {
       ? "Cierra el mandato corto. Rinde cuentas: un año de juego, con las mismas reglas del cargo."
       : "Cierra el cuatrienio. Rinde cuentas y no hay reelección inmediata.");
     judgeMedals(next, t);
+    refreshCashClose(next, t);
     if (bonus) next.politicalCapital = (next.politicalCapital ?? 0) + bonus;
     return next;
   }
@@ -1169,34 +1184,26 @@ function quarterlyDebtService(t: Territory) {
   return credito < 0 ? Math.round(Math.abs(credito) / 4) : 0;
 }
 
-function quarterlyInvestment(state: GameState, t: Territory) {
-  if (t.kind === "nacion") return Math.round((t.facts.pgn?.inversion ?? 0) / 4);
-  const gastos = Number(t.facts.oec?.gastosTotales ?? 0);
-  const funcionamiento = Number(t.facts.oec?.funcionamiento ?? state.operatingSpend);
-  if (gastos > funcionamiento) return Math.round((gastos - funcionamiento) / 4);
-  return Math.round(Math.max(0, state.annualIncome - state.operatingSpend) * 0.88 / 4);
-}
-
 export function previewQuarterTreasury(state: GameState, t: Territory) {
   const incomeQ = Math.round(state.annualIncome / 4);
   const operatingQ = Math.round(state.operatingSpend / 4);
   const debtQ = quarterlyDebtService(t);
-  const investmentQ = quarterlyInvestment(state, t);
+  const { continuity } = quarterlyMargin(state, incomeQ, operatingQ, debtQ);
   // El cierre mueve predial, obras y servicios antes de liquidar. El aviso usa esa misma caja final.
   const closing = closeQuarter(state, t).treasury;
-  return { closing, incomeQ, spendQ: operatingQ + debtQ + investmentQ };
+  return { closing, incomeQ, spendQ: operatingQ + debtQ + continuity };
 }
 
 function settleQuarter(state: GameState, t: Territory) {
   const incomeQ = Math.round(state.annualIncome / 4);
   const operatingQ = Math.round(state.operatingSpend / 4);
   const debtQ = quarterlyDebtService(t);
-  const investmentQ = quarterlyInvestment(state, t);
+  const { continuity } = quarterlyMargin(state, incomeQ, operatingQ, debtQ);
   const opening = state.quarterOpenTreasury ?? state.treasury;
-  state.treasury += incomeQ - operatingQ - debtQ - investmentQ;
-  state.cashClose = buildCashClose(state, t, opening, incomeQ, operatingQ, debtQ, investmentQ);
+  state.treasury += incomeQ - operatingQ - debtQ - continuity;
+  state.cashClose = buildCashClose(state, t, opening, incomeQ, operatingQ, debtQ, continuity);
   state.log.unshift(
-    `Cierre fiscal conciliado: caja inicial ${cop(opening)}, ingresos ${cop(incomeQ)}, gastos ${cop(operatingQ + debtQ + investmentQ)} y otros movimientos. Caja final ${cop(state.treasury)}.`,
+    `Cierre fiscal conciliado: caja inicial ${cop(opening)}, ingresos ${cop(incomeQ)}, nómina ${cop(operatingQ)}, deuda ${cop(debtQ)}, sostenimiento ${cop(continuity)} y obras ${cop(state.quarterWorks ?? 0)}. Caja final ${cop(state.treasury)}.`,
   );
   if (state.treasury < 0) {
     state.indicators.finanzas = clamp(state.indicators.finanzas - 6);
@@ -1204,6 +1211,17 @@ function settleQuarter(state: GameState, t: Territory) {
     const floor = -Math.round(state.annualIncome * 0.1);
     if (state.treasury < floor) state.treasury = floor;
   }
+  refreshCashClose(state, t);
+}
+
+function refreshCashClose(state: GameState, t: Territory) {
+  if (!state.cashClose) return;
+  const incomeQ = Math.round(state.annualIncome / 4);
+  const operatingQ = Math.round(state.operatingSpend / 4);
+  const debtQ = quarterlyDebtService(t);
+  const { continuity } = quarterlyMargin(state, incomeQ, operatingQ, debtQ);
+  const opening = state.quarterOpenTreasury ?? state.cashClose.opening;
+  state.cashClose = buildCashClose(state, t, opening, incomeQ, operatingQ, debtQ, continuity);
 }
 
 export function chooseCabildo(state: GameState, pickId: string): GameState {
@@ -1336,6 +1354,7 @@ export function decideSocial(state: GameState, t: Territory, key: "pae" | "trans
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   next.social[key] = true;
   if (key === "pae") next.indicators.educacion = clamp(next.indicators.educacion + 3);
   if (key === "transporte") next.indicators.equidad = clamp(next.indicators.equidad + 4);
@@ -1457,6 +1476,7 @@ export function cofinanceMunicipality(
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   next.cofinanced.push({ id: muniId, name, kind: t.kind === "nacion" ? "nacion" : kind });
   next.indicators.aprobacion = clamp(next.indicators.aprobacion + 3);
   next.indicators.confianza = clamp(next.indicators.confianza + 2);
@@ -1487,6 +1507,7 @@ export function assistPotMunicipality(state: GameState, t: Territory, muniId: st
     return next;
   }
   next.treasury -= cost;
+  next.quarterWorks = (next.quarterWorks ?? 0) + cost;
   next.potAssisted.push(muniId);
   next.indicators.transparencia = clamp(next.indicators.transparencia + 2);
   next.indicators.aprobacion = clamp(next.indicators.aprobacion + 2);

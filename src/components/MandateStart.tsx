@@ -245,17 +245,17 @@ function TerritoryStep({
         </article>
       )}
 
+      {mode !== "explorador" && (
+        <section className="challenge-modes" data-testid="mandate-span">
+          <p className="kicker">Duración</p>
+          <div className="mode-toggle" role="group" aria-label="Duración del mandato">
+            <button className={span === 4 ? "on" : ""} onClick={() => onSpan(4)}>Corto · 4 trimestres</button>
+            <button className={span === 16 ? "on" : ""} onClick={() => onSpan(16)}>Cuatrienio · 16</button>
+          </div>
+        </section>
+      )}
       <details className="reto-fold" data-testid="mandato-opciones">
         <summary>Opciones del mandato</summary>
-        {mode !== "explorador" && (
-          <section className="challenge-modes" data-testid="mandate-span">
-            <p className="kicker">Duración</p>
-            <div className="mode-toggle" role="group" aria-label="Duración del mandato">
-              <button className={span === 4 ? "on" : ""} onClick={() => onSpan(4)}>Corto · 4 trimestres</button>
-              <button className={span === 16 ? "on" : ""} onClick={() => onSpan(16)}>Cuatrienio · 16</button>
-            </div>
-          </section>
-        )}
         <label className="reto-field" data-testid="mandate-challenge-code">
           Código de reto (opcional)
           <input value={challenge} onChange={(e) => onChallenge(e.target.value)} placeholder="RET-76147-2026" />
